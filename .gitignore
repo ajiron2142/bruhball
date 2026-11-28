@@ -1,3 +1,4 @@
 art/out/
 node_modules/
 *.blend1
+gas/art/out/*.png
