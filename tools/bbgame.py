@@ -4,9 +4,11 @@
 #   atlas: every moving part (cushion bumpers, hot dog flippers, ball, spinner, slings, targets...)
 #          laid out on one sheet with a transparent background, plus a JSON map of where each sprite is
 #   ramps: the wire ramps that float above the playfield, on a transparent layer the same size as the table
+#          (env RAIL=wire|clean|channel|neon|toy picks a design; wire is the one in the game)
+#   parts: mock-up layer with bumpers, slings and spinner in place (env BUMP=cushion|donut|jelly|sub, SLING=jelly|clean|candy)
 # Run: EGL_PLATFORM=surfaceless blender -b -P bbgame.py -- <table|ramps|atlas> <geom.json> <out.png> [px_per_unit]
 # World units: x right, y down (the game's). Blender: (x, -y, z), so the camera's top is the game's top.
-import bpy, sys, math, json, bmesh
+import bpy, sys, math, json, bmesh, os
 from mathutils import Vector
 
 argv = sys.argv[sys.argv.index('--')+1:]
@@ -39,6 +41,12 @@ PAL = {  # base, roughness, metallic, coat, glow
  'wtile': ('#39e64a', .25, 0, 1, .1), 'ltile': ('#ff3b3b', .25, 0, 1, .1), 'ctile': ('#26d6ff', .25, 0, 1, .1), 'camblack': ('#1b1a22', .3, .3, .6, 0),
  'sustile': ('#b05cff', .22, 0, 1, .05), 'sustilehot': ('#ffb3f0', .15, 0, 1, 1.3), 'flipwhite': ('#fbf7ff', .2, 0, 1, 0), 'fliprubber': ('#ff3d9a', .45, 0, .3, 0),
  'pearl': ('#ffffff', .1, .3, 1, .14), 'wire': ('#e8ecf8', .1, 1, 0, 0),
+ 'neonpink': ('#ff3da8', .3, 0, 0, 4), 'neoncyan': ('#3de8ff', .3, 0, 0, 4), 'smoke': ('#2a1f3a', .2, 0, 1, 0),
+ 'toypink': ('#ffb0d8', .35, 0, .8, 0), 'toymint': ('#8ff0d4', .35, 0, .8, 0), 'toylip': ('#ffffff', .3, 0, .8, .05),
+ 'dough': ('#e0a35c', .6, 0, 0, 0), 'glaze': ('#ff7fbf', .12, 0, 1, .05), 'glazehot': ('#ffe14a', .12, 0, 1, 1.3),
+ 'sprY': ('#ffe14a', .3, 0, .6, .2), 'sprB': ('#3fd0ff', .3, 0, .6, .2), 'sprW': ('#ffffff', .3, 0, .6, .2), 'sprG': ('#5bff3a', .3, 0, .6, .2),
+ 'mint': ('#6ff0b0', .1, 0, 1, .08), 'cone': ('#3a3946', .55, 0, .2, 0), 'surround': ('#16151d', .6, 0, .2, 0),
+ 'lav': ('#c9a8ff', .25, 0, 1, .05), 'candyrub': ('#ffe14a', .4, 0, .3, 0),
  'insert': ('#3b2466', .1, 0, 1, .05), 'inserttxt': ('#1a0d33', .3, 0, .5, 0), 'inserthot': ('#ffe14a', .1, 0, 1, 2.2), 'plunger': ('#ff2f8f', .25, 0, 1, .1),
 }
 _M = {}
@@ -340,39 +348,107 @@ def ribbon(pts, nrm, o0, o1, dz0, dz1, mat, thick=.7):
         prev = (a, b)
     bm.to_mesh(me); bm.free(); o = link(bpy.data.objects.new('rib', me), mat)
     s = o.modifiers.new('s', 'SOLIDIFY'); s.thickness = thick; s.offset = 0; return smooth(o)
+def ramp_frame(R):
+    P = R['pts']; S = [0]
+    for i in range(1, len(P)): S.append(S[-1] + math.hypot(P[i][0] - P[i-1][0], P[i][1] - P[i-1][1]))
+    N = []
+    for i in range(len(P)):
+        a, b = P[max(0, i-1)], P[min(len(P)-1, i+1)]; tx, ty = b[0] - a[0], b[1] - a[1]; l = math.hypot(tx, ty) or 1
+        N.append((-ty/l, tx/l))
+    return P, S, N
+def along(P, N, idx, off, dz): return [(P[i][0] + N[i][0]*off, P[i][1] + N[i][1]*off, P[i][2] + dz) for i in idx]
+def ramp_label(R, P, S, N, z_up=.6):
+    j = min(range(len(S)), key=lambda i: abs(S[i] - 48)); x, y, z = P[j]; tx, ty = -N[j][1], N[j][0]
+    text(R['name'], x, y, z + z_up, 9.5, 'white', rot=math.atan2(-ty, -tx) - math.pi, italic=True, depth=.3, outline='ink', ol=.1)
 def build_ramps():
+    style = os.environ.get('RAIL', 'wire')
     for k, R in enumerate(GEOM['RAMPS']):
-        P = R['pts']; S = [0]
-        for i in range(1, len(P)): S.append(S[-1] + math.hypot(P[i][0] - P[i-1][0], P[i][1] - P[i-1][1]))
-        N = []
-        for i in range(len(P)):
-            a, b = P[max(0, i-1)], P[min(len(P)-1, i+1)]; tx, ty = b[0] - a[0], b[1] - a[1]; l = math.hypot(tx, ty) or 1
-            N.append((-ty/l, tx/l))
+        P, S, N = ramp_frame(R); allI = list(range(len(P)))
         col = ['#ff6fc4', '#5fe6ff'][k % 2]; pm = plastic('plastic%d' % k, col)
-        # clear plastic entrance: floor and two side walls, with the ramp's name printed on it
-        ip = [i for i in range(len(P)) if S[i] <= 104]
+        ip = [i for i in allI if S[i] <= 104]; iw = [i for i in allI if S[i] >= 92]
         pp, pn = [P[i] for i in ip], [N[i] for i in ip]
-        ribbon(pp, pn, -14, 14, .3, .3, pm); ribbon(pp, pn, -14, -14, .3, 8, pm, .9); ribbon(pp, pn, 14, 14, .3, 8, pm, .9)
-        for side in (-14, 14): tube([(x + nx*side, y + ny*side, z + 8) for (x, y, z), (nx, ny) in zip(pp, pn)], .9, 'wire')
-        j = min(range(len(S)), key=lambda i: abs(S[i] - 48)); x, y, z = P[j]
-        tx, ty = -N[j][1], N[j][0]                                       # direction of travel (back to forward)
-        text(R['name'], x, y, z + .6, 9.5, 'white', rot=math.atan2(-ty, -tx) - math.pi, italic=True, depth=.3, outline='ink', ol=.1)
-        # the wireform: two rails underneath, two at the sides, U-shaped ties every so often
-        iw = [i for i in range(len(P)) if S[i] >= 92]
-        wp, wn = [P[i] for i in iw], [N[i] for i in iw]
-        for off, dz in ((-5.5, -1.5), (5.5, -1.5), (-10.5, 3.5), (10.5, 3.5)):
-            tube([(x + nx*off, y + ny*off, z + dz) for (x, y, z), (nx, ny) in zip(wp, wn)], 1, 'wire')
-        last = -99
-        for i in iw:
-            if S[i] - last < 15: continue
-            last = S[i]; (x, y, z), (nx, ny) = P[i], N[i]
-            tube([(x + nx*o, y + ny*o, z + dz) for o, dz in ((-10.5, 3.5), (-7.5, -2.5), (0, -3.4), (7.5, -2.5), (10.5, 3.5))], .75, 'wire')
-        # support posts down to the floor
-        for i in iw[::40][1:]:
-            (x, y, z), (nx, ny) = P[i], N[i]
-            for o in (-10.5, 10.5): tube([(x + nx*o, y + ny*o, z + 3.5), (x + nx*o, y + ny*o, 0)], 1.2, 'wire')
+        if style == 'wire':
+            # clear plastic entrance, then a wireform: two rails underneath, two at the sides, U-shaped ties, support posts
+            ribbon(pp, pn, -14, 14, .3, .3, pm); ribbon(pp, pn, -14, -14, .3, 8, pm, .9); ribbon(pp, pn, 14, 14, .3, 8, pm, .9)
+            for side in (-14, 14): tube(along(P, N, ip, side, 8), .9, 'wire')
+            ramp_label(R, P, S, N)
+            for off, dz in ((-5.5, -1.5), (5.5, -1.5), (-10.5, 3.5), (10.5, 3.5)): tube(along(P, N, iw, off, dz), 1, 'wire')
+            last = -99
+            for i in iw:
+                if S[i] - last < 15: continue
+                last = S[i]; tube([(P[i][0] + N[i][0]*o, P[i][1] + N[i][1]*o, P[i][2] + dz) for o, dz in ((-10.5, 3.5), (-7.5, -2.5), (0, -3.4), (7.5, -2.5), (10.5, 3.5))], .75, 'wire')
+            for i in iw[::40][1:]:
+                for o in (-10.5, 10.5): x, y, z = P[i]; tube([(x + N[i][0]*o, y + N[i][1]*o, z + 3.5), (x + N[i][0]*o, y + N[i][1]*o, 0)], 1.2, 'wire')
+        elif style == 'clean':
+            # same entrance, then just three smooth rails and a few slim ties: far fewer lines
+            ribbon(pp, pn, -12, 12, .3, .3, pm); ribbon(pp, pn, -12, -12, .3, 7, pm, .9); ribbon(pp, pn, 12, 12, .3, 7, pm, .9)
+            ramp_label(R, P, S, N)
+            for off, dz in ((-9, 2.5), (9, 2.5), (0, -2.5)): tube(along(P, N, iw, off, dz), 1.3, 'wire', res=6)
+            last = -99
+            for i in iw:
+                if S[i] - last < 34: continue
+                last = S[i]; x, y, z = P[i]
+                tube([(x + N[i][0]*o, y + N[i][1]*o, z + dz) for o, dz in ((-9, 2.5), (-5, -1.8), (0, -2.5), (5, -1.8), (9, 2.5))], .55, 'wire')
+        elif style == 'channel':
+            # one tinted clear half-pipe the whole way, with chrome lips
+            ribbon(P, N, -12, 12, -2, -2, pm); ribbon(P, N, -12, -12, -2, 6, pm, .9); ribbon(P, N, 12, 12, -2, 6, pm, .9)
+            for side in (-12, 12): tube(along(P, N, allI, side, 6), 1.1, 'chrome', res=6)
+            ramp_label(R, P, S, N, -1.4)
+        elif style == 'neon':
+            # two glowing rails over a dark smoked floor
+            neon = ['neonpink', 'neoncyan'][k % 2]
+            ribbon(P, N, -10, 10, -2.5, -2.5, plastic('smoke%d' % k, '#2a1f3a'))
+            for side in (-9, 9): tube(along(P, N, allI, side, 2), 1.3, neon, res=6)
+            ramp_label(R, P, S, N, -2)
+        elif style == 'toy':
+            # an opaque rounded toy track, pastel with white lips
+            body = ['toypink', 'toymint'][k % 2]
+            ribbon(P, N, -12, 12, -2.5, -2.5, body, 2); ribbon(P, N, -12, -12, -2.5, 5, body, 2.4); ribbon(P, N, 12, 12, -2.5, 5, body, 2.4)
+            for side in (-12, 12): tube(along(P, N, allI, side, 5.2), 1.6, 'toylip', res=6)
+            ramp_label(R, P, S, N, -1.4)
         x, y, z = P[-1]
-        if R['out'] == 'mw': tube(ellipse_pts(x, y, 11, 11, z - 1, 40), 1.4, 'wire', cyclic=True)
+        if R['out'] == 'mw': tube(ellipse_pts(x, y, 11, 11, z - 1, 40), 1.4, 'neonpink' if style == 'neon' else 'toylip' if style == 'toy' else 'wire', cyclic=True)
+
+# ---------------- mock-up parts: alternative bumpers and slings, in place ----------------
+def bumper_alt(style, hot=False):
+    r = 17
+    if style == 'cushion': return bumper(hot)
+    if style == 'donut':
+        bpy.ops.mesh.primitive_torus_add(major_radius=11.5, minor_radius=6.5, major_segments=64, minor_segments=24, location=(0, 0, 6.5))
+        d = bpy.context.active_object; d.scale = (1, 1, .75); d.data.materials.append(M('dough')); smooth(d)
+        bpy.ops.mesh.primitive_torus_add(major_radius=11.5, minor_radius=6.2, major_segments=64, minor_segments=24, location=(0, 0, 7.6))
+        gz = bpy.context.active_object; gz.scale = (1.01, 1.01, .7); gz.data.materials.append(M('glazehot' if hot else 'glaze')); smooth(gz)
+        o = [disc(0, 0, 0, r + 2.6, 2.4, 'chrome', 1, 64), d, gz]
+        for n in range(22):
+            a = n * 2.399; rad = 8 + (n * 37 % 9); x, y = math.cos(a)*rad, math.sin(a)*rad; b = n * 1.3
+            o.append(tube([(x - math.cos(b)*1.6, y - math.sin(b)*1.6, 12.2), (x + math.cos(b)*1.6, y + math.sin(b)*1.6, 12.2)], .7, ['sprY', 'sprB', 'sprW', 'sprG'][n % 4]))
+        return o
+    if style == 'jelly':
+        o = [disc(0, 0, 0, r + 2.6, 3, 'chrome', 1, 64), sphere(0, 0, 3, r - .5, 'jellyhot' if hot else 'mint', (1, 1, .62), 56)]
+        o.append(prism(star_pts(0, 0, 6, 2.6), 3 + (r - .5)*.62 - .4, .8, 'white', .3))
+        return o
+    if style == 'sub':
+        o = [disc(0, 0, 0, r + 2.6, 4, 'chrome', 1, 64), disc(0, 0, 3.8, r, 1.6, 'surround', .8, 64)]
+        o.append(sphere(0, 0, 2, r - 3.2, 'cone', (1, 1, .25), 48))
+        o.append(sphere(0, 0, 5, 5.2, 'glazehot' if hot else 'chrome', (1, 1, .6), 40))
+        for n in range(6): a = n * math.pi / 3; o.append(sphere(math.cos(a)*(r + .8), math.sin(a)*(r + .8), 4, 1.1, 'grey', (1, 1, .6), 16))
+        return o
+def sling_alt(i, style):
+    s = GEOM['SLING'][i]; pts = [s['A'], s['B'], s['C']]; A, C = s['A'], s['C']
+    cx = sum(p[0] for p in pts)/3; cy = sum(p[1] for p in pts)/3
+    inset = [(cx + (x - cx)*.93, cy + (y - cy)*.93) for x, y in pts]
+    body, rub, txt = {'jelly': ('jelly', 'rubber', 'jellytxt'), 'clean': ('flipwhite', 'fliprubber', None), 'candy': ('lav', 'candyrub', 'white')}[style]
+    o = [prism(inset, 0, 8, body, 3, 5), tube([(C[0], C[1], 4), (A[0], A[1], 4)], 2.6, rub)]
+    if style == 'clean': o.append(tube([(P[0], P[1], 4) for P in (A, s['B'], C)], 2.2, rub))
+    for P in (A, s['B'], C): o.append(disc(P[0], P[1], 0, 3.4, 9, 'chrome', .8, 24))
+    if txt: o += text('YEET', cx, cy, 8, 9, txt, rot=(1.05 if i == 0 else -1.05), depth=.4)
+    return o
+def build_parts():
+    bs, ss = os.environ.get('BUMP', 'cushion'), os.environ.get('SLING', 'jelly')
+    for b in GEOM['BUMPERS']:
+        e = place(bumper_alt(bs), b['x'], b['y']); k = b['r']/17; e.scale = (k, k, k)
+    for i in range(2): sling_alt(i, ss)
+    sp = GEOM['SPIN']; place(s_spinner(), sp['x'], sp['y'])
 
 # ---------------- moving parts, on one sprite sheet ----------------
 SPR = []   # (name, w, h, ax, ay, builder)  cell in game units, (ax, ay) = anchor inside the cell
@@ -503,9 +579,9 @@ def build_atlas():
     return W, H, out
 
 lights()
-if WHAT in ('table', 'ramps'):
-    (build_table if WHAT == 'table' else build_ramps)(); g = GEOM
-    camera((g['X_MIN'] + g['X_MAX'])/2, (g['Y_MIN'] + g['Y_MAX'])/2, g['X_MAX'] - g['X_MIN'], g['Y_MAX'] - g['Y_MIN']); render(WHAT == 'ramps')
+if WHAT in ('table', 'ramps', 'parts'):
+    {'table': build_table, 'ramps': build_ramps, 'parts': build_parts}[WHAT](); g = GEOM
+    camera((g['X_MIN'] + g['X_MAX'])/2, (g['Y_MIN'] + g['Y_MAX'])/2, g['X_MAX'] - g['X_MIN'], g['Y_MAX'] - g['Y_MIN']); render(WHAT != 'table')
 else:
     W, H, man = build_atlas(); camera(W/2, H/2, W, H)
     json.dump({'ppu': PPU, 'w': W, 'h': H, 'sprites': man}, open(OUT.rsplit('.', 1)[0] + '.json', 'w'))

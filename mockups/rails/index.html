@@ -1,0 +1,80 @@
+<title>Bruhball Rail Options</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#1a0f2e;--panel:#251842;--line:#3d2b66;--fg:#f4ecff;--mute:#b9a8d9;--hot:#ff5fae;--lime:#b6ff4a;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 96px}
+main{max-width:1100px;margin:0 auto;display:grid;gap:36px}
+h1,h2{font-family:Bungee,Impact,sans-serif;font-weight:400;margin:0;text-wrap:balance;letter-spacing:.02em}
+h1{font-size:clamp(28px,6vw,46px);color:var(--hot);text-shadow:3px 3px 0 #000}
+h2{font-size:clamp(20px,4vw,26px)}
+p{margin:0;color:var(--mute);max-width:65ch}
+header{display:grid;gap:10px}
+section{display:grid;gap:14px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.opt{all:unset;cursor:pointer;display:grid;gap:8px;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px;min-width:0;transition:border-color .15s,transform .15s}
+.opt:hover{transform:translateY(-2px)}
+.opt:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.opt[aria-pressed=true]{border-color:var(--lime);box-shadow:0 0 0 3px #b6ff4a33}
+.opt img{width:100%;height:auto;border-radius:8px;display:block}
+.cap{display:flex;gap:10px;align-items:baseline;min-width:0}
+.tag{font-family:Bungee,Impact,sans-serif;font-size:22px;color:var(--lime);flex:none}
+.cap b{font-weight:700}
+.cap span{color:var(--mute);font-size:13.5px}
+.now{font-size:11px;letter-spacing:.08em;text-transform:uppercase;background:var(--hot);color:#1a0f2e;border-radius:99px;padding:1px 8px;font-weight:700;margin-left:auto;flex:none}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#120a22ee;border-top:2px solid var(--line);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;backdrop-filter:blur(6px)}
+#picks{font-family:Bungee,Impact,sans-serif;font-size:18px}
+#copy{all:unset;cursor:pointer;background:var(--lime);color:#1a0f2e;font-weight:700;border-radius:10px;padding:8px 14px}
+#copy:focus-visible{outline:3px solid var(--hot)}
+.note{font-size:13px}
+</style>
+<main>
+<header>
+<h1>Bruhball: pick your parts</h1>
+<p>Same table, same ramp physics. Only the look changes. Tap one in each row, then send me the code at the bottom, like “B 2 1”.</p>
+</header>
+
+<section>
+<h2>Ramp rails</h2>
+<p>The two big ramps, SEND IT and NUKE, in five styles.</p>
+<div class="grid" data-group="rail">
+<button class="opt" data-v="A"><img src="rail-wire.webp" alt="Wire rails: open chrome wireform with lots of ties" loading="lazy"><div class="cap"><span class="tag">A</span><div><b>Wireform</b> <span>busy chrome cage</span></div><span class="now">Now</span></div></button>
+<button class="opt" data-v="B"><img src="rail-clean.webp" alt="Clean rails: three smooth rails with few ties" loading="lazy"><div class="cap"><span class="tag">B</span><div><b>Clean rails</b> <span>3 smooth rails, few ties</span></div></div></button>
+<button class="opt" data-v="C"><img src="rail-channel.webp" alt="Clear channel: tinted see-through half pipe" loading="lazy"><div class="cap"><span class="tag">C</span><div><b>Clear channel</b> <span>tinted see-through tube</span></div></div></button>
+<button class="opt" data-v="D"><img src="rail-neon.webp" alt="Neon rails: glowing pink and cyan lines" loading="lazy"><div class="cap"><span class="tag">D</span><div><b>Neon</b> <span>glowing lines, smoky floor</span></div></div></button>
+<button class="opt" data-v="E"><img src="rail-toy.webp" alt="Toy slide: solid pastel playground trough" loading="lazy"><div class="cap"><span class="tag">E</span><div><b>Toy slide</b> <span>solid pastel playground slide</span></div></div></button>
+</div>
+</section>
+
+<section>
+<h2>Pop bumpers</h2>
+<div class="grid" data-group="bump">
+<button class="opt" data-v="1"><img src="bump-cushion.webp" alt="Pink smiley cushion bumpers" loading="lazy"><div class="cap"><span class="tag">1</span><div><b>Smiley cushion</b> <span>squishy pink faces</span></div></div></button>
+<button class="opt" data-v="2"><img src="bump-donut.webp" alt="Frosted donut bumpers with sprinkles" loading="lazy"><div class="cap"><span class="tag">2</span><div><b>Donut</b> <span>frosting and sprinkles</span></div></div></button>
+<button class="opt" data-v="3"><img src="bump-jelly.webp" alt="Mint jelly dome bumpers with a star" loading="lazy"><div class="cap"><span class="tag">3</span><div><b>Jelly dome</b> <span>mint with a star inside</span></div></div></button>
+<button class="opt" data-v="4"><img src="bump-sub.webp" alt="Subwoofer speaker bumpers" loading="lazy"><div class="cap"><span class="tag">4</span><div><b>Subwoofer</b> <span>speakers that thump</span></div></div></button>
+</div>
+</section>
+
+<section>
+<h2>Slingshots</h2>
+<div class="grid" data-group="sling">
+<button class="opt" data-v="1"><img src="sling-jelly.webp" alt="Green jelly YEET slingshots" loading="lazy"><div class="cap"><span class="tag">1</span><div><b>Green jelly</b> <span>YEET triangles</span></div><span class="now">Now</span></div></button>
+<button class="opt" data-v="2"><img src="sling-clean.webp" alt="White slingshots with pink rubber" loading="lazy"><div class="cap"><span class="tag">2</span><div><b>Clean white</b> <span>pink rubber edge</span></div></div></button>
+<button class="opt" data-v="3"><img src="sling-candy.webp" alt="Lavender candy slingshots with yellow rubber" loading="lazy"><div class="cap"><span class="tag">3</span><div><b>Candy</b> <span>lavender, yellow rubber</span></div></div></button>
+</div>
+</section>
+<p class="note">Stills only, rendered in Blender. Whatever you pick goes into the real game next.</p>
+</main>
+<div class="bar"><span>Your picks:</span><span id="picks">? ? ?</span><button id="copy">Copy</button></div>
+<script>
+const groups=['rail','bump','sling'];let pick={};
+try{pick=JSON.parse(localStorage.getItem('bb-picks')||'{}')}catch(e){}
+const out=document.getElementById('picks');
+function show(){groups.forEach(g=>document.querySelectorAll(`[data-group=${g}] .opt`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===pick[g]?'true':'false')));out.textContent=groups.map(g=>pick[g]||'?').join(' ')}
+document.querySelectorAll('[data-group]').forEach(d=>d.addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;pick[d.dataset.group]=b.dataset.v;try{localStorage.setItem('bb-picks',JSON.stringify(pick))}catch(e){}show()}));
+document.getElementById('copy').addEventListener('click',()=>{const t='Bruhball picks: '+out.textContent;const btn=document.getElementById('copy');navigator.clipboard.writeText(t).then(()=>{btn.textContent='Copied'},()=>{const r=document.createRange();r.selectNodeContents(out);const s=getSelection();s.removeAllRanges();s.addRange(r)});setTimeout(()=>btn.textContent='Copy',1500)});
+show();
+</script>

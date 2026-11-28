@@ -271,23 +271,45 @@ function audioOn() {
   if (!AC) {
     try {
       AC = new (window.AudioContext || window.webkitAudioContext)();
+      // the sound fries with the table: drive into distortion, a bit crusher, a blown-speaker EQ, then squashed by a
+      // compressor. A hard limiter and a fixed output level at the end keep it from ever getting painfully loud.
       master = AC.createGain(); master.gain.value = 0.42;
       shaper = AC.createWaveShaper(); shaper.oversample = '2x';
+      crush = AC.createWaveShaper(); crush.oversample = 'none';
+      hiCut = AC.createBiquadFilter(); hiCut.type = 'lowpass'; hiCut.Q.value = .9;
+      loCut = AC.createBiquadFilter(); loCut.type = 'highpass'; loCut.Q.value = .7;
+      honk = AC.createBiquadFilter(); honk.type = 'peaking'; honk.frequency.value = 1400; honk.Q.value = 1.1;
       bass = AC.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 110; bass.gain.value = 10;
-      const comp = AC.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6;
-      const post = AC.createGain(); post.gain.value = 0.85;
-      master.connect(shaper); shaper.connect(bass); bass.connect(comp); comp.connect(post); post.connect(AC.destination);
+      sndComp = AC.createDynamicsCompressor();
+      makeup = AC.createGain();
+      const limit = AC.createDynamicsCompressor(); limit.threshold.value = -6; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = .001; limit.release.value = .08;
+      const post = AC.createGain(); post.gain.value = 0.8;
+      master.connect(shaper); shaper.connect(crush); crush.connect(loCut); loCut.connect(hiCut); hiCut.connect(honk); honk.connect(bass);
+      bass.connect(sndComp); sndComp.connect(makeup); makeup.connect(limit); limit.connect(post); post.connect(AC.destination);
       noiseBuf = AC.createBuffer(1, AC.sampleRate * 1.5, AC.sampleRate); const ch = noiseBuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
       setDrive();
     } catch (_) { AC = null; }
   }
   if (AC && AC.state === 'suspended') AC.resume();
 }
+let crush = null, hiCut = null, loCut = null, honk = null, sndComp = null, makeup = null;
+// per fry level: distortion, crusher steps (0 = off), low cut, high cut, honk boost, compressor threshold and ratio, makeup gain
+const FRY_SND = [
+  { k: 6, steps: 0, lo: 30, hi: 18000, honk: 0, thr: -14, ratio: 6, mk: 1 },
+  { k: 16, steps: 48, lo: 60, hi: 12000, honk: 2, thr: -20, ratio: 8, mk: 1.15 },
+  { k: 34, steps: 20, lo: 110, hi: 7500, honk: 5, thr: -26, ratio: 12, mk: 1.35 },
+  { k: 70, steps: 9, lo: 180, hi: 5000, honk: 8, thr: -32, ratio: 16, mk: 1.55 },
+  { k: 140, steps: 5, lo: 260, hi: 3600, honk: 11, thr: -38, ratio: 20, mk: 1.75 },
+];
 function setDrive() {
   if (!shaper) return;
-  const k = 3 + G.fry * 9, n = 1024, c = new Float32Array(n);
-  for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; c[i] = (1 + k) * x / (1 + k * Math.abs(x)); }
-  shaper.curve = c; bass.gain.value = 8 + G.fry * 1.6;
+  const P = FRY_SND[G.fry - 1], n = 2048, c = new Float32Array(n), q = new Float32Array(n), t = AC.currentTime;
+  for (let i = 0; i < n; i++) { const x = i * 2 / (n - 1) - 1; c[i] = (1 + P.k) * x / (1 + P.k * Math.abs(x)); q[i] = P.steps ? Math.round(x * P.steps) / P.steps : x; }
+  shaper.curve = c; crush.curve = q;
+  loCut.frequency.setTargetAtTime(P.lo, t, .05); hiCut.frequency.setTargetAtTime(P.hi, t, .05); honk.gain.setTargetAtTime(P.honk, t, .05);
+  bass.gain.value = 8 + G.fry * 1.6;
+  sndComp.threshold.value = P.thr; sndComp.ratio.value = P.ratio; sndComp.attack.value = .003; sndComp.release.value = .12; sndComp.knee.value = 6;
+  makeup.gain.setTargetAtTime(P.mk, t, .05);
 }
 function tone(f0, f1, dur, type, vol, delay = 0) {
   if (!AC || muted) return; const t = AC.currentTime + delay;
@@ -363,6 +385,9 @@ const cv = $('#cv'), cg = cv.getContext('2d', { alpha: false });
 const wc = document.createElement('canvas'), wg = wc.getContext('2d', { alpha: false });
 let dpr = 1, devW = 1, devH = 1, S = 1, u = 1, viewH = 200, ppu = 2, safeTop = 0, safeL = 0, safeR = 0;
 const PPU_BY_FRY = [4, 2.6, 1.9, 1.4, 1.05];
+// risk and reward: every fry level makes the table harder to see and pays a lot more
+const FRY_MULT = [1, 2, 4, 7, 12];
+const fryX = () => FRY_MULT[G.fry - 1];
 function resize() {
   dpr = Math.min(2, window.devicePixelRatio || 1);
   devW = Math.max(1, Math.round(innerWidth * dpr)); devH = Math.max(1, Math.round(innerHeight * dpr));
@@ -406,7 +431,7 @@ function patT(p, s, ox, oy) { if (p && p.setTransform && typeof DOMMatrix !== 'u
 function applyFry() {
   const f = G.fry, k = chill ? .5 : 1;
   const d = f - 1;   // fry 1 is the clean 3D look; every level after adds the deep fry back
-  cv.style.filter = d ? `saturate(${(1 + d * .42 * k).toFixed(2)}) contrast(${(1.04 + d * .07 * k).toFixed(2)})` : 'none';
+  cv.style.filter = d ? `saturate(${(1 + d * .5 * k).toFixed(2)}) contrast(${(1.05 + d * .1 * k).toFixed(2)})${d >= 2 ? ` hue-rotate(${(-(d - 1) * 7 * k).toFixed(0)}deg)` : ''}` : 'none';
   setPPU(); setDrive();
 }
 
@@ -503,7 +528,7 @@ function emojiPuff(x, y, e, n = 2, sp = 60) { for (let i = 0; i < n && parts.len
 function float(x, y, s, col = '#fff') { floats.push({ x, y, t: 1, s, col }); if (floats.length > 14) floats.shift(); }
 function cap(text, emoji = '', col = '#fff', size = 1, dur = 1.4) { caps.push({ text, emoji, col, size, t: dur, d: dur, rot: rnd(-.12, .12), jx: rnd(-.22, .22) }); if (caps.length > 3) caps.shift(); }
 function flash(a) { if (chill || flashCool > 0) return; flashT = a; flashCool = .6; }
-function addScore(n, x, y, show = true) { const v = Math.round(n * G.mult * G.fry); G.score += v; if (show) float(x, y - 10, '+' + v.toLocaleString('en-US') + ' aura'); }
+function addScore(n, x, y, show = true) { const v = Math.round(n * G.mult * fryX()); G.score += v; if (show) float(x, y - 10, '+' + v.toLocaleString('en-US') + ' aura'); }
 
 /* ================= game flow ================= */
 function resetTable() {
@@ -838,7 +863,7 @@ function mwRelease() {
   if (G.fry < 5) {
     G.fry++; G.maxFry = Math.max(G.maxFry, G.fry); applyFry(); addScore(2500, MW.x + 40, MW.y);
     if (G.fry >= 3) unlock('googly');
-    cap('DEEP FRY LV ' + G.fry, '🔥', '#ff4d00', 1.1, 1.8); shake(5); chromaT = .3; glitch(.25);
+    cap('DEEP FRY LV ' + G.fry + ' · x' + fryX() + ' AURA', '🔥', '#ff4d00', 1.1, 1.8); shake(5); chromaT = .3; glitch(.25);
   } else {
     addScore(25000, MW.x + 60, MW.y); cap('MAXIMUM FRY', '💀🔥', '#ff4d00', 1.2, 2.2); SFX.boom(); SFX.airhorn(); say('sheesh', .3, .8); shake(8); flash(.35); chromaT = .4; glitch(.4);
   }
@@ -1270,7 +1295,7 @@ function drawHud() {
   if (G.mode === 'title' || G.mode === 'over') return;
   outlined(cg, 'AURA', L, T + 6 * u, 12 * u, '#00e5ff', 'left', GOOF, .3);
   outlined(cg, G.score.toLocaleString('en-US'), L, T + 26 * u, 28 * u, '#fff');
-  const m = G.mult * G.fry; if (m > 1) { cg.font = `${28 * u}px ${FONT}`; const w = cg.measureText(G.score.toLocaleString('en-US')).width; outlined(cg, 'x' + m, L + w + 10 * u, T + 26 * u, 20 * u, '#ffe100'); }
+  const m = G.mult * fryX(); if (m > 1) { cg.font = `${28 * u}px ${FONT}`; const w = cg.measureText(G.score.toLocaleString('en-US')).width; outlined(cg, 'x' + m, L + w + 10 * u, T + 26 * u, 20 * u, '#ffe100'); }
   // pause
   pauseBtn.x = Rr - 18 * u; pauseBtn.y = T + 16 * u;
   cg.beginPath(); cg.arc(pauseBtn.x, pauseBtn.y, 17 * u, 0, 6.29); cg.fillStyle = 'rgba(0,0,0,.6)'; cg.fill(); cg.lineWidth = 2.5 * u; cg.strokeStyle = '#ffe100'; cg.stroke();
@@ -1332,7 +1357,20 @@ function render() {
   const ns = Math.max(1, Math.round(S / 1.6)); patT(noisePat, ns, Math.random() * 96 * ns, Math.random() * 96 * ns);
   c.globalAlpha = (.025 + .05 * fd) * kk; c.fillStyle = noisePat; c.fillRect(0, 0, devW, devH);
   c.globalCompositeOperation = 'source-over';
-  c.globalAlpha = Math.min(1, .14 + .2 * fd) * kk; c.drawImage(vigC, 0, 0, devW, devH); c.globalAlpha = 1;
+  // fry 3 and up: the picture doubles up in colour fringes and greasy smoke drifts over it
+  if (fd >= 2) {
+    const k2 = (fd - 1) * 2.2 * u * kk; c.globalCompositeOperation = 'screen'; c.globalAlpha = .16 + .05 * fd;
+    c.drawImage(wc, 0, 0, sw, sh, k2, 0, devW, devH); c.drawImage(wc, 0, 0, sw, sh, -k2, k2 * .5, devW, devH);
+    c.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 4 + fd; i++) {
+      const sx2 = ((i * 0.37 + G.time * (.02 + i * .006)) % 1.3 - .15) * devW, sy2 = ((i * 0.61 + Math.sin(G.time * .3 + i) * .08) % 1) * devH, r = (.22 + (i % 3) * .08) * Math.max(devW, devH);
+      const gr = c.createRadialGradient(sx2, sy2, 0, sx2, sy2, r); gr.addColorStop(0, `rgba(60,24,0,${((.07 + .05 * (fd - 2)) * kk).toFixed(3)})`); gr.addColorStop(1, 'rgba(60,24,0,0)');
+      c.globalAlpha = 1; c.fillStyle = gr; c.fillRect(sx2 - r, sy2 - r, r * 2, r * 2);
+    }
+  }
+  c.globalAlpha = Math.min(1, .14 + .22 * fd) * kk; c.drawImage(vigC, 0, 0, devW, devH);
+  if (fd >= 3) c.drawImage(vigC, 0, 0, devW, devH);
+  c.globalAlpha = 1;
   if (glitchT > 0 && !chill) {
     for (let i = 0; i < 6; i++) { const y = Math.random() * devH, h = rnd(6, 40) * u, dx = rnd(-30, 30) * u; c.drawImage(cv, 0, y, devW, h, dx, y, devW, h); }
   }
