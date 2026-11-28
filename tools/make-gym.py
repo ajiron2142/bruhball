@@ -17,86 +17,20 @@ sub('<div class="eyebrow">3D Edition</div>', '<div class="eyebrow">Gym Edition �
 sub('<p>Fresh out the box. Microwave it to deep fry the whole table.</p>', "<p>Spell G-A-I-N-S, chase the pump at the pre-workout scoop, and whatever you do, never skip leg day.</p>")
 sub('<div class="emo" aria-hidden="true">😂🔥💯💀</div>', '<div class="emo" aria-hidden="true">💪🏋️🦵🥤</div>')
 sub('<li class="more"><b>Microwave the ball</b> (left side) to deep fry the table. More fry, more aura.</li>',
-    '<li class="more"><b>Pre-workout scoop</b> (left, at the end of the BULK ramp): every scoop raises the pump. More pump, more aura.</li>\n'
-    '      <li class="more"><b>LEG DAY ramp</b> (left): hit it every ball, or the table counts it as a skipped leg day. Light L-E-G for Never Skip Leg Day mode.</li>\n'
-    '      <li class="more"><b>Knock down all three plates</b> (right) for Sir Lightweight. Cardio is the left orbit, CrushFit is the right orbit, and the treadmill in the middle drags you left.</li>')
+    '<li class="more"><b>Two floors.</b> LEG DAY (left ramp), the turf sled lane and the plunger take the ball upstairs. It comes back down the stairs, the turf lane or the COOL DOWN rail, which bounces it off the yoga ball.</li>\n'
+    '      <li class="more"><b>LEG DAY ramp</b>: hit it every ball, or the table counts it as a skipped leg day. Light L-E-G on the deck front for Never Skip Leg Day mode.</li>\n'
+    '      <li class="more"><b>START</b> (centre) spins the slots on the TV. Hit the bench plates for reps (10 is a PR), knock down the three deadlift plates (left), and the BULK ramp feeds the pre-workout scoop upstairs.</li>')
 sub('<li class="more"><b>Spell B-R-U-H</b> up top to raise your multiplier.</li>', '<li class="more"><b>Spell G-A-I-N-S</b> up top to raise your multiplier. We\'re all gonna make it, bruh.</li>')
 sub('<a class="btn dim tableLink" href="gas/index.html">Gas station table</a><a class="btn dim tableLink" href="stonks/index.html">Stonks table</a><a class="btn dim tableLink" href="gym/index.html">Gym table</a>',
     '<a class="btn dim tableLink" href="../index.html">Classic table</a><a class="btn dim tableLink" href="../gas/index.html">Gas station table</a><a class="btn dim tableLink" href="../stonks/index.html">Stonks table</a>')
 sub("const FONT = \"Anton", "const TABLE = 'gym';\nconst FONT = \"Anton")
 src = src.replace("'bruhball3d-best'", "'bruhgym-best'")
 
-# ---------- layout: a fresh plan, two orbits, a center scoop, pops up and right, plates on the left ----------
+# ---------- layout: the mezzanine, from tools/gym-layout.js ----------
 a = src.index('const ARC = [...arcPts'); b = src.index('\n\n/* ================= game state')
 old = src[a:b]
 ramp_fns = old[old.index('// ramps: a mouth on the playfield'):old.index('const RAMPS = [')]
-src = src[:a] + """const ARC = [...arcPts(102, 110, 90, Math.PI, 1.5 * Math.PI, 22), ...arcPts(358, 110, 90, 1.5 * Math.PI, 2 * Math.PI, 22)];
-chain([[XL, 560], [XL, 110]], { t: 3 });
-chain(ARC, { t: 3, e: 0.45 });
-chain([[XR, 110], [XR, 690]], { t: 3 });
-chain([[XLANE, 672], [XLANE, 140]], { t: 2 });                  // plunger lane wall
-const GATE = seg(XLANE, 140, XR, 126, { oneway: true, kind: 'gate', t: 1, e: 0.2 });
-const plSeg = seg(XLANE, 664, XR, 664, { kind: 'plunger', e: 0.05, t: 2, draw: false });
-chain([[XL, 560], [158, 634]], { t: 3 });                      // inlane slopes down to the flippers
-chain([[XLANE, 560], [278, 634]], { t: 3 });
-// bridge from each inlane onto the top of its flipper pivot, so a slow ball can't sit in the crease between them
-seg(158, 634, 169.8, 636.4, { t: 3 }); seg(278, 634, 266.2, 636.4, { t: 3 });
-// left orbit (CARDIO): a running track split off the left wall; right orbit (CRUSHFIT): a box floor split off the right
-const ORBIT = { x: 54, y0: 430, cy: 110, r: 48, a1: 1.32 * Math.PI, sense: [214, 300] };
-chain([[ORBIT.x, ORBIT.y0], [ORBIT.x, ORBIT.cy], ...arcPts(102, ORBIT.cy, ORBIT.r, Math.PI, ORBIT.a1, 10).slice(1)], { t: 2.5, e: .4 });
-const ORBIT_R = { x: 392, y0: 456, cy: 150, r: 34, sense: [236, 300] };
-chain([[ORBIT_R.x, ORBIT_R.y0], [ORBIT_R.x, ORBIT_R.cy], ...arcPts(358, ORBIT_R.cy, ORBIT_R.r, 0, -.45 * Math.PI, 8).slice(1)], { t: 2.5, e: .4 });
-// top lanes: G A I N S, centred over the kettlebells
-const LANE_X = [150, 184, 218, 252, 286], LANE_Y = 62, LETTERS = 'GAINS';
-for (const x of [133, 167, 201, 235, 269, 303]) seg(x, 48, x, 76, { t: 2.5, e: 0.5, kind: 'post' });
-// slingshots (kick edge last): foam pads
-const SLING = [
-  { A: [54, 488], B: [54, 552], C: [118, 585] },
-  { A: [382, 488], B: [382, 552], C: [318, 585] },
-];
-SLING.forEach((s, i) => { seg(...s.A, ...s.B, { e: .4 }); seg(...s.B, ...s.C, { e: .4 }); s.kick = seg(...s.C, ...s.A, { kind: 'sling', id: i, e: 0.5 }); s.flash = 0; s.cool = 0; });
-// kettlebell pop bumpers: one nest under the top lanes, in front of the sunset
-const BUMPERS = [{ x: 180, y: 140, r: 17 }, { x: 256, y: 140, r: 17 }, { x: 218, y: 198, r: 17 }];
-BUMPERS.forEach((b, i) => { b.flash = 0; b.cool = 0; b.ring = 0; b.blink = Math.random() * 4; circs.push({ x: b.x, y: b.y, r: b.r, e: 0.5, kind: 'bumper', id: i }); });
-// pre-workout scoop: the tub lies on its side against the cardio wall, open to the right, the saucer at its mouth
-const MW = { x: 92, y: 330, bx0: 57, bx1: 80, by0: 314, by1: 346 };
-chain([[MW.bx0, MW.by0], [MW.bx1, MW.by0], [MW.bx1, MW.by1 - 20]], { t: 2, kind: 'mwbox', e: .3 });
-chain([[MW.bx1, MW.by1 - 4], [MW.bx1, MW.by1], [MW.bx0, MW.by1]], { t: 2, kind: 'mwbox', e: .3 });
-// 45 plate drop targets on the inside of the CrushFit wall
-const NPCS = [292, 316, 340].map((y, i) => ({ y, fall: 0, s: seg(387, y - 10, 387, y + 10, { kind: 'drop', id: i, t: 2, e: .35, draw: false }) }));
-// standups: the guy staring on the cardio wall, the mirror on the CrushFit wall
-const STANDS = [
-  { x: 59, y: 398, k: 'STARE' }, { x: 387, y: 404, k: 'MIRROR' },
-].map((st, i) => Object.assign(st, { cool: 0, flash: 0, s: seg(st.x, st.y - 8, st.x, st.y + 8, { kind: 'stand', id: i, t: 2, e: .45, draw: false }) }));
-// no spinner on this table (the treadmill takes the middle)
-const SPIN = { x: -999, y: -999, a: 0, w: 0, base: 0, len: 27, t: 4.5, hub: 9, cool: 0 };
-// treadmill belt across the middle: drags the ball left, toward the LEG DAY ramp; the gym TV below it
-const TREAD = { x0: 160, x1: 276, y0: 346, y1: 372, push: -650 };
-const TV = { x: 218, y: 452, w: 150, h: 40 };
-// the poster: horizon line and sun behind the kettlebells, the statue on the right, the two bros on their plinths
-const POSTER = { horizon: 250, sun: [218, 250, 92], statue: [346, 186], chad: [94, 466], knight: [334, 466] };
-// flippers
-const FLIP = [
-  { px: 168, py: 640, L0: 42, len: 42, r1: 7, r2: 4, rest: 0.5, up: -0.5, a: 0.5, w: 0, side: 0 },
-  { px: 268, py: 640, L0: 42, len: 42, r1: 7, r2: 4, rest: Math.PI - 0.5, up: Math.PI + 0.5, a: Math.PI - 0.5, w: 0, side: 1 },
-];
-""" + ramp_fns + """const RAMPS = [
-  // LEG DAY (high): up the left, over the top lanes and down the right side onto the right inlane
-  mkRamp({ name: 'LEG DAY', mx0: 118, mx1: 154, my: 300, h: 50, zEnd: 3, drop: 170, out: 'inlane', layer: 'hi',
-    ctrl: [[136, 300], [136, 252], [137, 204], [139, 160], [146, 126], [162, 102], [196, 90], [270, 88], [330, 90], [366, 100], [390, 124], [399, 160], [399, 240], [399, 340], [399, 440], [398, 500], [394, 540], [384, 564]] }),
-  // BULK (low): under the kettlebells and down into the pre-workout scoop
-  mkRamp({ name: 'BULK', mx0: 300, mx1: 336, my: 276, h: 22, zEnd: 14, drop: 110, out: 'mw', layer: 'lo',
-    ctrl: [[318, 276], [320, 254], [312, 238], [290, 234], [240, 235], [170, 236], [132, 240], [110, 254], [98, 276], [94, 300], [92, 318]] }),
-];
-for (const R of RAMPS) { seg(R.mx0, R.my, R.mx0 - 6, R.my + 26, { t: 2 }); seg(R.mx1, R.my, R.mx1 + 6, R.my + 26, { t: 2 }); }
-// inlane rollovers: rolling one lights the ramp on the other side
-const INLANES = [{ x: 97, y: 591, ramp: 1, flash: 0 }, { x: 339, y: 591, ramp: 0, flash: 0 }];
-// L E G standups under the kettlebells (the squat rack)
-const SUS = [190, 218, 246].map((x, i) => ({ x, y: 258, ch: 'LEG'[i], on: 0, flash: 0, cool: 0, s: seg(x - 8, 258, x + 8, 258, { kind: 'sus', id: i, t: 3, e: .45, draw: false }) }));
-const DRAIN_Y = 684, TOILET = { x: 218, y: 676 };
-const X_MIN = -10, X_MAX = 470, Y_MIN = -40, Y_MAX = 720, VIEW_W = X_MAX - X_MIN;
-const PF = [[158, 634], [XL, 560], [XL, 110], ...ARC, [XR, 110], [XR, 700], [XLANE, 700], [XLANE, 560], [278, 634], [268, 716], [168, 716]];
-const GEOX = { TABLE: 'gym', ORBIT, ORBIT_R, TREAD, TV, POSTER, NPCS: NPCS.map(n => n.y), STANDS: STANDS.map(st => ({ x: st.x, y: st.y, k: st.k })), RAMPS: RAMPS.map(R => ({ name: R.name, mx0: R.mx0, mx1: R.mx1, my: R.my, h: R.h, out: R.out, layer: R.layer, pts: R.pts })), INLANES: INLANES.map(q => ({ x: q.x, y: q.y })), SUS: SUS.map(q => ({ x: q.x, y: q.y, ch: q.ch })) };""" + src[b:]
+src = src[:a] + open('tools/gym-layout.js').read().replace('/*RAMP_FNS*/', ramp_fns) + src[b:]
 
 # five top lanes
 src = src.replace('[0, 0, 0, 0]', '[0, 0, 0, 0, 0]')
@@ -107,30 +41,35 @@ sub("for (let i = 0; i < 4; i++) if (G.lanes[i]) { glow(LANE_X[i]", "for (let i 
 sub("const b = mkBall(436, 650)", "const b = mkBall(436, 650)") if "const b = mkBall(436, 650)" in src else None
 
 # ---------- skins: leg flippers and a 45 plate ball by default ----------
-sub("""    { id: 'clean', name: 'Clean', L: 'flipCleanL', R: 'flipCleanR' },""", """    { id: 'legs', name: 'Legs', L: 'flipLegL', R: 'flipLegR' },\n    { id: 'clean', name: 'Clean', L: 'flipCleanL', R: 'flipCleanR' },""")
-sub("""    { id: 'pearl', name: 'Pearl', spr: 'ballPearl', face: false },""", """    { id: 'plate', name: '45 plate', spr: 'ballPlate', face: false, spin: true },\n    { id: 'pearl', name: 'Pearl', spr: 'ballPearl', face: false },""")
+sub("""    { id: 'clean', name: 'Clean', L: 'flipCleanL', R: 'flipCleanR' },""", """    { id: 'legs', name: 'Legs', L: 'flipLeg2L', R: 'flipLeg2R' },\n    { id: 'clean', name: 'Clean', L: 'flipCleanL', R: 'flipCleanR' },""")
+sub("""    { id: 'pearl', name: 'Pearl', spr: 'ballPearl', face: false },""", """    { id: 'black', name: 'Black 45', spr: 'ballBlack', face: false, spin: true },\n    { id: 'plate', name: '45 plate', spr: 'ballPlate', face: false, spin: true },\n    { id: 'pearl', name: 'Pearl', spr: 'ballPearl', face: false },""")
 sub("const skinPick = { flip: lsGet('bruhball3d-skin-flip') || 'clean', ball: lsGet('bruhball3d-skin-ball') || 'pearl' };",
-    "const skinPick = { flip: lsGet('bruhgym-skin-flip') || 'legs', ball: lsGet('bruhgym-skin-ball') || 'plate' };")
+    "const skinPick = { flip: lsGet('bruhgym-skin-flip') || 'legs', ball: lsGet('bruhgym-skin-ball') || 'black' };")
 sub("lsSet('bruhball3d-skin-' + kind, skinPick[kind]);", "lsSet('bruhgym-skin-' + kind, skinPick[kind]);")
 sub('<button class="btn dim" id="flipSkin" type="button">Flippers: Clean</button>', '<button class="btn dim" id="flipSkin" type="button">Flippers: Legs</button>')
-sub('<button class="btn dim" id="ballSkin" type="button">Ball: Pearl</button>', '<button class="btn dim" id="ballSkin" type="button">Ball: 45 plate</button>')
+sub('<button class="btn dim" id="ballSkin" type="button">Ball: Pearl</button>', '<button class="btn dim" id="ballSkin" type="button">Ball: Black 45</button>')
 # the plate rolls: it turns with the ball's travel, so its 45 spins
 sub("  spr(bs.spr, 0, 0, 0, k, k);\n", "  if (bs.spin) b.rot = (b.rot || 0) + (b.vx * .0007 + b.vy * .0002); spr(bs.spr, 0, 0, bs.spin ? b.rot : 0, k, k);\n")
 
 # ---------- physics hooks: treadmill, orbits ----------
-sub("  b.x += b.vx * dt; b.y += b.vy * dt;\n  const R0 = b.r;", "  treadmill(b, dt);\n  b.x += b.vx * dt; b.y += b.vy * dt;\n  const R0 = b.r;")
+sub("  if (b.ramp) { rideRamp(b, dt); return; }\n  const px = b.x, py = b.y;", "  if (b.ramp) { rideRamp(b, dt); return; }\n  if (b.air) { airStep(b, dt); return; }\n  const px = b.x, py = b.y;\n  for (const q of DECKGATES) q.s.on = py > q.y + 1;")
+sub("if (c.kind === 'bumper') onBumper(b, c.id, vn, nx, ny);", "if (c.kind === 'bumper') onBumper(b, c.id, vn, nx, ny); else gymCirc(b, c, vn, nx, ny);")
+sub("a.ramp || b.ramp) continue;", "a.ramp || b.ramp || a.air || b.air) continue;")
+sub("b !== G.held && !b.ramp) {", "b !== G.held && !b.ramp && !b.air) {")
 sub("  for (let i = 0; i < 2; i++) { const q = INLANES[i], inside = Math.hypot(b.x - q.x, b.y - q.y) < 11;",
     "  if (G.mode === 'play' && b.x < ORBIT.x && py >= ORBIT.sense[0] && b.y < ORBIT.sense[0] && b.vy < -120) cardio(b);\n"
-    "  if (G.mode === 'play' && b.x > ORBIT_R.x && py >= ORBIT_R.sense[0] && b.y < ORBIT_R.sense[0] && b.vy < -120) crushfit(b);\n"
+    "  if (G.mode === 'play' && b.vy > 0 && py < COOL.my && b.y >= COOL.my && b.x > COOL.mx0 && b.x < COOL.mx1 - 2) { enterRamp(b, COOL); return; }\n"
+    "  { const inside = Math.hypot(b.x - START.x, b.y - START.y) < 11; if (inside && !b.startIn) startHit(b); b.startIn = inside; }\n"
     "  for (let i = 0; i < 2; i++) { const q = INLANES[i], inside = Math.hypot(b.x - q.x, b.y - q.y) < 11;")
 
 # ---------- ramps ----------
 sub("addScore(2500 * (lit ? 2 : 1) * G.combo, end[0], end[1] - 20);",
     "addScore(2500 * (lit ? 2 : 1) * G.combo * (G.windowT > 0 ? 2 : 1), end[0], end[1] - 20); if (G.windowT > 0) { G.windowT = 0; float(end[0], end[1] - 40, 'made the anabolic window', '#ffe100'); }\n"
-    "    if (R.name === 'LEG DAY') legDayDone(R, lit); else bulkDone(R, lit);\n    if (G.combo === 3) nattyOrNot(end[0], end[1]);")
+    "    rampRule(R, lit);\n    if (G.combo === 3) nattyOrNot(end[0], end[1]);")
 sub("if (G.combo > 1) { cap('COMBO x' + G.combo, '🔥', '#39ff14',", "if (G.combo > 1) { cap('SUPERSET x' + G.combo, '🔥', '#39ff14',")
 sub("else cap(R.name + (lit ? ' (LIT)' : ''), R.out === 'mw' ? '☢️' : '🚀', lit ? '#ffe100' : '#00e5ff', .95, 1.2);",
-    "else if (R.name !== 'LEG DAY') cap('BULK SEASON' + (lit ? ' (LIT)' : ''), '🍕', lit ? '#ffe100' : '#ffb84a', .95, 1.2);")
+    "else rampCap(R, lit);")
+sub("  if (R.out === 'inlane') {", "  if (R.out === 'yoga') yogaJump(b);\n  else if (R.out === 'deck') deckDrop(b, R);\n  else if (R.out === 'inlane') {")
 sub("else { b.x = 48; b.y = 284; b.vx = 0; b.vy = 40; }", "else { b.x = MW.x; b.y = MW.y - 14; b.vx = 0; b.vy = 40; }")
 sub("if (G.mode === 'play') float(b.x, b.y - 14, pick(['fumbled 💀', 'not enough aura', 'weak ahh shot', 'ramp said no']), '#fff');",
     "if (G.mode === 'play') float(b.x, b.y - 14, R.name === 'LEG DAY' ? pick(LEG_EXCUSES) : pick(['failed the rep', 'one more rep', 'no spotter', 'ego lifted it']), '#fff');")
@@ -164,7 +103,7 @@ sub("    } else if (vn < -760 && G.boomCool <= 0) { SFX.boom(); G.boomCool = 1.3
 sub("SFX.hum(1.3); cap('MICROWAVING', '📡', '#ff9a00', .9, 1.3);",
     "SFX.hum(1.3); cap(pick(['DRY SCOOPING', 'PRE-WORKOUT', 'SCOOP OF CREATINE']), '🥄', '#ff4fd8', .9, 1.3); G.creatine += 5; if (G.creatine === 25) { cap('CREATINE SATURATED', '💧', '#7fe8ff', 1, 1.6); addScore(10000, MW.x, MW.y - 30); float(MW.x, MW.y - 46, 'water weight +5 lb', '#bfefff'); }")
 sub("const a = Math.atan2(250, 170) + rnd(-.15, .15), s = rnd(320, 380); b.vx = Math.cos(a) * s; b.vy = Math.sin(a) * s;",
-    "const a = Math.atan2(250, 170) + rnd(-.15, .15), s = rnd(320, 380); b.x = MW.x; b.y = MW.y + 4; b.vx = Math.cos(a) * s; b.vy = Math.sin(a) * s; G.windowT = 6; float(MW.x, MW.y + 30, 'anabolic window: 6 s', '#ffe100');")
+    "const a = Math.atan2(230, -150) + rnd(-.15, .15), s = rnd(320, 380); b.x = MW.x - 4; b.y = MW.y; b.vx = Math.cos(a) * s; b.vy = Math.sin(a) * s; G.windowT = 6; float(MW.x, MW.y + 30, 'anabolic window: 6 s', '#ffe100');")
 # no deep fry: the pump levels are the same aura multiplier, with a clean picture and sound
 sub("const PPU_BY_FRY = [4, 2.6, 1.9, 1.4, 1.05];", "const PPU_BY_FRY = [4, 4, 4, 4, 4];")
 sub("  const d = f - 1;   // fry 1 is the clean 3D look; every level after adds the deep fry back", "  const d = 0 * f;   // the gym table stays clean at every pump level")
@@ -215,17 +154,28 @@ sub("  oneDown() { tone(660, 330, .25, 'square', .07); },",
     "  oneDown() { tone(660, 330, .25, 'square', .07); },\n"
     "  clank() { tone(1760, 1650, .16, 'square', .05); tone(2490, 2400, .12, 'triangle', .05, .01); noise(.05, .2, 'highpass', 3000, 3000, 1); },\n"
     "  whoosh() { noise(.35, .25, 'bandpass', 600, 2200, 1.4); },\n"
+    "  boing(v = 1) { tone(180, 520, .3, 'sine', .14 * v); tone(260, 760, .22, 'triangle', .05 * v, .03); },\n"
+    "  reel() { for (let i = 0; i < 4; i++) tone(600 + i * 120, 900 + i * 120, .06, 'square', .04, i * .05); },\n"
     "  siren() { for (let i = 0; i < 3; i++) { tone(700, 1100, .22, 'sawtooth', .05, i * .44); tone(1100, 700, .22, 'sawtooth', .05, .22 + i * .44); } },\n"
     "  shuffle() { for (let i = 0; i < 16; i++) { tone(140, 45, .12, 'sine', .22, i * .25); if (i % 2) noise(.05, .12, 'highpass', 7000, 7000, 1, i * .25); } [523, 659, 784, 1046].forEach((f, i) => tone(f, f, .2, 'square', .04, 2 + i * .25)); },")
 sub("function unlock(id) {", open('tools/gym.js').read() + "function unlock(id) {")
 
 # ---------- drawing ----------
 sub("  // gate into the plunger lane\n", "  drawGym();\n  // gate into the plunger lane\n")
+sub("glow(LANE_X[i], LANE_Y, 24, 'rgba(255,220,0,.75)'); spr('lane' + LETTERS[i], LANE_X[i], LANE_Y); }", "glow(LANE_X[i], LANE_Y - DK, 24, 'rgba(255,220,0,.75)'); spr('lane' + LETTERS[i], LANE_X[i], LANE_Y - DK); }")
+sub("  for (const B of BUMPERS) {\n    const hit", "  g.save(); g.translate(0, -DK);\n  for (const B of BUMPERS) {\n    const hit")
+sub("  }\n  for (const n of NPCS) {", "  }\n  g.restore();\n  for (const n of NPCS) {")
+sub("  for (const b of balls) if (!b.ramp && (G.mode !== 'drain' || b.y < DRAIN_Y)) drawBall3D(b);", "  for (const b of balls) if (!b.ramp && !b.air && (G.mode !== 'drain' || b.y < DRAIN_Y)) drawBall3D(b);")
+sub("  for (const b of balls) if (b.ramp && b.ramp.R.layer !== 'lo') drawBall3D(b);\n}", "  for (const b of balls) if (b.ramp && b.ramp.R.layer !== 'lo') drawBall3D(b);\n  for (const b of balls) if (b.air) drawBall3D(b);\n  drawGymTop();\n}")
+sub("  const z = b.ramp ? b.z : 0, r = b.r * (1 + z / 80), k = r / 16, bs = skin('ball');", "  const up = b.ramp || b.air, fz = floorZ(b.x, b.y), zz = up ? b.z : fz, z = up ? Math.max(0, b.z - fz) : 0, r = b.r * (1 + z / 80), k = r / 16, bs = skin('ball');\n  g.save(); g.translate(0, -zz * TILT);")
+sub("  sprS(bs.spr, b.x, b.y, 0, k, k, .8 * (1 + z / 10));", "  sprS(bs.spr, b.x, b.y + z * TILT, 0, k, k, .8 * (1 + z / 10));")
+sub("  drawLasers(b, r);\n}", "  drawLasers(b, r);\n  g.restore();\n}")
+sub("window.__BB = { G,", "window.__BB = { COOL, YOGA, BENCH, START, DECKGATES, floorZ, railY, G,")
 sub("""    const k = .5 + .5 * Math.sin(G.time * 30), cx = MW.bx0 + 9.5, cy = MW.y;
     g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,${120 + k * 70 | 0},20,.75)`; g.fillRect(cx - 7.5, cy - 13, 15, 26); g.restore();
     glow(cx, cy, 34, 'rgba(255,140,0,.6)');
     g.save(); g.translate(cx, cy); g.scale(1, .5); g.rotate(G.time * 6); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 5, 0, 4); g.stroke(); g.restore();""",
-"""    const k = .5 + .5 * Math.sin(G.time * 30), cx = MW.x, cy = MW.y - 4;
+"""    const k = .5 + .5 * Math.sin(G.time * 30), cx = MW.x, cy = MW.y - DK;
     glow(cx, cy, 30 + k * 6, 'rgba(255,80,220,.55)'); if (Math.random() < .25) burst(cx, cy, 2, ['#ff4fd8', '#7fe8ff', '#fff'], 40, -20, .5);""")
 sub("""  for (const n of NPCS) {
     const f = n.fall;
@@ -234,7 +184,7 @@ sub("""  for (const n of NPCS) {
     spr('npc', -4, -10); g.restore();
   }""", """  for (const n of NPCS) {
     const f = n.fall;
-    g.save(); g.globalAlpha = 1 - f * .5; g.translate(390, n.y + 10); g.rotate(f * Math.PI / 2);
+    g.save(); g.globalAlpha = 1 - f * .5; g.translate(68, n.y + 10); g.rotate(-f * Math.PI / 2);
     if (f < .05) sprS('npc', -4, -10, 0, 1, 1, .5);
     spr('npc', -4, -10); g.restore();
   }""")

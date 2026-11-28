@@ -54,18 +54,16 @@ A third table: a parody of finance meme culture with a more finished look (gold,
 
 ## The gym table
 
-A fourth table with its own layout: a parody of internet gym culture. Every character and brand on it is original (Sir Lightweight, the Aesthetic Prince, Chicken Legs Chad, CrushFit, Planet Chillness, Gymshork); no real people, logos or likenesses. It plays with leg flippers and a 45 lb plate for a ball by default (the classic flippers, hot dogs, pearl and googly balls are on the title screen too), and has no deep fry look: the pre-workout scoop raises the pump instead (the same x1 to x12 aura multiplier).
+A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floors, parodying internet gym culture. Every character and brand on it is original (Sir Lightweight, CrushFit, IronVision, Gainz Shaker); no real people, logos or likenesses. It plays with leg flippers and a black 45 lb plate with a white ring for a ball by default (the other flippers and balls are on the title screen), and has no deep fry look: the pre-workout scoop raises the pump instead (the same x1 to x12 aura multiplier). The art has a slight tilt, so the deck, the stairs and the ramps show their height, and the ball rides up and down with the floor under it.
 
-- **Layout:** the playfield is an "aesthetic" vaporwave poster: a striped sunset on the horizon behind a nest of three kettlebell pop bumpers, palms, a glowing grid floor, the Aesthetic Prince statue on the right and the two bros on plinths above the slings. Two orbits (CARDIO on the left over a running track, CRUSHFIT on the right over a box floor), five G-A-I-N-S top lanes, a squat rack with L-E-G standups under the bumpers, the pre-workout tub scoop on its side against the cardio wall, three 45 plate drop targets on the CrushFit wall, two standups (the guy staring on the left, the mirror on the right), a treadmill belt across the middle that drags the ball left, and a gym TV that scrolls announcements. The drain is a protein shaker.
-- **LEG DAY** (high ramp) runs up the left, over the top lanes and down the right side onto the right inlane. Miss it for a whole ball and the drain counts it as a skipped leg day (the HUD keeps count, and the game over screen says so). Every third leg day gives the post leg day waddle: the flippers wobble.
-- **L-E-G** standups start **Never Skip Leg Day** mode: LEG DAY scores three times for 20 seconds.
-- **BULK** (low ramp) runs from the right under the bumpers into the **pre-workout scoop**: +5 g creatine per scoop (saturated at 25 g), the pump goes up, and the anabolic window doubles your next ramp for 6 seconds.
-- **G-A-I-N-S** lanes raise the multiplier and start the shuffle: rave lights and "we're all gonna make it bruh" for 8 seconds.
-- **Plates:** knock down all three for Sir Lightweight ("light weight baby", "yeah buddy").
-- **Orbits:** every third CARDIO is "cardio? never heard of her"; every third CRUSHFIT joins the cult and turns ball save on.
-- Gym memes all over: do you even lift, u mirin brah, we go jim, rerack your weights, no curls in the squat rack, the lunk siren, judgement free zone*, protein farts, dry scooping, tren hard (jk, natty), natty or not, sleeper build, international chest day, it's all you bro, spot me bro, and the chaos events have gym names (deload week, dirty bulk, cutting season, box jumps).
-- Made by `tools/make-gym.py` with `tools/gym.js` (rules) and `tools/gymgame.py` (the art). Re-render with `sh tools/render-gym.sh`.
-- The art pipeline is upgraded for this table: turned parts (kettlebells, plates, the shaker and the tub are revolved from a profile), metaball characters so the muscles blend like a sculpt, bump-mapped surfaces (knurled bars, diamond tread plate, the track, the box floor), a glowing grid floor shader, and new lighting (softbox reflections, overhead gym lights, AgX colour).
+- **Upstairs** is a wooden deck across the back: the G-A-I-N-S top lanes, three plate-stack pop bumpers, the pre-workout scoop, the lunk alarm and L-E-G standups on the front rail. **Downstairs** is the gym floor: the bench press in the middle, the deadlift corner and chalk bucket on the left, the power rack and yoga ball on the right, the START rollover and the TV in the floor at the bottom. The drain is a protein shaker.
+- **Getting upstairs:** the LEG DAY ramp (lands on the deck heading into the bumpers), the SLED PUSH turf lane on the left (it climbs from the floor to the deck, and the ball can roll back down it), or the plunger. **Coming down:** the stairs in the middle, the turf lane, or the **COOL DOWN** rail off the right end of the deck, which runs down the power rack onto the yoga ball and bounces the ball into the air (BOING), landing near the flippers.
+- **TV:** roll over START to spin the slots on the TV (leg, arms, chest, cardio, PR). Three of a kind pays: LEG lights LEG DAY, ARMS starts a buff event, CHEST is 15,000, CARDIO is a 10 second ball save, PR is 25,000 and a multiball. The TV also shows reps, the lunk alarm and the ramps, and scrolls gym announcements in between.
+- **Bench:** each hit on the bar's plates is a rep; ten reps is a BENCH PR. **Chalk:** the bucket throws a white chalk cloud. **Deadlift:** knock down all three plates for Sir Lightweight ("light weight baby", "yeah buddy").
+- **LEG DAY** missed for a whole ball counts as a skipped leg day (the HUD keeps count, and the game over screen says so). **L-E-G** standups start Never Skip Leg Day: LEG DAY scores three times for 20 seconds.
+- **BULK** (low ramp, on the right) drops into the **pre-workout scoop**: +5 g creatine per scoop (saturated at 25 g), the pump goes up, and the anabolic window doubles your next ramp for 6 seconds.
+- **G-A-I-N-S** lanes raise the multiplier and start the shuffle lights. Grunt too much and the lunk alarm goes off.
+- Made by `tools/make-gym.py` with `tools/gym-layout.js` (the layout and floor heights), `tools/gym.js` (rules) and `tools/gymmezz.py` (the art, built on `tools/gymgame.py`). Re-render with `sh tools/render-gym.sh`, and test the physics with `node tools/test-gym.js gym` (needs `@napi-rs/canvas`).
 
 ## Tools
 
@@ -82,7 +80,10 @@ A fourth table with its own layout: a parody of internet gym culture. Every char
 | `tools/stonkgame.py` | Blender script for the stonks art: studio lighting, gold, chrome and gem materials (reuses `bbgame.py`) |
 | `tools/render-stonks.sh` | Renders the stonks art and rebuilds its page |
 | `tools/make-gym.py` | Builds `gym/index.html` from `index.html` with the gym layout, rules (`tools/gym.js`) and theme |
-| `tools/gymgame.py` | Blender script for the gym art: turned parts, metaball characters, bump-mapped materials, new lighting (reuses `bbgame.py`) |
+| `tools/gymgame.py` | Blender parts for the gym art: turned parts, metaball characters, bump-mapped materials, new lighting (reuses `bbgame.py`) |
+| `tools/gymmezz.py` | Blender script for the gym table's two-floor layout and its tilt (reuses `gymgame.py`) |
+| `tools/gym-layout.js` | The gym table's layout, floor heights and ramps, spliced in by `make-gym.py` |
+| `tools/test-gym.js` | Headless physics checks for the gym table: ramps, stairs, rail, turf lane, yoga jump, slots |
 | `tools/render-gym.sh` | Renders the gym art and rebuilds its page |
 
 Controls: tap or hold the left or right side to flip, hold anywhere to charge the plunger. Keys: Z and M (or arrows) flip, Space launches, P pauses, F goes fullscreen.
