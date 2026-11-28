@@ -18,6 +18,7 @@ Play: open `index.html` in a browser, or serve the folder (for example with GitH
 - **Ramps:** SEND IT (left mouth) loops over the top and drops the ball onto the right inlane. NUKE (right mouth) sends it into the microwave. A weak shot rolls back out. Ramps in a row stack a combo.
 - **Inlanes:** rolling over one lights the opposite ramp for double points.
 - **SUS targets:** light all three letters for a bonus and a chaos event.
+- **Skins:** clean white flippers and a pearl ball by default. Hit 3 ramps in one game to unlock hot dog flippers, and reach fry level 3 to unlock the googly-eyed ball. Swap them on the title screen.
 - Plus the original toys: fart cushion bumpers, YEET slings, BRUH lanes, NPC drop targets, the fidget spinner, W/L and camera standups, and the toilet drain.
 
 ## Tools

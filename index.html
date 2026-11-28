@@ -44,6 +44,7 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow
 .stat{display:flex;justify-content:space-between;font-size:19px;color:#ffd6f0;font-variant-numeric:tabular-nums}
 .stat span:last-child{color:#fff;font-family:var(--display);letter-spacing:.04em}
 .keys{font-size:13px;color:#c9a6c0}
+.skins .btn{flex:1 1 0;min-width:0;font-size:17px}
 .turn{display:none;font-size:16px;color:var(--ice);margin:0}
 @media (orientation:portrait) and (max-width:599px){ .turn{display:block} }
 @media (hover:none){ .keys{display:none} }
@@ -82,6 +83,9 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow
       <li class="more"><b>Random chaos</b> happens. Not a bug, it's the vibe.</li>
     </ul>
     <div class="stat"><span>Best aura</span><span id="bestTitle">0</span></div>
+    <div class="row skins"><button class="btn dim" id="flipSkin" type="button">Flippers: Clean</button>
+    <button class="btn dim" id="ballSkin" type="button">Ball: Pearl</button></div>
+    <p class="note" id="lockNote"></p>
     <p class="turn">Turn your phone sideways for max chaos.</p>
     <div class="row"><button class="btn" id="playBtn" type="button">Play</button>
     <button class="btn alt fsBtn" id="fsTitle" type="button">Fullscreen</button></div>
@@ -127,6 +131,21 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[(Math.random() * a.length) | 0];
 function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+/* ================= skins: clean parts by default, goofy ones unlock as you play ================= */
+const SKINS = {
+  flip: [
+    { id: 'clean', name: 'Clean', L: 'flipCleanL', R: 'flipCleanR' },
+    { id: 'hotdog', name: 'Hot dogs', L: 'flipL', R: 'flipR', need: 'Hot dog flippers: hit 3 ramps in one game' },
+  ],
+  ball: [
+    { id: 'pearl', name: 'Pearl', spr: 'ballPearl', face: false },
+    { id: 'googly', name: 'Googly', spr: 'ball', face: true, need: 'Googly ball: microwave the ball up to fry level 3' },
+  ],
+};
+let unlocked = []; try { unlocked = JSON.parse(lsGet('bruhball3d-unlocks') || '[]'); } catch (_) {} if (!Array.isArray(unlocked)) unlocked = [];
+const isOpen = sk => !sk.need || unlocked.includes(sk.id);
+const skinPick = { flip: lsGet('bruhball3d-skin-flip') || 'clean', ball: lsGet('bruhball3d-skin-ball') || 'pearl' };
+function skin(kind) { const list = SKINS[kind], sk = list.find(q => q.id === skinPick[kind]); return sk && isOpen(sk) ? sk : list[0]; }
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 let chill = lsGet('bruhball-chill') === null ? reduceMotion : lsGet('bruhball-chill') === '1';
@@ -706,6 +725,7 @@ function rampDone(b) {
   const R = b.ramp.R, lit = R.lit > 0; b.ramp = null; b.z = 0;
   if (G.mode === 'play') {
     G.combo = G.comboT > 0 ? Math.min(9, G.combo + 1) : 1; G.comboT = 4.5; G.rampsHit++;
+    if (G.rampsHit >= 3) unlock('hotdog');
     const end = R.pts[R.pts.length - 1];
     addScore(2500 * (lit ? 2 : 1) * G.combo, end[0], end[1] - 20);
     if (G.combo > 1) { cap('COMBO x' + G.combo, '🔥', '#39ff14', 1 + G.combo * .04, 1.4); SFX.airhorn(); shake(4); chromaT = .2; }
@@ -716,6 +736,13 @@ function rampDone(b) {
   if (R.out === 'inlane') { const sp = 360; b.x = 382; b.y = 566; b.vx = -.892 * sp; b.vy = .452 * sp; }
   else if (!G.held && G.mode === 'play') mwCatch(b);
   else { b.x = 48; b.y = 284; b.vx = 0; b.vy = 40; }
+}
+function unlock(id) {
+  if (unlocked.includes(id)) return;
+  unlocked.push(id); lsSet('bruhball3d-unlocks', JSON.stringify(unlocked));
+  const sk = [...SKINS.flip, ...SKINS.ball].find(q => q.id === id);
+  cap('UNLOCKED: ' + sk.name.toUpperCase(), id === 'hotdog' ? '🌭' : '🥴', '#ffe100', 1, 2.2); SFX.airhorn();
+  float(218, 420, 'swap it on the menu', '#fff');
 }
 function inlaneHit(i) {
   if (G.mode !== 'play') return;
@@ -810,6 +837,7 @@ function mwRelease() {
   SFX.ding();
   if (G.fry < 5) {
     G.fry++; G.maxFry = Math.max(G.maxFry, G.fry); applyFry(); addScore(2500, MW.x + 40, MW.y);
+    if (G.fry >= 3) unlock('googly');
     cap('DEEP FRY LV ' + G.fry, '🔥', '#ff4d00', 1.1, 1.8); shake(5); chromaT = .3; glitch(.25);
   } else {
     addScore(25000, MW.x + 60, MW.y); cap('MAXIMUM FRY', '💀🔥', '#ff4d00', 1.2, 2.2); SFX.boom(); SFX.airhorn(); say('sheesh', .3, .8); shake(8); flash(.35); chromaT = .4; glitch(.4);
@@ -1101,16 +1129,22 @@ function glow(x, y, r, col, a = 1) {
   g.fillStyle = gl; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore();
 }
 function drawBall3D(b) {
-  const z = b.ramp ? b.z : 0, r = b.r * (1 + z / 80), k = r / 16;
+  const z = b.ramp ? b.z : 0, r = b.r * (1 + z / 80), k = r / 16, bs = skin('ball');
   for (let i = 0; i < b.trail.length - 2; i += 2) { const t = i / b.trail.length; g.globalAlpha = t * .3; g.beginPath(); g.arc(b.trail[i], b.trail[i + 1], r * (.5 + t * .5), 0, 6.29); g.fillStyle = ev.zoomies ? '#00e5ff' : '#fff3a0'; g.fill(); }
   g.globalAlpha = 1;
-  sprS('ball', b.x, b.y, 0, k, k, .8 * (1 + z / 10));
+  sprS(bs.spr, b.x, b.y, 0, k, k, .8 * (1 + z / 10));
   g.save(); g.translate(b.x, b.y);
   if (b.sq > .02) { const a = Math.atan2(b.sqy, b.sqx); g.rotate(a); g.scale(1 - b.sq * .9, 1 + b.sq * .5); g.rotate(-a); }
   // dark edge and a thin white ring so the ball pops on any part of the table
   g.beginPath(); g.arc(0, 0, r + 1.5, 0, 6.29); g.fillStyle = 'rgba(20,0,30,.85)'; g.fill();
-  spr('ball', 0, 0, 0, k, k);
+  spr(bs.spr, 0, 0, 0, k, k);
   g.beginPath(); g.arc(0, 0, r + .55, 0, 6.29); g.lineWidth = .9; g.strokeStyle = 'rgba(255,255,255,.9)'; g.stroke();
+  if (bs.face) drawFace(b, r);
+  g.restore();
+  drawLasers(b, r);
+}
+// googly eyes and a mouth that reacts to speed and scares
+function drawFace(b, r) {
   const er = r * .37, ey = -r * .18;
   for (let j = 0; j < 2; j++) {
     const ex = (j ? 1 : -1) * r * .4, e = b.eyes[j];
@@ -1125,7 +1159,9 @@ function drawBall3D(b) {
   if (b.scare > .5 || spd > 1000) { g.beginPath(); g.ellipse(0, r * .45, r * .22, r * .26, 0, 0, 6.29); g.fill(); g.stroke(); }
   else if (spd < 60) { g.beginPath(); g.moveTo(-r * .25, r * .45); g.lineTo(r * .25, r * .45); g.stroke(); }
   else { g.beginPath(); g.arc(0, r * .25, r * .32, .3, Math.PI - .3); g.stroke(); }
-  g.restore();
+}
+// fry 3 and up: laser eyes, whatever the ball
+function drawLasers(b, r) {
   if (G.fry >= 3 && !chill) {
     g.save(); g.globalCompositeOperation = 'lighter';
     for (const s of [-1, 1]) {
@@ -1196,7 +1232,7 @@ function drawWorld3D() {
   g.strokeStyle = '#c9c4d6'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i <= 10; i++) { const yy = py + 3 + i * (712 - py - 3) / 10; g.lineTo(436 + (i % 2 ? 7 : -7), yy); } g.stroke();
   spr('plunger', 436, py);
   for (const f of FLIP) {
-    const sx = f.len / f.L0, rot = f.side ? f.a - Math.PI : f.a, n = f.side ? 'flipR' : 'flipL';
+    const fs = skin('flip'), sx = f.len / f.L0, rot = f.side ? f.a - Math.PI : f.a, n = f.side ? fs.R : fs.L;
     sprS(n, f.px, f.py, rot, sx, 1, .7); spr(n, f.px, f.py, rot, sx, 1);
   }
   for (const p of parts) {
@@ -1320,8 +1356,20 @@ function togglePause() {
   if (G.paused) buzzSent = buzzBlocked = 0;
   try { if (G.paused) speechSynthesis.cancel(); } catch (_) {}
 }
-function toTitle() { G.paused = false; G.mode = 'title'; balls = []; endEvent(true); $('#bestTitle').textContent = G.best.toLocaleString('en-US'); show('title'); }
+function toTitle() { G.paused = false; G.mode = 'title'; balls = []; endEvent(true); $('#bestTitle').textContent = G.best.toLocaleString('en-US'); updateSkins(); show('title'); }
 $('#playBtn').addEventListener('click', () => { audioOn(); startGame(); });
+function updateSkins() {
+  $('#flipSkin').textContent = 'Flippers: ' + skin('flip').name;
+  $('#ballSkin').textContent = 'Ball: ' + skin('ball').name;
+  const locked = [...SKINS.flip, ...SKINS.ball].filter(q => !isOpen(q));
+  $('#lockNote').textContent = locked.length ? '🔒 ' + locked.map(q => q.need).join(' · ') : 'Everything unlocked. Tap to swap.';
+}
+function cycleSkin(kind) {
+  const open = SKINS[kind].filter(isOpen), i = open.indexOf(skin(kind));
+  skinPick[kind] = open[(i + 1) % open.length].id; lsSet('bruhball3d-skin-' + kind, skinPick[kind]); updateSkins();
+}
+$('#flipSkin').addEventListener('click', () => cycleSkin('flip'));
+$('#ballSkin').addEventListener('click', () => cycleSkin('ball'));
 $('#againBtn').addEventListener('click', () => { audioOn(); startGame(); });
 $('#resumeBtn').addEventListener('click', () => togglePause());
 $('#quitBtn').addEventListener('click', toTitle);
@@ -1366,7 +1414,7 @@ document.addEventListener('webkitfullscreenchange', () => { refreshFs(); resize(
 if (!fsOK) fsNote('Fullscreen isn’t allowed in this viewer. Turn your phone sideways to play.');
 refreshFs();
 for (const id of ['title', 'pause', 'over']) $('#' + id).addEventListener('pointerdown', e => e.stopPropagation());
-$('#bestTitle').textContent = G.best.toLocaleString('en-US');
+$('#bestTitle').textContent = G.best.toLocaleString('en-US'); updateSkins();
 
 /* ================= boot & main loop ================= */
 resize(); buildTable(); applyFry();
@@ -1381,5 +1429,5 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 /* test hook for automated play-checks */
-window.__BB = { G, ev, get balls() { return balls; }, FLIP, NPCS, SPIN, cam, startGame, launch, update, render, keys, startEvent, endEvent, EVENTS, mwCatch, get viewH() { return viewH; }, get ppu() { return ppu; }, applyFry, resize, buildTable, BUMPERS, ART, RAMPS, SUS, INLANES };
+window.__BB = { G, ev, get balls() { return balls; }, FLIP, NPCS, SPIN, cam, startGame, launch, update, render, keys, startEvent, endEvent, EVENTS, mwCatch, get viewH() { return viewH; }, get ppu() { return ppu; }, applyFry, resize, buildTable, BUMPERS, ART, RAMPS, SUS, INLANES, SKINS, skinPick, unlocked, unlock, skin, cycleSkin };
 </script>

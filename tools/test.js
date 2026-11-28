@@ -35,6 +35,10 @@ setTimeout(()=>{
   for(const R of B.RAMPS){B.startGame();B.launch(1);for(let i=0;i<60;i++)B.update(1/120);const b=B.balls[0];if(!b)continue;b.x=(R.mx0+R.mx1)/2;b.y=R.my+10;b.vx=0;b.vy=-1100;
     let rode=false,mid=false;for(let i=0;i<4*120;i++){B.update(1/120);if(b.ramp)rode=true;if(b.ramp&&!mid&&b.ramp.s>R.L*.45){mid=true;B.cam.y=Math.max(-40,b.y-200);B.render();fs.writeFileSync(outp+'-ramp-'+R.name.replace(' ','')+'.png',cv.toBuffer('image/png'));}if(rode&&!b.ramp)break;}
     console.log('ramp',R.name,'rode',rode,'end',Math.round(b.x),Math.round(b.y),'held',!!B.G.held,'score',B.G.score);}
+  // skins: the hot dog unlock fires after 3 ramps (counted above, so it may already be open), then draw both looks
+  console.log('unlocked after ramps',JSON.stringify(B.unlocked));
+  B.unlock('googly');B.unlock('hotdog');B.startGame();B.launch(1);for(let i=0;i<200;i++)B.update(1/120);
+  for(const [f,b] of [['clean','pearl'],['hotdog','googly']]){B.skinPick.flip=f;B.skinPick.ball=b;B.cam.y=720-B.viewH;B.render();fs.writeFileSync(outp+'-skin-'+f+'-'+b+'.png',cv.toBuffer('image/png'));console.log('skin',B.skin('flip').id,B.skin('ball').id);}
   console.log('frames',frames,'score',B.G.score,'mode',B.G.mode);
  }catch(e){console.log('RUN ERR',e.stack);}
  console.log('warnings',errs.length,errs.slice(0,5));
