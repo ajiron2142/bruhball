@@ -1,0 +1,37 @@
+// Headless play test: loads the page with real canvas drawing, plays a minute of random flipping, saves screenshots.
+// Setup once: cd tools && npm install @napi-rs/canvas
+// Usage: node tools/test.js <folder with index.html> [width] [height] [screenshot prefix]
+const fs=require('fs'),path=require('path');const {createCanvas,Image:NImage,DOMMatrix:NDM}=require('@napi-rs/canvas');
+const dir=process.argv[2], W=+process.argv[3]||1920, H=+process.argv[4]||1080, outp=process.argv[5]||'bb3';
+const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
+const js=/<script>([\s\S]*?)<\/script>/.exec(html)[1];
+const errs=[];
+function el(id){return {id,hidden:false,style:{},textContent:'',listeners:{},addEventListener(t,f){(this.listeners[t]=this.listeners[t]||[]).push(f)},focus(){},click(){for(const f of this.listeners.click||[])f({})}};}
+const els={};const cv=createCanvas(W,H);cv.style={};cv.listeners={};cv.addEventListener=(t,f)=>{cv.listeners[t]=f};
+els['#cv']=cv;
+global.window=global;global.innerWidth=W/2;global.innerHeight=H/2;global.devicePixelRatio=2;
+global.matchMedia=()=>({matches:false});global.getComputedStyle=()=>({paddingTop:'0px',paddingLeft:'0px',paddingRight:'0px'});
+global.DOMMatrix=NDM;global.addEventListener=()=>{};
+global.document={createElement:t=>createCanvas(1,1),querySelector:q=>els[q]||(els[q]=el(q)),querySelectorAll:q=>[el(q)],addEventListener(){},fonts:{load:()=>Promise.resolve()},fullscreenEnabled:false};
+global.navigator={vibrate:()=>true,userAgent:'node'};global.screen={};global.speechSynthesis={cancel(){},speak(){}};
+global.requestAnimationFrame=()=>{};
+global.Image=class{set src(s){this._s=s;fs.readFile(path.join(dir,s),(e,b)=>{if(e){this.onerror&&this.onerror(e);return;}const im=new NImage();im.onload=()=>{this._im=im;this.width=im.width;this.height=im.height;this.onload&&this.onload();};im.onerror=er=>{errs.push('img '+s+' '+er);this.onerror&&this.onerror(er)};im.src=b;});}};
+const origDraw=Object.getPrototypeOf(createCanvas(1,1).getContext('2d')).drawImage;
+Object.getPrototypeOf(createCanvas(1,1).getContext('2d')).drawImage=function(im,...a){return origDraw.call(this,im&&im._im?im._im:im,...a)};
+const ce=console.error;console.warn=(...a)=>errs.push(a.join(' '));
+try{eval(js.replace("'use strict';",""));}catch(e){console.log('BOOT ERR',e.stack);process.exit(1);}
+setTimeout(()=>{
+ const B=window.__BB;console.log('ART.ok',B.ART.ok,'ppu',B.ppu,'viewH',B.viewH);
+ try{
+  B.render();fs.writeFileSync(outp+'-title.png',cv.toBuffer('image/png'));
+  B.startGame();for(let i=0;i<120;i++)B.update(1/120);B.render();fs.writeFileSync(outp+'-start.png',cv.toBuffer('image/png'));
+  B.launch(.9);let t=0;for(;t<1.4*120;t++)B.update(1/120);B.render();fs.writeFileSync(outp+'-play.png',cv.toBuffer('image/png'));
+  // long run with random flipping and chaos events, fry up
+  let frames=0;for(let s=0;s<60*120;s++){B.keys.L=B.keys.R=(s%90)<10;if(B.G.mode==='plunger')B.launch(Math.random());if(B.G.mode==='over')B.startGame();B.update(1/120);if(s%12===0){B.render();frames++;}
+    if(s===20*120){B.G.fry=4;B.applyFry();}if(s===30*120)B.startEvent&&B.startEvent();}
+  B.cam.y=300;B.render();fs.writeFileSync(outp+'-fry4.png',cv.toBuffer('image/png'));
+  B.G.fry=1;B.applyFry();B.cam.y=B.viewH>0?720-B.viewH:400;B.render();fs.writeFileSync(outp+'-bottom.png',cv.toBuffer('image/png'));
+  console.log('frames',frames,'score',B.G.score,'mode',B.G.mode);
+ }catch(e){console.log('RUN ERR',e.stack);}
+ console.log('warnings',errs.length,errs.slice(0,5));
+},1500);
