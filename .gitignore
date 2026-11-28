@@ -3,3 +3,4 @@ node_modules/
 *.blend1
 gas/art/out/*.png
 stonks/art/out/*.png
+gym/art/out/*.png

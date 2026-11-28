@@ -2,7 +2,7 @@
 
 Deep-fried meme chaos pinball for phones, tablets, PC and Steam Deck. One HTML file, no build step.
 
-Play: open `index.html` in a browser, or serve the folder (for example with GitHub Pages). There are three tables, and the title screen switches between them: the classic table (`index.html`), the gas station (`gas/index.html`) and stonks (`stonks/index.html`).
+Play: open `index.html` in a browser, or serve the folder (for example with GitHub Pages). There are four tables, and the title screen switches between them: the classic table (`index.html`), the gas station (`gas/index.html`), stonks (`stonks/index.html`) and the gym (`gym/index.html`).
 
 ## How it's made
 
@@ -51,6 +51,21 @@ A third table: a parody of finance meme culture with a more finished look (gold,
 - **H O D L** lanes raise the multiplier, **A P E** gold bars start APE MODE, a chaos event and a YOLO, the left orbit is **buy the dip**, and the chaos events have finance names (flash crash, dead cat bounce, stock split).
 - Made by `tools/make-stonks.py` with `tools/stonks.js` (rules) and `tools/stonkgame.py` (the art). Re-render with `sh tools/render-stonks.sh`.
 
+## The gym table
+
+A fourth table with its own layout: a parody of internet gym culture. Every character and brand on it is original (Sir Lightweight, the Aesthetic Prince, Chicken Legs Chad, CrushFit, Planet Chillness, Gymshork); no real people, logos or likenesses. Pearl ball, no deep fry look: the pre-workout scoop raises the pump instead (the same x1 to x12 aura multiplier).
+
+- **Layout:** two orbits (CARDIO on the left over sled turf, CRUSHFIT on the right over a chalky box floor), five top lanes, three kettlebell pop bumpers up and to the right, the pre-workout tub scoop in the middle on a lifting platform, a squat rack with L-E-G standups, a treadmill belt across the middle that drags the ball left, a gym TV that scrolls announcements, three 45 plate drop targets on the cardio wall, and two standups on the CrushFit wall (the guy staring, and the mirror). The drain is a protein shaker.
+- **LEG DAY** (high ramp) runs up the left, over the cardio lane and down onto the left inlane. Miss it for a whole ball and the drain counts it as a skipped leg day (the HUD keeps count, and the game over screen says so). Every third leg day gives the post leg day waddle: the flippers wobble.
+- **L-E-G** standups start **Never Skip Leg Day** mode: LEG DAY scores three times for 20 seconds.
+- **BULK** (low ramp) curls over into the **pre-workout scoop**: +5 g creatine per scoop (saturated at 25 g), the pump goes up, and the anabolic window doubles your next ramp for 6 seconds.
+- **W-A-G-M-I** lanes raise the multiplier and start the shuffle: rave lights and "we're all gonna make it" for 8 seconds.
+- **Plates:** knock down all three for Sir Lightweight ("light weight baby", "yeah buddy").
+- **Orbits:** every third CARDIO is "cardio? never heard of her"; every third CRUSHFIT joins the cult and turns ball save on.
+- Gym memes all over: do you even lift, u mirin brah, we go jim, rerack your weights, no curls in the squat rack, the lunk siren, judgement free zone*, protein farts, dry scooping, tren hard (jk, natty), natty or not, sleeper build, international chest day, it's all you bro, spot me bro, and the chaos events have gym names (deload week, dirty bulk, cutting season, box jumps).
+- Made by `tools/make-gym.py` with `tools/gym.js` (rules) and `tools/gymgame.py` (the art). Re-render with `sh tools/render-gym.sh`.
+- The art pipeline is upgraded for this table: turned parts (kettlebells, plates, the shaker and the tub are revolved from a profile), metaball characters so the muscles blend like a sculpt, bump-mapped surfaces (knurled bars, flecked rubber flooring, diamond tread plate, oak, turf), and new lighting (softbox reflections, overhead gym lights, AgX colour).
+
 ## Tools
 
 | File | What it does |
@@ -65,6 +80,9 @@ A third table: a parody of finance meme culture with a more finished look (gold,
 | `tools/make-stonks.py` | Builds `stonks/index.html` from `index.html` with the stonks layout, rules (`tools/stonks.js`) and theme |
 | `tools/stonkgame.py` | Blender script for the stonks art: studio lighting, gold, chrome and gem materials (reuses `bbgame.py`) |
 | `tools/render-stonks.sh` | Renders the stonks art and rebuilds its page |
+| `tools/make-gym.py` | Builds `gym/index.html` from `index.html` with the gym layout, rules (`tools/gym.js`) and theme |
+| `tools/gymgame.py` | Blender script for the gym art: turned parts, metaball characters, bump-mapped materials, new lighting (reuses `bbgame.py`) |
+| `tools/render-gym.sh` | Renders the gym art and rebuilds its page |
 
 Controls: tap or hold the left or right side to flip, hold anywhere to charge the plunger. Keys: Z and M (or arrows) flip, Space launches, P pauses, F goes fullscreen.
 
@@ -72,7 +90,7 @@ Controls: tap or hold the left or right side to flip, hold anywhere to charge th
 
 Not built yet. Saved so they don't get lost.
 
-- **More tables:** a messy bedroom, and a table that's just the state of Ohio.
+- **More tables:** a messy bedroom, a table that's just the state of Ohio, and a gamer incel parody table.
 - **Mini-games:** triggered by combos on the table. Test pages live in `minigames/`.
 - **Ramp ideas:** a copper wire ramp, a spaghetti ramp, and a Cat 6 cable ramp split into its colored pairs. Early renders are in `mockups/remix/`.
 - **Ball ideas:** a meatball, and a COVID-19 virus ball.

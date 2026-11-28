@@ -22,8 +22,8 @@ sub('<li class="more"><b>Spell B-R-U-H</b> up top to raise your multiplier.</li>
     '      <li class="more"><b>Shots buy fake stocks:</b> PUMP ramp and BUY sling $RUG, TO THE MOON $WOOF, shorts $GSTK, bumpers $COPE, buy the dip $BBB, the printer $GREED, the latte $LOST, A-P-E $LUNA, H-O-D-L $OFF, the YOLO paddle on the wheel $EXIT. Ring the bell to sell it all. Drain and it gets sold for you at a loss.</li>\n'
     '      <li class="more"><b>Light A-P-E</b> to YOLO a fifth of your aura. Ramps double it or wipe it. Ring the bell to cash out.</li>')
 sub('<button class="btn dim" id="ballSkin" type="button">Ball: Pearl</button></div>', '<button class="btn dim" id="ballSkin" type="button">Ball: Steel</button></div>')
-sub('<a class="btn dim tableLink" href="gas/index.html">Gas station table</a><a class="btn dim tableLink" href="stonks/index.html">Stonks table</a>',
-    '<a class="btn dim tableLink" href="../index.html">Classic table</a><a class="btn dim tableLink" href="../gas/index.html">Gas station table</a>')
+sub('<a class="btn dim tableLink" href="gas/index.html">Gas station table</a><a class="btn dim tableLink" href="stonks/index.html">Stonks table</a><a class="btn dim tableLink" href="gym/index.html">Gym table</a>',
+    '<a class="btn dim tableLink" href="../index.html">Classic table</a><a class="btn dim tableLink" href="../gas/index.html">Gas station table</a><a class="btn dim tableLink" href="../gym/index.html">Gym table</a>')
 sub("const FONT = \"Anton", "const TABLE = 'stonks';\nconst FONT = \"Anton")
 
 # ---------- skins and saves ----------
