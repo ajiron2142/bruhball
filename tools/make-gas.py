@@ -18,7 +18,8 @@ sub('<li class="more"><b>Microwave the ball</b> (left side) to deep fry the tabl
     '<li class="more"><b>Hot dog grill</b> (left side) deep fries the table. More fry, more aura.</li>\n      <li class="more"><b>Car wash</b> is the left orbit. Ramps, tickets and the bathroom key all pay.</li>')
 sub('<li class="more"><b>Spell B-R-U-H</b> up top to raise your multiplier.</li>', '<li class="more"><b>Spell P-U-M-P</b> up top to fill the tank and raise your multiplier.</li>')
 sub('<button class="btn dim" id="ballSkin" type="button">Ball: Pearl</button></div>', '<button class="btn dim" id="ballSkin" type="button">Ball: Steel</button></div>')
-sub('<a class="btn dim tableLink" href="gas/index.html">New table: gas station</a>', '<a class="btn dim tableLink" href="../index.html">Switch to classic table</a>')
+sub('<a class="btn dim tableLink" href="gas/index.html">Gas station table</a><a class="btn dim tableLink" href="stonks/index.html">Stonks table</a>',
+    '<a class="btn dim tableLink" href="../index.html">Classic table</a><a class="btn dim tableLink" href="../stonks/index.html">Stonks table</a>')
 sub("const FONT = \"Anton", "const TABLE = 'gas';\nconst FONT = \"Anton")
 
 # ---------- skins and saves ----------

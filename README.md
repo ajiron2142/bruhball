@@ -2,7 +2,7 @@
 
 Deep-fried meme chaos pinball for phones, tablets, PC and Steam Deck. One HTML file, no build step.
 
-Play: open `index.html` in a browser, or serve the folder (for example with GitHub Pages). There are two tables, and the title screen switches between them: the classic table (`index.html`) and the gas station (`gas/index.html`).
+Play: open `index.html` in a browser, or serve the folder (for example with GitHub Pages). There are three tables, and the title screen switches between them: the classic table (`index.html`), the gas station (`gas/index.html`) and stonks (`stonks/index.html`).
 
 ## How it's made
 
@@ -35,6 +35,18 @@ A second table, laid out from scratch like a real machine, at a gas station at m
 - **ICE targets** under the bumpers, **scratch-off ticket** drop targets on the right (random prizes), the **bathroom key** standup on the orbit wall (three hits unlock the restroom and turn ball save on), a **security camera**, a spinning **sunglasses rack**, **wet floor sign** slings, and an out of order toilet drain.
 - Made by `tools/make-gas.py` (layout, rules and jokes, applied to a copy of the classic game) and `tools/gasgame.py` (the art). Re-render with `sh tools/render-gas.sh`.
 
+## The stonks table
+
+A third table: a parody of finance meme culture with a more finished look (gold, chrome, gem bumpers, a studio light setup, a space to trading floor to marble playfield). Everything on it is made up: $RUG, GameStock, RobbingHood and Grandma's Inheritance are original names and art. Steel ball, same physics and deep fry.
+
+- **The price of $RUG** shows live on a candle chart in the middle of the table and under your score. Ramps, bumpers, the BUY sling, the money printer and buying the dip pump it; the SELL sling dumps it.
+- **TO THE MOON** (high ramp) pumps the price the most; **PUMP** (low ramp) drops into the **money printer**, which deep fries the table.
+- **Ring the bell** (left, on the orbit wall) to sell. You score the price, and selling at $4 or more cashes out **Grandma's Inheritance** (50,000). Grandma's eyes follow the ball. Drain before you sell and her money is gone: sorry grandma.
+- **Rug pulls:** past $40 the devs might sell, the price crashes and grandma's money halves.
+- **Shorts:** knock down the three hedge fund drop targets for the **GameStock short squeeze**. Ramps pump three times harder for 20 seconds, until the **RobbingHood** app switches buying off: the BUY sling goes dead and grey, its smug mascot sits on it, and the left flipper sticks for a moment.
+- **H O D L** lanes raise the multiplier, **A P E** gold bars start APE MODE and a chaos event, the left orbit is **buy the dip**, and the chaos events have finance names (flash crash, dead cat bounce, stock split).
+- Made by `tools/make-stonks.py` with `tools/stonks.js` (rules) and `tools/stonkgame.py` (the art). Re-render with `sh tools/render-stonks.sh`.
+
 ## Tools
 
 | File | What it does |
@@ -46,6 +58,9 @@ A second table, laid out from scratch like a real machine, at a gas station at m
 | `tools/make-gas.py` | Builds `gas/index.html` from `index.html` with the gas station layout and rules |
 | `tools/gasgame.py` | Blender script for the gas station art (reuses `bbgame.py`) |
 | `tools/render-gas.sh` | Renders the gas station art and rebuilds its page |
+| `tools/make-stonks.py` | Builds `stonks/index.html` from `index.html` with the stonks layout, rules (`tools/stonks.js`) and theme |
+| `tools/stonkgame.py` | Blender script for the stonks art: studio lighting, gold, chrome and gem materials (reuses `bbgame.py`) |
+| `tools/render-stonks.sh` | Renders the stonks art and rebuilds its page |
 
 Controls: tap or hold the left or right side to flip, hold anywhere to charge the plunger. Keys: Z and M (or arrows) flip, Space launches, P pauses, F goes fullscreen.
 
