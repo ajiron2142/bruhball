@@ -6,6 +6,7 @@ PPU=${1:-4}
 mkdir -p art/out
 node tools/export-geom.js index.html art/geom.json
 EGL_PLATFORM=surfaceless blender -b -P tools/bbgame.py -- table art/geom.json art/out/table.png "$PPU"
+EGL_PLATFORM=surfaceless blender -b -P tools/bbgame.py -- ramps art/geom.json art/out/ramps.png "$PPU"
 EGL_PLATFORM=surfaceless blender -b -P tools/bbgame.py -- atlas art/geom.json art/out/atlas.png "$PPU"
 cp art/out/atlas.json art/atlas.json
 python3 tools/webp.py art/out

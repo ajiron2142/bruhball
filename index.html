@@ -190,9 +190,45 @@ const FLIP = [
   { px: 168, py: 640, L0: 42, len: 42, r1: 7, r2: 4, rest: 0.5, up: -0.5, a: 0.5, w: 0, side: 0 },
   { px: 268, py: 640, L0: 42, len: 42, r1: 7, r2: 4, rest: Math.PI - 0.5, up: Math.PI + 0.5, a: Math.PI - 0.5, w: 0, side: 1 },
 ];
+// ramps: a mouth on the playfield, then a wire ramp in the air that the ball rides (no collisions up there)
+function catmull(P, step) {
+  const out = [P[0]];
+  for (let i = 0; i < P.length - 1; i++) {
+    const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
+    const n = Math.max(1, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step));
+    for (let k = 1; k <= n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t, f = (a, b, c, d) => .5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  return out;
+}
+function mkRamp(o) {
+  const P = catmull(o.ctrl, 3), s = [0]; let L = 0;
+  for (let i = 1; i < P.length; i++) { L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); s.push(L); }
+  const sm = t => t * t * (3 - 2 * t);
+  const pts = P.map((p, i) => {
+    let z = o.h * sm(Math.min(1, s[i] / 100)); const d = L - s[i];
+    if (d < o.drop) z += (o.zEnd - z) * sm(1 - d / o.drop);
+    return [+p[0].toFixed(2), +p[1].toFixed(2), +z.toFixed(2)];
+  });
+  return Object.assign(o, { pts, s, L, crest: 100, lit: 0 });
+}
+const RAMPS = [
+  mkRamp({ name: 'SEND IT', mx0: 100, mx1: 136, my: 276, h: 24, zEnd: 3, drop: 150, out: 'inlane',
+    ctrl: [[118, 276], [116, 230], [112, 180], [106, 130], [110, 88], [128, 54], [160, 32], [218, 24], [280, 30], [324, 48], [358, 76], [382, 112], [390, 170], [390, 300], [390, 420], [390, 510], [388, 550], [382, 566]] }),
+  mkRamp({ name: 'NUKE', mx0: 300, mx1: 336, my: 276, h: 34, zEnd: 16, drop: 110, out: 'mw',
+    ctrl: [[318, 276], [320, 230], [324, 180], [326, 140], [318, 114], [292, 100], [218, 94], [150, 98], [104, 108], [70, 120], [46, 150], [36, 200], [38, 248], [48, 280]] }),
+];
+for (const R of RAMPS) { seg(R.mx0, R.my, R.mx0 - 6, R.my + 26, { t: 2 }); seg(R.mx1, R.my, R.mx1 + 6, R.my + 26, { t: 2 }); }
+// inlane rollovers: rolling one lights the ramp on the other side
+const INLANES = [{ x: 97, y: 591, ramp: 1, flash: 0 }, { x: 339, y: 591, ramp: 0, flash: 0 }];
+// S U S standups under the bumpers
+const SUS = [190, 218, 246].map((x, i) => ({ x, y: 258, ch: 'SUS'[i], on: 0, flash: 0, cool: 0, s: seg(x - 8, 258, x + 8, 258, { kind: 'sus', id: i, t: 3, e: .45, draw: false }) }));
 const DRAIN_Y = 684, TOILET = { x: 218, y: 676 };
 const X_MIN = -10, X_MAX = 470, Y_MIN = -40, Y_MAX = 720, VIEW_W = X_MAX - X_MIN;
 const PF = [[158, 634], [XL, 560], [XL, 110], ...ARC, [XR, 110], [XR, 700], [XLANE, 700], [XLANE, 560], [278, 634], [268, 716], [168, 716]];
+const GEOX = { RAMPS: RAMPS.map(R => ({ name: R.name, mx0: R.mx0, mx1: R.mx1, my: R.my, h: R.h, out: R.out, pts: R.pts })), INLANES: INLANES.map(q => ({ x: q.x, y: q.y })), SUS: SUS.map(q => ({ x: q.x, y: q.y, ch: q.ch })) };
 
 /* ================= game state ================= */
 const G = {
@@ -203,7 +239,7 @@ const G = {
 const ev = { grav: 1, gx: 0, rScale: 1, bounce: 0, zoomies: 0, flipLen: 1 };
 let balls = [];
 function mkBall(x, y) {
-  return { x, y, vx: 0, vy: 0, r: BR0, pvx: 0, pvy: 0, eyes: [{ x: 0, y: .6, vx: 0, vy: 0 }, { x: 0, y: .6, vx: 0, vy: 0 }], sq: 0, sqx: 0, sqy: 1, trail: [], stillT: 0, laneIn: [0, 0, 0, 0], blink: 0, scare: 0 };
+  return { x, y, vx: 0, vy: 0, r: BR0, pvx: 0, pvy: 0, eyes: [{ x: 0, y: .6, vx: 0, vy: 0 }, { x: 0, y: .6, vx: 0, vy: 0 }], sq: 0, sqx: 0, sqy: 1, trail: [], stillT: 0, laneIn: [0, 0, 0, 0], inl: [0, 0], blink: 0, scare: 0, ramp: null, z: 0 };
 }
 const cam = { x: X_MIN, y: Y_MAX - 220 };
 const parts = [], floats = [], caps = [];
@@ -454,6 +490,7 @@ function addScore(n, x, y, show = true) { const v = Math.round(n * G.mult * G.fr
 function resetTable() {
   G.score = 0; G.ballNo = 1; G.mult = 1; G.fry = 1; G.maxFry = 1; G.lanes = [0, 0, 0, 0]; G.held = null; G.npcReset = 0;
   NPCS.forEach(n => { n.s.on = true; n.fall = 0; });
+  SUS.forEach(q => { q.on = 0; q.flash = 0; }); RAMPS.forEach(R => { R.lit = 0; }); G.combo = 0; G.comboT = 0; G.rampsHit = 0;
   endEvent(true); G.evT = rnd(12, 18); parts.length = floats.length = caps.length = 0; applyFry();
 }
 function newBall(auto = false) {
@@ -576,6 +613,8 @@ function moveFlippers(dt) {
 }
 function stepBall(b, dt) {
   if (b === G.held) return;
+  if (b.ramp) { rideRamp(b, dt); return; }
+  const px = b.x, py = b.y;
   b.vy += GRAV0 * ev.grav * dt; b.vx += ev.gx * dt;
   const damp = 1 - .06 * dt; b.vx *= damp; b.vy *= damp;
   if (ev.zoomies) { const s = Math.hypot(b.vx, b.vy); if (s > 1 && s < 1000) { const k = 1 + 1.4 * dt; b.vx *= k; b.vy *= k; } }
@@ -632,6 +671,55 @@ function stepBall(b, dt) {
   // sensors
   for (let i = 0; i < 4; i++) { const inside = Math.abs(b.x - LANE_X[i]) < 12 && Math.abs(b.y - LANE_Y) < 9; if (inside && !b.laneIn[i]) laneHit(i); b.laneIn[i] = inside; }
   if (!G.held && G.mwCool <= 0 && G.mode === 'play' && Math.hypot(b.x - MW.x, b.y - MW.y) < 8 && sp2 < 720 * 720) mwCatch(b);
+  for (let i = 0; i < 2; i++) { const q = INLANES[i], inside = Math.hypot(b.x - q.x, b.y - q.y) < 11; if (inside && !b.inl[i]) inlaneHit(i); b.inl[i] = inside; }
+  // up the ramp: crossed a mouth going up
+  if (G.mode === 'play' && b.vy < 0) for (const R of RAMPS) if (py >= R.my && b.y < R.my && b.x > R.mx0 + 2 && b.x < R.mx1 - 2) { enterRamp(b, R); break; }
+}
+function rampAt(R, s) {
+  const S = R.s; let lo = 0, hi = S.length - 1;
+  if (s <= 0) lo = 0; else if (s >= R.L) lo = S.length - 2; else while (hi - lo > 1) { const m = (lo + hi) >> 1; if (S[m] <= s) lo = m; else hi = m; }
+  const a = R.pts[lo], b = R.pts[lo + 1], seg = S[lo + 1] - S[lo] || 1, t = clamp((s - S[lo]) / seg, 0, 1);
+  return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, z: a[2] + (b[2] - a[2]) * t, tx: (b[0] - a[0]) / seg, ty: (b[1] - a[1]) / seg };
+}
+function enterRamp(b, R) {
+  b.ramp = { R, s: 0, v: Math.min(1100, Math.hypot(b.vx, b.vy)), back: false }; b.sq = 0;
+  SFX.whir(); vibrate(8);
+}
+function rideRamp(b, dt) {
+  const q = b.ramp, R = q.R;
+  b.r += (BR0 - b.r) * Math.min(1, dt * 5);
+  if (q.back) { q.v += 900 * dt; q.s -= q.v * dt; if (q.s <= 0) return rampFumble(b); }
+  else {
+    if (q.s < R.crest) { q.v -= 900 * dt; if (q.v <= 0) { q.v = 0; q.back = true; } }
+    else q.v = clamp(q.v - 60 * dt, 520, 950);
+    q.s += q.v * dt; if (q.s >= R.L) return rampDone(b);
+  }
+  const p = rampAt(R, q.s), sg = q.back ? -1 : 1;
+  b.x = p.x; b.y = p.y; b.z = p.z; b.vx = p.tx * q.v * sg; b.vy = p.ty * q.v * sg;
+}
+function rampFumble(b) {
+  const R = b.ramp.R, v = b.ramp.v, p = rampAt(R, 0); b.ramp = null; b.z = 0;
+  b.x = (R.mx0 + R.mx1) / 2; b.y = R.my + 1; b.vx = -p.tx * v * .8; b.vy = Math.max(60, -p.ty * v * .8);
+  if (G.mode === 'play') float(b.x, b.y - 14, pick(['fumbled 💀', 'not enough aura', 'weak ahh shot', 'ramp said no']), '#fff');
+}
+function rampDone(b) {
+  const R = b.ramp.R, lit = R.lit > 0; b.ramp = null; b.z = 0;
+  if (G.mode === 'play') {
+    G.combo = G.comboT > 0 ? Math.min(9, G.combo + 1) : 1; G.comboT = 4.5; G.rampsHit++;
+    const end = R.pts[R.pts.length - 1];
+    addScore(2500 * (lit ? 2 : 1) * G.combo, end[0], end[1] - 20);
+    if (G.combo > 1) { cap('COMBO x' + G.combo, '🔥', '#39ff14', 1 + G.combo * .04, 1.4); SFX.airhorn(); shake(4); chromaT = .2; }
+    else cap(R.name + (lit ? ' (LIT)' : ''), R.out === 'mw' ? '☢️' : '🚀', lit ? '#ffe100' : '#00e5ff', .95, 1.2);
+    SFX.lane(); vibrate(14);
+  }
+  R.lit = 0;
+  if (R.out === 'inlane') { const sp = 360; b.x = 382; b.y = 566; b.vx = -.892 * sp; b.vy = .452 * sp; }
+  else if (!G.held && G.mode === 'play') mwCatch(b);
+  else { b.x = 48; b.y = 284; b.vx = 0; b.vy = 40; }
+}
+function inlaneHit(i) {
+  if (G.mode !== 'play') return;
+  const q = INLANES[i]; q.flash = .4; RAMPS[q.ramp].lit = 6; addScore(200, q.x, q.y, false); SFX.lane();
 }
 function spinHit(b, vn, cx, cy, dvx, dvy) {
   // the hit spins it back (torque from the ball's change in velocity)
@@ -643,7 +731,7 @@ function spinHit(b, vn, cx, cy, dvx, dvy) {
 }
 function collideBalls() {
   for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) {
-    const a = balls[i], b = balls[j]; if (a === G.held || b === G.held) continue;
+    const a = balls[i], b = balls[j]; if (a === G.held || b === G.held || a.ramp || b.ramp) continue;
     const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy, R = a.r + b.r; if (d2 >= R * R) continue;
     const d = Math.sqrt(d2) || 1e-4, nx = dx / d, ny = dy / d, pen = (R - d) / 2;
     a.x -= nx * pen; a.y -= ny * pen; b.x += nx * pen; b.y += ny * pen;
@@ -664,6 +752,15 @@ function onSeg(b, s, vn, nx, ny) {
       const n = NPCS[s.id]; s.on = false; n.fall = .001; addScore(750, 400, n.y); SFX.oof(); shake(3); vibrate(14);
       burst(408, n.y, 8, ['#cfcfcf', '#fff'], 60, 160, .5); float(390, n.y - 14, pick(['NPC down', 'oof', 'ragdolled', 'touch grass']), '#ddd');
       if (NPCS.every(q => !q.s.on)) { addScore(7500, 380, 300); cap('NPC SPEEDRUN ANY%', '🏃', '#ffe100', 1, 1.8); SFX.airhorn(); G.npcReset = 2.2; flash(.25); }
+    }
+  } else if (s.kind === 'sus') {
+    const q = SUS[s.id];
+    if (vn < -30 && q.cool <= 0) {
+      q.cool = .3; q.flash = .3; vibrate(12); SFX.tick(.8); addScore(q.on ? 250 : 1000, q.x, q.y + 16); q.on = 1;
+      if (SUS.every(t => t.on)) {
+        SUS.forEach(t => { t.on = 0; t.flash = .6; }); addScore(7500, 218, 240); cap('KINDA SUS', '🤨', '#ff4fb0', 1.1, 1.8); SFX.airhorn(); shake(5); chromaT = .25;
+        if (!G.ev && !G.held) { startEvent(); G.evT = rnd(13, 21); }
+      }
     }
   } else if (s.kind === 'stand') {
     const st = STANDS[s.id];
@@ -755,7 +852,7 @@ function update(dt) {
     b.sq *= Math.exp(-dt * 11); b.blink -= dt; if (b.blink < -3 - Math.random() * 3) b.blink = .12;
     b.scare = b.y > 600 && b.vy > 150 ? 1 : Math.max(0, b.scare - dt * 2);
     b.trail.push(b.x, b.y); if (b.trail.length > 10) b.trail.splice(0, 2);
-    if (G.mode === 'play' && b !== G.held) {
+    if (G.mode === 'play' && b !== G.held && !b.ramp) {
       if (b.x > XLANE && b.y > 630 && Math.abs(b.vy) < 30) {
         if (balls.length === 1) { G.mode = 'plunger'; G.charge = 0; float(436, 600, 'weak 💀', '#fff'); }
         else autoLaunch(b);
@@ -769,6 +866,10 @@ function update(dt) {
   for (const B of BUMPERS) { B.flash -= dt; B.cool -= dt; if (B.ring > 0) B.ring -= dt * 4; B.blink -= dt; if (B.blink < -.15) B.blink = 2 + Math.random() * 4; }
   for (const s of SLING) { s.flash -= dt; s.cool -= dt; }
   for (const s of STANDS) { s.cool -= dt; s.flash -= dt; }
+  for (const q of SUS) { q.cool -= dt; q.flash -= dt; }
+  for (const q of INLANES) q.flash -= dt;
+  for (const R of RAMPS) if (R.lit > 0) R.lit -= dt;
+  if (G.comboT > 0) G.comboT -= dt;
   for (const n of NPCS) if (n.fall > 0) n.fall = Math.min(1, n.fall + dt * 4);
   if (G.npcReset > 0) { G.npcReset -= dt; if (G.npcReset <= 0) { NPCS.forEach(n => { n.s.on = true; n.fall = 0; }); SFX.oof(); } }
   SPIN.cool -= dt; G.mwCool -= dt; G.boomCool -= dt; flashCool -= dt;
@@ -780,7 +881,7 @@ function update(dt) {
     // the ball has hiccups now and then
     G.hicT -= dt;
     if (G.hicT <= 0) {
-      G.hicT = rnd(7, 13); const b = balls.find(q => q !== G.held && q.y < 540 && q.x < XLANE);
+      G.hicT = rnd(7, 13); const b = balls.find(q => q !== G.held && !q.ramp && q.y < 540 && q.x < XLANE);
       if (b) { b.vy -= 240; b.vx += rnd(-140, 140); SFX.hic(); float(b.x, b.y - 16, '*hic*', '#fff'); }
     }
   }
@@ -969,15 +1070,20 @@ function drawWorld() {
     else { g.globalAlpha = Math.min(1, p.t * 3); g.fillStyle = p.c; g.fillRect(p.x - p.sz / 2, p.y - p.sz / 2, p.sz, p.sz); }
   }
   g.globalAlpha = 1;
-  for (const b of balls) if (G.mode !== 'drain' || b.y < DRAIN_Y) drawBall(b);
+  for (const q of SUS) { g.fillStyle = q.on || q.flash > 0 ? '#c35cff' : '#5a2a70'; g.fillRect(q.x - 9, q.y - 4, 18, 8); outlined(g, q.ch, q.x, q.y, 7, '#fff', 'center'); }
+  for (const b of balls) if (!b.ramp && (G.mode !== 'drain' || b.y < DRAIN_Y)) drawBall(b);
+  // flat look: ramps as see-through tubes
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const R of RAMPS) { g.beginPath(); for (const p of R.pts) g.lineTo(p[0], p[1]); g.strokeStyle = R.lit > 0 ? 'rgba(255,230,60,.55)' : 'rgba(200,200,255,.35)'; g.lineWidth = 16; g.stroke(); }
+  for (const b of balls) if (b.ramp) drawBall(b);
 }
 
 /* ================= Blender art: one table image plus a sprite sheet for moving parts ================= */
-const MAN = {"ppu":4.0,"w":300,"h":306,"sprites":{"bumper":{"x":0,"y":0,"w":50,"h":50,"ax":25,"ay":25},"bumperHot":{"x":52,"y":0,"w":50,"h":50,"ax":25,"ay":25},"flipL":{"x":104,"y":0,"w":66,"h":26,"ax":12,"ay":13},"flipR":{"x":172,"y":0,"w":66,"h":26,"ax":54,"ay":13},"ball":{"x":240,"y":0,"w":40,"h":40,"ax":20,"ay":20},"eye":{"x":0,"y":52,"w":20,"h":20,"ax":10,"ay":10},"spinner":{"x":22,"y":52,"w":84,"h":84,"ax":42,"ay":42},"sling0":{"x":108,"y":52,"w":78,"h":111,"ax":-47,"ay":-481},"sling0Hot":{"x":188,"y":52,"w":78,"h":111,"ax":-47,"ay":-481},"sling1":{"x":0,"y":165,"w":78,"h":111,"ax":-311,"ay":-481},"sling1Hot":{"x":80,"y":165,"w":78,"h":111,"ax":-311,"ay":-481},"npc":{"x":160,"y":165,"w":16,"h":28,"ax":8,"ay":14},"standW":{"x":178,"y":165,"w":14,"h":24,"ax":7,"ay":12},"standL":{"x":194,"y":165,"w":14,"h":24,"ax":7,"ay":12},"standCAM":{"x":210,"y":165,"w":30,"h":26,"ax":22,"ay":13},"laneB":{"x":242,"y":165,"w":28,"h":28,"ax":14,"ay":14},"laneR":{"x":272,"y":165,"w":28,"h":28,"ax":14,"ay":14},"laneU":{"x":0,"y":278,"w":28,"h":28,"ax":14,"ay":14},"laneH":{"x":30,"y":278,"w":28,"h":28,"ax":14,"ay":14},"plunger":{"x":60,"y":278,"w":26,"h":12,"ax":13,"ay":4}}};
+const MAN = {"ppu":4.0,"w":300,"h":348,"sprites":{"bumper":{"x":0,"y":0,"w":50,"h":50,"ax":25,"ay":25},"bumperHot":{"x":52,"y":0,"w":50,"h":50,"ax":25,"ay":25},"flipL":{"x":104,"y":0,"w":66,"h":26,"ax":12,"ay":13},"flipR":{"x":172,"y":0,"w":66,"h":26,"ax":54,"ay":13},"ball":{"x":240,"y":0,"w":40,"h":40,"ax":20,"ay":20},"eye":{"x":0,"y":52,"w":20,"h":20,"ax":10,"ay":10},"spinner":{"x":22,"y":52,"w":84,"h":84,"ax":42,"ay":42},"sling0":{"x":108,"y":52,"w":78,"h":111,"ax":-47,"ay":-481},"sling0Hot":{"x":188,"y":52,"w":78,"h":111,"ax":-47,"ay":-481},"sling1":{"x":0,"y":165,"w":78,"h":111,"ax":-311,"ay":-481},"sling1Hot":{"x":80,"y":165,"w":78,"h":111,"ax":-311,"ay":-481},"npc":{"x":160,"y":165,"w":16,"h":28,"ax":8,"ay":14},"standW":{"x":178,"y":165,"w":14,"h":24,"ax":7,"ay":12},"standL":{"x":194,"y":165,"w":14,"h":24,"ax":7,"ay":12},"standCAM":{"x":210,"y":165,"w":30,"h":26,"ax":22,"ay":13},"laneB":{"x":242,"y":165,"w":28,"h":28,"ax":14,"ay":14},"laneR":{"x":272,"y":165,"w":28,"h":28,"ax":14,"ay":14},"laneU":{"x":0,"y":278,"w":28,"h":28,"ax":14,"ay":14},"laneH":{"x":30,"y":278,"w":28,"h":28,"ax":14,"ay":14},"susS":{"x":60,"y":278,"w":22,"h":12,"ax":11,"ay":6},"susSHot":{"x":84,"y":278,"w":22,"h":12,"ax":11,"ay":6},"susU":{"x":108,"y":278,"w":22,"h":12,"ax":11,"ay":6},"susUHot":{"x":132,"y":278,"w":22,"h":12,"ax":11,"ay":6},"arrowLit":{"x":156,"y":278,"w":22,"h":24,"ax":11,"ay":12},"starLit":{"x":180,"y":278,"w":18,"h":18,"ax":9,"ay":9},"flipCleanL":{"x":200,"y":278,"w":66,"h":26,"ax":12,"ay":13},"flipCleanR":{"x":0,"y":308,"w":66,"h":26,"ax":54,"ay":13},"ballPearl":{"x":68,"y":308,"w":40,"h":40,"ax":20,"ay":20},"plunger":{"x":110,"y":308,"w":26,"h":12,"ax":13,"ay":4}}};
 const ART = { ok: false, n: 0 };
-for (const k of ['table', 'atlas', 'shadow']) {
+for (const k of ['table', 'atlas', 'shadow', 'ramps']) {
   const im = new Image(); im.decoding = 'async';
-  im.onload = () => { if (++ART.n === 3) ART.ok = true; };
+  im.onload = () => { if (++ART.n === 4) ART.ok = true; };
   im.onerror = () => console.warn('Bruhball 3D: could not load ' + k + ', using the flat look');
   im.src = k + '.webp'; ART[k] = im;
 }
@@ -995,10 +1101,10 @@ function glow(x, y, r, col, a = 1) {
   g.fillStyle = gl; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore();
 }
 function drawBall3D(b) {
-  const r = b.r, k = r / 16;
+  const z = b.ramp ? b.z : 0, r = b.r * (1 + z / 80), k = r / 16;
   for (let i = 0; i < b.trail.length - 2; i += 2) { const t = i / b.trail.length; g.globalAlpha = t * .3; g.beginPath(); g.arc(b.trail[i], b.trail[i + 1], r * (.5 + t * .5), 0, 6.29); g.fillStyle = ev.zoomies ? '#00e5ff' : '#fff3a0'; g.fill(); }
   g.globalAlpha = 1;
-  sprS('ball', b.x, b.y, 0, k, k, .8);
+  sprS('ball', b.x, b.y, 0, k, k, .8 * (1 + z / 10));
   g.save(); g.translate(b.x, b.y);
   if (b.sq > .02) { const a = Math.atan2(b.sqy, b.sqx); g.rotate(a); g.scale(1 - b.sq * .9, 1 + b.sq * .5); g.rotate(-a); }
   // dark edge and a thin white ring so the ball pops on any part of the table
@@ -1042,6 +1148,16 @@ function drawWorld3D() {
     g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,${120 + k * 70 | 0},20,.75)`; g.fillRect(cx - 7.5, cy - 13, 15, 26); g.restore();
     glow(cx, cy, 34, 'rgba(255,140,0,.6)');
     g.save(); g.translate(cx, cy); g.scale(1, .5); g.rotate(G.time * 6); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 5, 0, 4); g.stroke(); g.restore();
+  }
+  // ramp arrows blink while a ramp is lit; inlane stars show which ramp they light
+  const blink = Math.sin(G.time * 12) > -.3;
+  RAMPS.forEach((R, i) => {
+    if (R.lit > 0 && blink) { const x = (R.mx0 + R.mx1) / 2, y = R.my + 44; glow(x, y, 26, 'rgba(255,230,60,.7)'); spr('arrowLit', x, y); }
+  });
+  for (const q of INLANES) if (RAMPS[q.ramp].lit > 0 || q.flash > 0) { glow(q.x, q.y, 18, 'rgba(255,230,60,.6)'); spr('starLit', q.x, q.y); }
+  for (const q of SUS) {
+    const hot = q.on || q.flash > 0, n = 'sus' + q.ch + (hot ? 'Hot' : '');
+    sprS(n, q.x, q.y, 0, 1, 1, .5); if (hot) glow(q.x, q.y, 20, 'rgba(200,90,255,.6)'); spr(n, q.x, q.y);
   }
   SLING.forEach((s, i) => { sprS('sling' + i, 0, 0, 0, 1, 1, .6); spr('sling' + i + (s.flash > 0 ? 'Hot' : ''), 0, 0); if (s.flash > 0) glow((s.A[0] + s.B[0] + s.C[0]) / 3, (s.A[1] + s.B[1] + s.C[1]) / 3, 40, 'rgba(200,255,80,.5)'); });
   for (const B of BUMPERS) {
@@ -1088,7 +1204,10 @@ function drawWorld3D() {
     else { g.globalAlpha = Math.min(1, p.t * 3); g.fillStyle = p.c; g.fillRect(p.x - p.sz / 2, p.y - p.sz / 2, p.sz, p.sz); }
   }
   g.globalAlpha = 1;
-  for (const b of balls) if (G.mode !== 'drain' || b.y < DRAIN_Y) drawBall3D(b);
+  for (const b of balls) if (!b.ramp && (G.mode !== 'drain' || b.y < DRAIN_Y)) drawBall3D(b);
+  // the raised ramps go over balls on the floor, and balls riding them go on top
+  g.drawImage(ART.ramps, X_MIN, Y_MIN, VIEW_W, Y_MAX - Y_MIN);
+  for (const b of balls) if (b.ramp) drawBall3D(b);
 }
 function outlined(c, str, x, y, size, fill, align = 'left', font = FONT, sw = .2) {
   c.font = `${size}px ${font}`; c.textAlign = align; c.textBaseline = 'middle'; c.lineJoin = 'round';
@@ -1262,5 +1381,5 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 /* test hook for automated play-checks */
-window.__BB = { G, ev, get balls() { return balls; }, FLIP, NPCS, SPIN, cam, startGame, launch, update, render, keys, startEvent, endEvent, EVENTS, mwCatch, get viewH() { return viewH; }, get ppu() { return ppu; }, applyFry, resize, buildTable, BUMPERS, ART };
+window.__BB = { G, ev, get balls() { return balls; }, FLIP, NPCS, SPIN, cam, startGame, launch, update, render, keys, startEvent, endEvent, EVENTS, mwCatch, get viewH() { return viewH; }, get ppu() { return ppu; }, applyFry, resize, buildTable, BUMPERS, ART, RAMPS, SUS, INLANES };
 </script>

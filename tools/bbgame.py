@@ -3,7 +3,8 @@
 #          seen straight down by an orthographic camera that matches the game's world units exactly
 #   atlas: every moving part (cushion bumpers, hot dog flippers, ball, spinner, slings, targets...)
 #          laid out on one sheet with a transparent background, plus a JSON map of where each sprite is
-# Run: EGL_PLATFORM=surfaceless blender -b -P bbgame.py -- <table|atlas> <geom.json> <out.png> [px_per_unit]
+#   ramps: the wire ramps that float above the playfield, on a transparent layer the same size as the table
+# Run: EGL_PLATFORM=surfaceless blender -b -P bbgame.py -- <table|ramps|atlas> <geom.json> <out.png> [px_per_unit]
 # World units: x right, y down (the game's). Blender: (x, -y, z), so the camera's top is the game's top.
 import bpy, sys, math, json, bmesh
 from mathutils import Vector
@@ -36,6 +37,8 @@ PAL = {  # base, roughness, metallic, coat, glow
  'spinbody': ('#f4f4fa', .2, 0, 1, 0), 'lobeg': ('#39e64a', .25, 0, 1, .1), 'lobep': ('#ff4f9b', .25, 0, 1, .1), 'lobec': ('#26d6ff', .25, 0, 1, .1),
  'jelly': ('#58e03a', .18, 0, 1, .05), 'jellyhot': ('#b6ff4a', .15, 0, 1, 1.1), 'jellytxt': ('#14401a', .4, 0, .3, 0),
  'wtile': ('#39e64a', .25, 0, 1, .1), 'ltile': ('#ff3b3b', .25, 0, 1, .1), 'ctile': ('#26d6ff', .25, 0, 1, .1), 'camblack': ('#1b1a22', .3, .3, .6, 0),
+ 'sustile': ('#b05cff', .22, 0, 1, .05), 'sustilehot': ('#ffb3f0', .15, 0, 1, 1.3), 'flipwhite': ('#fbf7ff', .2, 0, 1, 0), 'fliprubber': ('#ff3d9a', .45, 0, .3, 0),
+ 'pearl': ('#ffffff', .1, .3, 1, .14), 'wire': ('#e8ecf8', .1, 1, 0, 0),
  'insert': ('#3b2466', .1, 0, 1, .05), 'inserttxt': ('#1a0d33', .3, 0, .5, 0), 'inserthot': ('#ffe14a', .1, 0, 1, 2.2), 'plunger': ('#ff2f8f', .25, 0, 1, .1),
 }
 _M = {}
@@ -204,6 +207,9 @@ def flame(h=26, w=10):
     inner = [(x*.5, y*.62 - 1) for x, y in pts]
     return [prism(pts, 0, 1.4, 'flame', .4), prism(inner, 1.2, .6, 'flamey', .2)]
 
+ARROW = [(0, -10), (8.5, 1), (3.2, 1), (3.2, 9), (-3.2, 9), (-3.2, 1), (-8.5, 1)]
+def star_pts(cx, cy, r0, r1): return [(cx + math.cos(-math.pi/2 + i*math.pi/5)*(r0 if i % 2 == 0 else r1), cy + math.sin(-math.pi/2 + i*math.pi/5)*(r0 if i % 2 == 0 else r1)) for i in range(10)]
+
 # ---------------- the table ----------------
 def floor_art(n, L, sx, b):
     X, Y = sx.outputs[0], sx.outputs[1]; wy = mth(n, L, 'MULTIPLY', Y, -1)
@@ -271,7 +277,6 @@ def build_table():
     # B R U H rollover inserts (unlit)
     for i, ch in enumerate('BRUH'):
         x = g['LANE_X'][i]; disc(x, g['LANE_Y'], 0, 11, .5, 'insert', .3); text(ch, x, g['LANE_Y'] + .5, .45, 15, 'inserttxt', depth=.2)
-    text('certified bruh zone', 220, 98, .1, 10, 'ice', italic=True, depth=.25, outline='ink', ol=.12)
     # aprons: raised hazard-striped thumb rests, with name plates
     AL = [(X0, 560), (g['XL'], 560), (158, 634), (166, 646), (166, Y1 + 5), (X0, Y1 + 5)]
     AR = [(g['XLANE'], 560), (278, 634), (270, 646), (270, Y1 + 5), (X1 + 5, Y1 + 5), (X1 + 5, 560)]
@@ -287,7 +292,7 @@ def build_table():
     rbox(bx0 + 9.5, (by0 + by1)/2, 11.4, 16, by1 - by0 - 5, 1, 'glass', .5)
     rbox(bx0 + 18.6, (by0 + by1)/2, 11.6, 1.2, by1 - by0 - 10, 1.4, 'chrome', .5)
     for i in range(4): disc(bx0 + 21.2, by0 + 6 + i*6, 11.4, 1.5, 1.2, 'btnhot' if i == 0 else 'btn', .4, 20)
-    text('NUKE IT', 34, 272, .1, 9, 'white', italic=True, depth=.2, outline='ink', ol=.14)
+    text('NUKE IT', 34, 334, .1, 9, 'white', italic=True, depth=.2, outline='ink', ol=.14)
     # saucer hole at the microwave door
     disc(mw['x'], mw['y'], -.5, 8.6, .6, 'hole', .2); tube(ellipse_pts(mw['x'], mw['y'], 9.2, 9.2, .8, 48), 1.3, 'chrome', cyclic=True)
     # toilet drain between the flippers: porcelain bowl, gold seat, blue water, tank at the bottom
@@ -299,20 +304,75 @@ def build_table():
     rbox(tx, ty + 29, 0, 52, 22, 16, 'porcelain', 2.5); rbox(tx, ty + 29, 15.4, 54, 24, 2, 'seatgold', .8)
     rbox(tx + 17, ty + 22, 17, 9, 2.2, 1.6, 'gold', .6)
     # printed playfield art: lettering
-    text('DEEP FRIED', 120, 250, .1, 30, 'yolk', rot=-.32, depth=.35, outline='ink', ol=.08)
-    text("it's giving pinball", 316, 236, .1, 12, 'white', rot=.14, italic=True, depth=.25, outline='ink', ol=.13)
+    text('DEEP FRIED', 218, 440, .1, 26, 'yolk', rot=-.1, depth=.35, outline='ink', ol=.08)
+    text("it's giving pinball", 218, 548, .1, 11, 'white', rot=.04, italic=True, depth=.25, outline='ink', ol=.13)
     text('aura farming', 218, 392, .1, 11, 'white', rot=-.05, italic=True, depth=.25, outline='ink', ol=.13)
-    text('NO CAP', 312, 466, .1, 15, 'slime', rot=.22, depth=.3, outline='ink', ol=.1)
+    text('NO CAP', 316, 492, .1, 15, 'slime', rot=.22, depth=.3, outline='ink', ol=.1)
     text('SKILL ISSUE ZONE', 218, 604, .1, 13, 'yolk', depth=.3, outline='ink', ol=.11)
-    prism([(211, 615), (225, 615), (218, 625)], .1, .5, 'yolk', .3); text('NPC', 394, 252, .1, 10, 'grey', depth=.25, outline='ink', ol=.12)
+    prism([(211, 615), (225, 615), (218, 625)], .1, .5, 'yolk', .3)
     # printed playfield art: 3D meme props, flattened under the clear coat
     grp(emoji_face('laugh', 13), 84, 226, -.3); grp(hundred(), 360, 206, .25, 1.15); grp(flame(34, 13), 128, 456, .1)
-    grp(moai(1.25), 332, 418, -.15); grp(skull(12), 218, 472, .2); grp(shades(), 368, 352, -.25, 1.05); grp(cap(), 66, 352, .3, 1.25)
+    grp(moai(1.25), 332, 418, -.15); grp(skull(12), 152, 486, .2); grp(shades(), 352, 352, -.25, 1.05); grp(cap(), 66, 352, .3, 1.25)
     grp(emoji_face('flushed', 12), 106, 516, -.2); grp(emoji_face('money', 12), 330, 516, .3)
-    grp(flame(22, 8), 292, 302, .4); grp(flame(20, 7), 140, 302, -.3)
-    for (x, y, s, r) in [(40, 128, 1.3, .3), (400, 128, 1.3, -.3), (150, 372, .9, -.5), (288, 372, .9, .5)]: grp(bolt(s), x, y, r, 1, .5)
+    grp(flame(22, 8), 270, 318, .4); grp(flame(20, 7), 166, 318, -.3)
+    for (x, y, s, r) in [(150, 372, .9, -.5), (288, 372, .9, .5)]: grp(bolt(s), x, y, r, 1, .5)
+    # ramp mouths: a chrome lip on the floor, and an arrow insert that lights when the ramp is lit
+    for R in g.get('RAMPS', []):
+        cx = (R['mx0'] + R['mx1'])/2; rbox(cx, R['my'], 0, R['mx1'] - R['mx0'] - 2, 3, 1.2, 'chrome', .5)
+        prism([(cx + x, R['my'] + 44 + y) for x, y in ARROW], 0, .5, 'insert', .2)
+    for q in g.get('INLANES', []): prism(star_pts(q['x'], q['y'], 6.5, 2.8), 0, .5, 'insert', .2)
     # a printed ring under the fidget spinner
     tube(ellipse_pts(g['SPIN']['x'], g['SPIN']['y'], 41, 41, .2), .7, 'yolk', cyclic=True)
+
+# ---------------- wire ramps, on their own transparent layer ----------------
+def plastic(name, hexcol):
+    m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = rgba(hexcol); b.inputs['Roughness'].default_value = .06; b.inputs['Alpha'].default_value = .5
+    b.inputs['Coat Weight'].default_value = 1; b.inputs['Coat Roughness'].default_value = .02
+    b.inputs['Emission Color'].default_value = rgba(hexcol); b.inputs['Emission Strength'].default_value = .3
+    m.blend_method = 'BLEND'; m.show_transparent_back = False; return m
+def ribbon(pts, nrm, o0, o1, dz0, dz1, mat, thick=.7):
+    """A strip along a 3D path: each point gives an edge at offset o0 (height dz0) and o1 (height dz1) along its side normal."""
+    me = bpy.data.meshes.new('rib'); bm = bmesh.new(); prev = None
+    for (x, y, z), (nx, ny) in zip(pts, nrm):
+        a = bm.verts.new(V(x + nx*o0, y + ny*o0, z + dz0)); b = bm.verts.new(V(x + nx*o1, y + ny*o1, z + dz1))
+        if prev: bm.faces.new([prev[0], prev[1], b, a])
+        prev = (a, b)
+    bm.to_mesh(me); bm.free(); o = link(bpy.data.objects.new('rib', me), mat)
+    s = o.modifiers.new('s', 'SOLIDIFY'); s.thickness = thick; s.offset = 0; return smooth(o)
+def build_ramps():
+    for k, R in enumerate(GEOM['RAMPS']):
+        P = R['pts']; S = [0]
+        for i in range(1, len(P)): S.append(S[-1] + math.hypot(P[i][0] - P[i-1][0], P[i][1] - P[i-1][1]))
+        N = []
+        for i in range(len(P)):
+            a, b = P[max(0, i-1)], P[min(len(P)-1, i+1)]; tx, ty = b[0] - a[0], b[1] - a[1]; l = math.hypot(tx, ty) or 1
+            N.append((-ty/l, tx/l))
+        col = ['#ff6fc4', '#5fe6ff'][k % 2]; pm = plastic('plastic%d' % k, col)
+        # clear plastic entrance: floor and two side walls, with the ramp's name printed on it
+        ip = [i for i in range(len(P)) if S[i] <= 104]
+        pp, pn = [P[i] for i in ip], [N[i] for i in ip]
+        ribbon(pp, pn, -14, 14, .3, .3, pm); ribbon(pp, pn, -14, -14, .3, 8, pm, .9); ribbon(pp, pn, 14, 14, .3, 8, pm, .9)
+        for side in (-14, 14): tube([(x + nx*side, y + ny*side, z + 8) for (x, y, z), (nx, ny) in zip(pp, pn)], .9, 'wire')
+        j = min(range(len(S)), key=lambda i: abs(S[i] - 48)); x, y, z = P[j]
+        tx, ty = -N[j][1], N[j][0]                                       # direction of travel (back to forward)
+        text(R['name'], x, y, z + .6, 9.5, 'white', rot=math.atan2(-ty, -tx) - math.pi, italic=True, depth=.3, outline='ink', ol=.1)
+        # the wireform: two rails underneath, two at the sides, U-shaped ties every so often
+        iw = [i for i in range(len(P)) if S[i] >= 92]
+        wp, wn = [P[i] for i in iw], [N[i] for i in iw]
+        for off, dz in ((-5.5, -1.5), (5.5, -1.5), (-10.5, 3.5), (10.5, 3.5)):
+            tube([(x + nx*off, y + ny*off, z + dz) for (x, y, z), (nx, ny) in zip(wp, wn)], 1, 'wire')
+        last = -99
+        for i in iw:
+            if S[i] - last < 15: continue
+            last = S[i]; (x, y, z), (nx, ny) = P[i], N[i]
+            tube([(x + nx*o, y + ny*o, z + dz) for o, dz in ((-10.5, 3.5), (-7.5, -2.5), (0, -3.4), (7.5, -2.5), (10.5, 3.5))], .75, 'wire')
+        # support posts down to the floor
+        for i in iw[::40][1:]:
+            (x, y, z), (nx, ny) = P[i], N[i]
+            for o in (-10.5, 10.5): tube([(x + nx*o, y + ny*o, z + 3.5), (x + nx*o, y + ny*o, 0)], 1.2, 'wire')
+        x, y, z = P[-1]
+        if R['out'] == 'mw': tube(ellipse_pts(x, y, 11, 11, z - 1, 40), 1.4, 'wire', cyclic=True)
 
 # ---------------- moving parts, on one sprite sheet ----------------
 SPR = []   # (name, w, h, ax, ay, builder)  cell in game units, (ax, ay) = anchor inside the cell
@@ -405,6 +465,31 @@ for _i, _ch in enumerate('BRUH'):
         def build(): return [disc(0, 0, 0, 11, .8, 'inserthot', .3)] + text(ch, 0, .5, .7, 15, 'inserttxt', depth=.25)
         SPR.append(('lane' + ch, 28, 28, 14, 14, build))
     _mk3()
+for _ch in 'SU':
+    for _hot in (False, True):
+        def _mk4(ch=_ch, hot=_hot):
+            def build(): return [rbox(0, 0, 0, 17, 7, 7, 'sustilehot' if hot else 'sustile', 1.6)] + text(ch, 0, .2, 6.8, 8, 'ink', depth=.4)
+            SPR.append(('sus' + ch + ('Hot' if hot else ''), 22, 12, 11, 6, build))
+        _mk4()
+@sprite('arrowLit', 22, 24, 11, 12)
+def s_arrow(): return [prism(ARROW, 0, .8, 'inserthot', .3)]
+@sprite('starLit', 18, 18, 9, 9)
+def s_star(): return [prism(star_pts(0, 0, 6.5, 2.8), 0, .8, 'inserthot', .3)]
+def classic_flipper(sign):
+    """Plain glossy flipper: tapered white body with a pink rubber edge, pivot at (0,0), pointing along +x or -x."""
+    r1, r2, L = 7, 4, 42; pts = []
+    for i in range(13): a = math.pi/2 + i*math.pi/12; pts.append((math.cos(a)*r1, math.sin(a)*r1))
+    for i in range(13): a = -math.pi/2 + i*math.pi/12; pts.append((L + math.cos(a)*r2, math.sin(a)*r2))
+    pts = [(sign*x, y) for x, y in pts]
+    ring = [(x, y, 3.4) for x, y in pts]
+    return [prism([(x*.92 + sign*L*.04, y*.86) for x, y in pts], 0, 6.4, 'flipwhite', 2.4, 5), tube(ring, 1.7, 'fliprubber', cyclic=True),
+            disc(0, 0, 6.2, 2.4, 1.2, 'chrome', .4, 24)]
+@sprite('flipCleanL', 66, 26, 12, 13)
+def s_fcl(): return classic_flipper(1)
+@sprite('flipCleanR', 66, 26, 54, 13)
+def s_fcr(): return classic_flipper(-1)
+@sprite('ballPearl', 40, 40, 20, 20)
+def s_pearl(): return [sphere(0, 0, 16, 16, 'pearl', (1, 1, 1), 64)]
 @sprite('plunger', 26, 12, 13, 4)
 def s_plunger(): return [rbox(0, 2.5, 0, 20, 5, 6, 'plunger', 2), disc(0, 2.5, 5.6, 3, 1, 'chrome', .3, 24)]
 
@@ -418,8 +503,9 @@ def build_atlas():
     return W, H, out
 
 lights()
-if WHAT == 'table':
-    build_table(); g = GEOM; camera((g['X_MIN'] + g['X_MAX'])/2, (g['Y_MIN'] + g['Y_MAX'])/2, g['X_MAX'] - g['X_MIN'], g['Y_MAX'] - g['Y_MIN']); render(False)
+if WHAT in ('table', 'ramps'):
+    (build_table if WHAT == 'table' else build_ramps)(); g = GEOM
+    camera((g['X_MIN'] + g['X_MAX'])/2, (g['Y_MIN'] + g['Y_MAX'])/2, g['X_MAX'] - g['X_MIN'], g['Y_MAX'] - g['Y_MIN']); render(WHAT == 'ramps')
 else:
     W, H, man = build_atlas(); camera(W/2, H/2, W, H)
     json.dump({'ppu': PPU, 'w': W, 'h': H, 'sprites': man}, open(OUT.rsplit('.', 1)[0] + '.json', 'w'))

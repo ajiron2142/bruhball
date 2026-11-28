@@ -31,6 +31,10 @@ setTimeout(()=>{
     if(s===20*120){B.G.fry=4;B.applyFry();}if(s===30*120)B.startEvent&&B.startEvent();}
   B.cam.y=300;B.render();fs.writeFileSync(outp+'-fry4.png',cv.toBuffer('image/png'));
   B.G.fry=1;B.applyFry();B.cam.y=B.viewH>0?720-B.viewH:400;B.render();fs.writeFileSync(outp+'-bottom.png',cv.toBuffer('image/png'));
+  // ramp check: shoot one ball up each ramp mouth and see where it comes out
+  for(const R of B.RAMPS){B.startGame();B.launch(1);for(let i=0;i<60;i++)B.update(1/120);const b=B.balls[0];if(!b)continue;b.x=(R.mx0+R.mx1)/2;b.y=R.my+10;b.vx=0;b.vy=-1100;
+    let rode=false,mid=false;for(let i=0;i<4*120;i++){B.update(1/120);if(b.ramp)rode=true;if(b.ramp&&!mid&&b.ramp.s>R.L*.45){mid=true;B.cam.y=Math.max(-40,b.y-200);B.render();fs.writeFileSync(outp+'-ramp-'+R.name.replace(' ','')+'.png',cv.toBuffer('image/png'));}if(rode&&!b.ramp)break;}
+    console.log('ramp',R.name,'rode',rode,'end',Math.round(b.x),Math.round(b.y),'held',!!B.G.held,'score',B.G.score);}
   console.log('frames',frames,'score',B.G.score,'mode',B.G.mode);
  }catch(e){console.log('RUN ERR',e.stack);}
  console.log('warnings',errs.length,errs.slice(0,5));
