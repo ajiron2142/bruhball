@@ -19,6 +19,7 @@ sub('<li class="more"><b>Microwave the ball</b> (left side) to deep fry the tabl
     '<li class="more"><b>Ramps pump the price.</b> Ring the bell (left) to sell. Sell high enough and you keep grandma\'s inheritance.</li>\n'
     '      <li class="more"><b>Knock down the 3 shorts</b> for a GameStock short squeeze. Watch out for rug pulls.</li>')
 sub('<li class="more"><b>Spell B-R-U-H</b> up top to raise your multiplier.</li>', '<li class="more"><b>Spell H-O-D-L</b> up top to raise your multiplier. The money printer prints more aura.</li>\n'
+    '      <li class="more"><b>Shots buy fake stocks:</b> PUMP ramp and BUY sling $RUG, TO THE MOON $WOOF, shorts $GSTK, bumpers $COPE, buy the dip $BBB, the printer $GREED, the latte $LOST, A-P-E $LUNA, H-O-D-L $OFF, the YOLO paddle on the wheel $EXIT. Ring the bell to sell it all. Drain and it gets sold for you at a loss.</li>\n'
     '      <li class="more"><b>Light A-P-E</b> to YOLO a fifth of your aura. Ramps double it or wipe it. Ring the bell to cash out.</li>')
 sub('<button class="btn dim" id="ballSkin" type="button">Ball: Pearl</button></div>', '<button class="btn dim" id="ballSkin" type="button">Ball: Steel</button></div>')
 sub('<a class="btn dim tableLink" href="gas/index.html">Gas station table</a><a class="btn dim tableLink" href="stonks/index.html">Stonks table</a>',
@@ -64,7 +65,7 @@ sub("const GEOX = { RAMPS:", "const GEOX = { TABLE: 'stonks', ORBIT, SCREEN, GRA
 
 # ---------- rules and jokes ----------
 # ramps pump the price; the high ramp is the moon shot
-sub("addScore(2500 * (lit ? 2 : 1) * G.combo, end[0], end[1] - 20);", "addScore(2500 * (lit ? 2 : 1) * G.combo, end[0], end[1] - 20); pump(R.layer === 'hi' ? 1.8 : 1.4, end[0], end[1]); yoloRoll(end[0], end[1]);")
+sub("addScore(2500 * (lit ? 2 : 1) * G.combo, end[0], end[1] - 20);", "addScore(2500 * (lit ? 2 : 1) * G.combo, end[0], end[1] - 20); pump(R.layer === 'hi' ? 1.8 : 1.4, end[0], end[1]); buy(R.layer === 'hi' ? 'WOOF' : 'RUG', end[0], end[1]); yoloRoll(end[0], end[1]);")
 sub("cap(R.name + (lit ? ' (LIT)' : ''), R.out === 'mw' ? '☢️' : '🚀',", "cap(R.name + (lit ? ' (LIT)' : ''), R.out === 'mw' ? '📈' : '🚀',")
 sub("else { b.x = 48; b.y = 284; b.vx = 0; b.vy = 40; }", "else { b.x = MW.x; b.y = MW.y - 14; b.vx = 0; b.vy = 40; }")
 sub("pick(['fidget god', 'spin to win', 'wheee', 'aura +∞'])", "pick(['sir, this is a casino', 'calls', 'puts', 'YOLO', 'theta gang', 'spin to win'])")
@@ -73,14 +74,14 @@ sub("""      const n = NPCS[s.id]; s.on = false; n.fall = .001; addScore(750, 40
       burst(408, n.y, 8, ['#cfcfcf', '#fff'], 60, 160, .5); float(390, n.y - 14, pick(['NPC down', 'oof', 'ragdolled', 'touch grass']), '#ddd');
       if (NPCS.every(q => !q.s.on)) { addScore(7500, 380, 300); cap('NPC SPEEDRUN ANY%', '🏃', '#ffe100', 1, 1.8); SFX.airhorn(); G.npcReset = 2.2; flash(.25); }""",
 """      const n = NPCS[s.id]; s.on = false; n.fall = .001; addScore(750, 400, n.y); SFX.oof(); shake(3); vibrate(14);
-      burst(408, n.y, 8, ['#ff2e4d', '#fff', '#ffcf3a'], 60, 160, .5); float(390, n.y - 14, pick(['short covered', 'hedgie cope', 'shorts down', 'margin called']), '#ff8a9a');
+      burst(408, n.y, 8, ['#ff2e4d', '#fff', '#ffcf3a'], 60, 160, .5); float(390, n.y - 14, pick(['short covered', 'hedgie cope', 'shorts down', 'margin called']), '#ff8a9a'); buy('GSTK', 390, n.y);
       if (NPCS.every(q => !q.s.on)) {
         G.npcReset = 2.2;
         if (G.squeezeT > 0) { addScore(10000, 380, 300); cap('SQUEEZE HARDER', '🩳', '#39ff88', 1, 1.6); SFX.airhorn(); G.squeezeT += 6; pump(1.5, 380, 300); }
         else startSqueeze();
       }""")
 sub("""        SUS.forEach(t => { t.on = 0; t.flash = .6; }); addScore(7500, 218, 240); cap('KINDA SUS', '🤨', '#ff4fb0', 1.1, 1.8);""",
-    """        SUS.forEach(t => { t.on = 0; t.flash = .6; }); addScore(7500, 218, 240); cap('APE MODE', '🦍', '#ffcf3a', 1.1, 1.8); pump(1.25, 218, 250); yoloStart();""")
+    """        SUS.forEach(t => { t.on = 0; t.flash = .6; }); addScore(7500, 218, 240); cap('APE MODE', '🦍', '#ffcf3a', 1.1, 1.8); pump(1.25, 218, 250); yoloStart(); buy('LUNA', 218, 250);""")
 sub("""      if (st.k === 'W') { addScore(1000, 40, st.y); SFX.win(); float(50, st.y - 10, 'W 🏆', '#39ff14'); }
       else if (st.k === 'L') { addScore(1000, 40, st.y); SFX.lose(); float(50, st.y - 10, 'L + RATIO', '#ff4d4d'); }
       else { addScore(2000, 390, st.y); SFX.shutter(); cap('CAUGHT IN 4K', '📸', '#fff', .95, 1.4); flash(.3); }""",
@@ -93,17 +94,17 @@ sub("""    const sl = SLING[s.id];
     if (s.id === 0 && G.buyOffT > 0) { if (vn < -30 && sl.cool <= 0) { sl.cool = .4; SFX.fizzle(); float(b.x, b.y - 16, pick(['button disabled', 'sell only lol', 'buying is paused']), '#bbb'); } }
     else if (vn < -30 && sl.cool <= 0) {""")
 sub("""      if (Math.random() < .35) float(b.x, b.y - 16, pick(['YEET', 'yeeted', 'get yeeted', 'bye 👋']), '#ffe100');""",
-"""      if (s.id === 0) pump(1.03, b.x, b.y); else if (G.mode === 'play') setPrice(G.price * .97);
+"""      if (s.id === 0) { pump(1.03, b.x, b.y); if (G.buyOffT <= 0) buy('RUG', b.x, b.y, 50, true); } else if (G.mode === 'play') { sellRug(b.x, b.y); setPrice(G.price * .97); }
       if (Math.random() < .35) float(b.x, b.y - 16, pick(s.id === 0 ? ['BUY', 'bought the top', 'FOMO', 'all in'] : ['SELL', 'sold the bottom', 'paper hands', 'panic sold']), s.id === 0 ? '#39ff88' : '#ff4d6a');""")
 # diamond pop bumpers
 sub("""  shake(4.5); addScore(100, B.x, B.y); SFX.shutter(); if (Math.random() < .3) SFX.fart(); emojiPuff(B.x + nx * 14, B.y + ny * 14, Math.random() < .5 ? '📸' : '✨', 1, 70);
   burst(B.x + nx * 14, B.y + ny * 14, 8, ['#fffaf0', '#ffe9b0', '#fff'], 90, 0, .4);
   if (Math.random() < .22) float(B.x, B.y - 26, pick(['content', 'pov: bounce', 'lighting is giving', 'main character', 'no filter', 'bro 💀', 'sheesh']), '#fff');""",
 """  shake(4.5); addScore(100, B.x, B.y); SFX.gem(); if (Math.random() < .2) SFX.fart(); emojiPuff(B.x + nx * 14, B.y + ny * 14, Math.random() < .5 ? '💎' : '📈', 1, 70);
-  burst(B.x + nx * 14, B.y + ny * 14, 8, ['#c8f3ff', '#5fc8ee', '#fff'], 90, 0, .4); pump(1.02); yoloBump();
+  burst(B.x + nx * 14, B.y + ny * 14, 8, ['#c8f3ff', '#5fc8ee', '#fff'], 90, 0, .4); pump(1.02); yoloBump(); buy('COPE', B.x, B.y, 7, true);
   if (Math.random() < .22) float(B.x, B.y - 26, pick(['diamond hands', 'HODL', 'stonks', 'number go up', 'wen lambo', 'buy the dip', 'ser', 'gm', 'up only']), '#c8f3ff');""")
-sub("cap('BRUH MOMENT x' + G.mult, '😐', '#ffe100', 1.15, 2); SFX.airhorn(); say('bruh', .2, .7);", "cap('HODL x' + G.mult, '💎🙌', '#c8f3ff', 1.15, 2); SFX.airhorn(); say('hodl', .3, .8);")
-sub("SFX.hum(1.3); cap('MICROWAVING', '📡', '#ff9a00', .9, 1.3);", "SFX.hum(1.3); cap('MONEY PRINTER GO BRRR', '🖨️', '#39ff88', .9, 1.3); pump(1.3, MW.x + 30, MW.y);")
+sub("cap('BRUH MOMENT x' + G.mult, '😐', '#ffe100', 1.15, 2); SFX.airhorn(); say('bruh', .2, .7);", "cap('HODL x' + G.mult, '💎🙌', '#c8f3ff', 1.15, 2); buy('OFF', 220, 80); SFX.airhorn(); say('hodl', .3, .8);")
+sub("SFX.hum(1.3); cap('MICROWAVING', '📡', '#ff9a00', .9, 1.3);", "SFX.hum(1.3); cap('MONEY PRINTER GO BRRR', '🖨️', '#39ff88', .9, 1.3); pump(1.3, MW.x + 30, MW.y); buy('GREED', MW.x + 30, MW.y);")
 # events get finance names
 sub("{ id: 'lowg', name: 'LOW GRAVITY', e: '🌙',", "{ id: 'lowg', name: 'MOON GRAVITY', e: '🌙',")
 sub("{ id: 'antig', name: 'GRAVITY SAID NAH', e: '🙃',", "{ id: 'antig', name: 'FLASH CRASH', e: '📉',")
@@ -120,10 +121,10 @@ sub("""cap("WE'RE SO BACK", '😤', '#39ff14', 1, 1.4);""", "cap('MARKET OPEN', 
 sub("""cap("NAH YOU'RE GOOD", '🫡', '#00e5ff', 1, 1.6);""", "cap('BAILOUT APPROVED', '🏦', '#00e5ff', 1, 1.6);")
 sub("""  cap(pick(['FLUSHED', "IT'S SO OVER", 'SKILL ISSUE', 'BRO GOT FLUSHED', "THAT'S CRAZY", 'NAH']), pick(['💀', '😭', '🚽', '💀']), '#fff', 1.2, 1.8);""",
 """  cap(pick(['MARGIN CALL', 'RUGGED', 'L POSTED', 'BAGHOLDER', 'LIQUIDATED', 'PORTFOLIO FLUSHED']), pick(['📉', '💸', '🚽', '😭']), '#fff', 1.2, 1.8);
-  if (G.inh > 0) G.inh = 0; moodKick(-2); yoloLose('LIQUIDATED');
+  if (G.inh > 0) G.inh = 0; moodKick(-2); yoloLose('LIQUIDATED'); sellAll(SCREEN.x, SCREEN.y, .7, 'MARGIN CALL');
   setPrice(1); G.squeezeT = 0; G.buyOffT = 0; G.lockT = 0; G.hoodT = 0;""")
 sub("$('#overHead').textContent = pick(['GG GO NEXT', 'SKILL ISSUE', \"IT'S SO OVER\", 'BRO GOT COOKED', 'NOT THE BALLS']);",
-    "$('#overHead').textContent = pick(['MARGIN CALLED', 'GG NGMI', 'LIQUIDATED', 'BACK TO THE FRY STATION', 'DOWN BAD']);")
+    "$('#overHead').textContent = pick(['MARGIN CALLED', 'GG NGMI', 'LIQUIDATED', 'WOULD YOU LIKE FRIES WITH THAT LOSS?', 'DOWN BAD']);")
 sub("  G.autoT = auto ? .7 : 0; G.hicT = rnd(7, 12);", "  G.autoT = auto ? .7 : 0; G.hicT = rnd(7, 12);\n  if (G.hist) { G.inh = GRAN.full; G.inhDone = false; }")
 sub("G.combo = 0; G.comboT = 0; G.rampsHit = 0;", "G.combo = 0; G.comboT = 0; G.rampsHit = 0; stonksReset();")
 # RobbingHood locks the left flipper for a moment when it switches buying off
@@ -182,7 +183,7 @@ sub("""    const k = .5 + .5 * Math.sin(G.time * 30), cx = MW.bx0 + 9.5, cy = MW
     g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(60,255,${130 + k * 90 | 0},.4)`; g.fillRect(MW.bx0 + 2, MW.by0 + 3, MW.bx1 - MW.bx0 - 4, MW.by1 - MW.by0 - 6); g.restore();
     glow(cx, cy, 34, 'rgba(60,255,140,.55)'); if (Math.random() < .3) emojiPuff(cx, cy, '💵', 1, 40);""")
 # a price readout under the score
-sub("  // pause\n  pauseBtn.x", "  if (G.hist) { const up = !G.hist.length || G.price >= G.hist[G.hist.length - 1].c; outlined(cg, '$RUG ' + G.price.toFixed(2) + (up ? ' ▲' : ' ▼'), L, T + 46 * u, 13 * u, up ? '#39ff88' : '#ff4d6a', 'left', FONT, .25); }\n  // pause\n  pauseBtn.x")
+sub("  // pause\n  pauseBtn.x", "  if (G.hist) { const up = !G.hist.length || G.price >= G.hist[G.hist.length - 1].c; outlined(cg, '$RUG ' + G.price.toFixed(2) + (up ? ' ▲' : ' ▼'), L, T + 46 * u, 13 * u, up ? '#39ff88' : '#ff4d6a', 'left', FONT, .25); drawPortfolio(L, T); }\n  // pause\n  pauseBtn.x")
 # the 2D fallback art gets the new words
 sub("decal(t, 'DEEP FRIED', 120, 250, 30, -.32, 'rgba(255,225,0,.5)', 'rgba(0,0,0,.45)');", "decal(t, 'TO THE MOON', 220, 440, 24, -.08, 'rgba(60,255,140,.55)', 'rgba(0,0,0,.45)');")
 sub("decal(t, 'BRUHBALL', 84, 645, 17, 0, '#ffe100', '#000');", "decal(t, 'BRUHBALL', 84, 645, 17, 0, '#ffe100', '#000');\n  decal(t, 'BUY THE DIP', 33, 300, 9, -Math.PI / 2, '#39ff88', '#000');")
