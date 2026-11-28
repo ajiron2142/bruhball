@@ -1,4 +1,4 @@
-// Gym table test: the headless play test plus checks of the two floors (stairs, rails, turf lane, ramps, COOL DOWN and the yoga jump, START slots, reps).
+// Gym table test: the headless play test plus checks of the two floors (stairs, rails, turf lane, ramps, COOL DOWN onto the floor and the flywheel, START slots, reps).
 // Setup once: cd tools && npm install @napi-rs/canvas
 // Usage: node tools/test.js <folder with index.html> [width] [height] [screenshot prefix]
 const fs=require('fs'),path=require('path');const {createCanvas,Image:NImage,DOMMatrix:NDM}=require('@napi-rs/canvas');
@@ -36,8 +36,9 @@ setTimeout(()=>{
   const run=(b,sec,f)=>{for(let i=0;i<sec*120;i++){B.update(1/120);if(f&&f(b,i))return i;}return -1;};
   for(const R of B.RAMPS){const b=put((R.mx0+R.mx1)/2,R.my+10,0,-1100);let rode=false;run(b,4,b=>{if(b.ramp)rode=true;return rode&&!b.ramp;});
     console.log('ramp',R.name,'rode',rode,'end',Math.round(b.x),Math.round(b.y),'held',!!B.G.held,'deck?',b.y<B.railY(b.x));}
-  {const b=put(404,224,20,60);let cool=false,air=false,i=run(b,4,b=>{if(b.ramp&&b.ramp.R===B.COOL)cool=true;if(b.air){air=true;if(!globalThis._shot&&b.air.t>.4){globalThis._shot=1;B.cam.y=Math.max(-40,b.y-260);B.render();fs.writeFileSync(outp+'-air.png',cv.toBuffer('image/png'));}}return air&&!b.air;});
-    console.log('cool',cool,'air',air,'landed',Math.round(b.x),Math.round(b.y),'vy',Math.round(b.vy),'frames',i);}
+  {const b=put(404,224,20,60);let cool=false,spun=0,i=run(b,4,b=>{if(b.ramp&&b.ramp.R===B.COOL)cool=true;if(!b.ramp&&cool&&Math.hypot(b.x-B.SPIN.x,b.y-B.SPIN.y)<B.SPIN.len+14)spun=1;return cool&&!b.ramp&&b.y>360;});
+    console.log('cool',cool,'off the rail on the floor at',Math.round(b.x),Math.round(b.y),'near flywheel',!!spun,'z',b.z|0,'frames',i);}
+  {const b=put(218,340,0,-700);let minY=999;run(b,.6,b=>{minY=Math.min(minY,b.y)});console.log('under the racked bar: minY',Math.round(minY),'(want <270)');}
   {const b=put(218,210,0,80);run(b,.6);console.log('stairs down: y',Math.round(b.y),'(want >240)');}
   {const b=put(218,262,0,-900);let minY=999;run(b,.5,b=>{minY=Math.min(minY,b.y)});console.log('stairs from below: minY',Math.round(minY),'(want >222)');}
   {const b=put(405,262,0,-900);let minY=999;run(b,.5,b=>{minY=Math.min(minY,b.y)});console.log('cool gap from below: minY',Math.round(minY),'(want >250)');}

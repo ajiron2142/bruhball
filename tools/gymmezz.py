@@ -13,7 +13,9 @@ exec(compile(_g[:_g.index('\nlights()\nif WHAT')], 'gymgame.py', 'exec'))
 
 g = GEOM; DZ = g['DECK_Z']; K = g['TILT']; XL, XLANE, XR = g['XL'], g['XLANE'], g['XR']
 PAL.update({'cable': ('#0e0f12', .55, 0, .3, 0), 'outlet': ('#dcdde2', .35, .2, .3, 0), 'led': ('#ff2a1a', .3, 0, 0, 3), 'bench': ('#1a1b20', .7, 0, .1, 0),
-            'yoga': ('#2f7fd8', .16, 0, 1, .03), 'deckface': ('#18191e', .55, 0, .3, 0), 'nosing': ('#ffc21a', .4, 0, .5, .05)})
+            'deckface': ('#18191e', .55, 0, .3, 0), 'nosing': ('#ffc21a', .4, 0, .5, .05),
+            'porcelainD': ('#e9e2cf', .3, 0, .5, 0), 'murk': ('#8a8a2e', .08, 0, 1, .2), 'grime': ('#5e4220', .8, 0, 0, 0), 'seatblk': ('#141416', .35, 0, .6, 0),
+            'tape': ('#b8bcc4', .5, .3, 0, 0), 'paper': ('#f4f1e6', .8, 0, 0, 0), 'lidRed': ('#e8232e', .3, 0, .7, .04)})
 def sm(t): t = min(1, max(0, t)); return t*t*(3 - 2*t)
 def rail_y(x):
     if x <= 196: return 206 + (x - 54)*16/142
@@ -82,7 +84,8 @@ def wall_rails():
     sl = set()
     for s in g['SLING']:
         for a, b in ((s['A'], s['B']), (s['B'], s['C']), (s['C'], s['A'])): sl.add((tuple(a), tuple(b))); sl.add((tuple(b), tuple(a)))
-    walls = [s for s in g['segs'] if s['draw'] and s['kind'] == 'wall' and ((s['ax'], s['ay']), (s['bx'], s['by'])) not in sl]
+    mouths = {(R['mx0'], R['my']) for R in g['RAMPS']} | {(R['mx1'], R['my']) for R in g['RAMPS']}
+    walls = [s for s in g['segs'] if s['draw'] and s['kind'] == 'wall' and ((s['ax'], s['ay']), (s['bx'], s['by'])) not in sl and (s['ax'], s['ay']) not in mouths]
     chains = []
     for s in walls:
         a, b = (s['ax'], s['ay']), (s['bx'], s['by'])
@@ -160,31 +163,57 @@ def upstairs():
     label('PRE-WORKOUT', mw['x'] - 4, by1 + 9, 3.6, 'white', italic=True, z=DZ + .2)
     # where the COOL DOWN rail starts: an arrow on the deck
     prism([(405 + x*.9, 214 + y*.9) for x, y in ARROW], DZ, .4, 'pWht', .1)
-def power_rack():
-    """The power rack the COOL DOWN rail runs through: four black uprights with J-hooks, beside the yoga ball."""
-    for x in (390, 418):
-        for y in (258, 304):
-            rbox(x, y, 0, 4.4, 4.4, 50, 'blk', .6)
-            for hz in range(6): disc(x, y + (2.6 if y < 280 else -2.6), 8 + hz*7, .8, .6, 'chromeP', .2, 10)
-        tube([(x, 258, 50), (x, 304, 50)], 1.4, 'blk', res=4)
-    for y in (258, 304): rbox(404, y, 0, 34, 6, 1.2, 'blk', .4)
-    Y = g['YOGA']; sphere(Y['x'], Y['y'], Y['r'], Y['r'], 'yoga', (1, 1, .96), 64)
-    disc(Y['x'], Y['y'], 0, Y['r']*.8, .3, 'rubberblk', .1, 48)
-    label('YOGA BALL', Y['x'], Y['y'] + Y['r'] + 10, 4, 'white', z=.15)
-def bench():
-    B = g['BENCH']; x0, y0, x1, y1 = B['pad']; cx = (x0 + x1)/2
-    for y in (y0 + 6, y1 - 6): rbox(cx, y, 0, 14, 4, 8, 'blk', .6)
-    rbox(cx, (y0 + y1)/2, 7, x1 - x0, y1 - y0, 5, 'bench', 2)
-    for x in (x0 + 2, x1 - 2): rbox(x, (y0 + y1)/2, 11.6, .5, y1 - y0 - 4, .3, 'white', .1)
-    for x in (190, 246):                                    # uprights with J-hooks
-        rbox(x, B['y'] - 4, 0, 4, 4, 24, 'blk', .6); rbox(x, B['y'] - 1.4, 11.5, 3, 4, 3, 'chromeP', .5)
-    by, bz = B['y'], B['pr']
-    tube([(150, by, bz), (286, by, bz)], 1.3, knurl_steel(), res=6)
-    for sxn, (px, _) in zip((-1, 1), B['plates']):          # three plates per side, filling the rep target
-        for k, (r, mat) in enumerate(((B['pr'], 'pRed'), (B['pr'], 'pRed'), (B['pr']*.82, 'pBlue'))):
-            lathe(plate_prof(r, 3.4), px - sxn*6 + sxn*k*3.8 - (3.4 if sxn < 0 else 0), by, bz, mat, 56, rot=(0, math.pi/2, 0))
-        tube([(px + sxn*6, by, bz), (px + sxn*8.4, by, bz)], 2.4, 'collar', res=5)
-    label('BENCH', cx, y1 + 9, 5.2, 'white', z=.15); text('10 REPS = PR', cx, y1 + 17, .12, 3.4, 'pYel', depth=.1)
+def flywheel_base():
+    """Under the spin bike flywheel: a round rubber mat with a red ring and the SPIN CLASS label. The wheel itself is a sprite."""
+    S = g['SPIN']; x, y = S['x'], S['y']; r = S['len'] + 9
+    disc(x, y, 0, r, .5, 'rubberblk', .2, 72)
+    tube(ellipse_pts(x, y, r - 1.6, r - 1.6, .6, 72), .7, 'pRed', cyclic=True)
+    for k in range(12):
+        a = k*math.pi/6; tube([(x + math.cos(a)*(r - 6), y + math.sin(a)*(r - 6), .55), (x + math.cos(a)*(r - 3.6), y + math.sin(a)*(r - 3.6), .55)], .35, 'pWht', res=3)
+    label('SPIN CLASS', x, y + r + 8, 4.6, 'white', italic=True, z=.15)
+def squat_rack():
+    """The squat rack in the middle: the bar sits racked high on J-hooks, so the ball rolls under it and only the
+    plates hanging off each end are in play. Everything is drawn back by barZ*TILT so the sheared plates land over
+    their hit circles."""
+    B = g['BENCH']; bz = B['barZ']; yo = B['y'] - bz*K; pr = B['pr']
+    for x in (189, 247):                                    # two uprights with J-hooks and safety pins
+        rbox(x, yo - 3, 0, 3.6, 3.6, bz + 8, 'blk', .5)
+        rbox(x, yo - 3, 0, 9, 9, .8, 'blk', .3)
+        rbox(x, yo - 1.2, bz - 3.2, 3.2, 3.2, 2.4, 'chromeP', .4)
+        for hz in range(4): disc(x, yo - 1, 8 + hz*4.5, .7, .5, 'chromeP', .15, 10)
+    tube([(189, yo - 3, bz + 8), (247, yo - 3, bz + 8)], 1.3, 'blk', res=4)
+    tube([(150, yo, bz), (286, yo, bz)], 1.3, knurl_steel(), res=6)
+    for sxn, (px, _) in zip((-1, 1), B['plates']):          # three plates per side, over the rep targets
+        for k, (r, mat) in enumerate(((pr, 'pRed'), (pr, 'pRed'), (pr*.82, 'pBlue'))):
+            lathe(plate_prof(r, 3.4), px - sxn*6 + sxn*k*3.8 - (3.4 if sxn < 0 else 0), yo, bz, mat, 56, rot=(0, math.pi/2, 0))
+        tube([(px + sxn*6, yo, bz), (px + sxn*8.6, yo, bz)], 2.2, 'chromeP', res=5)
+    cx = B['x']
+    label('SQUAT RACK', cx, B['y'] + 24, 5.2, 'white', z=.15); text('10 REPS = PR', cx, B['y'] + 32, .12, 3.4, 'pYel', depth=.1)
+    text('NO CURLS IN THE SQUAT RACK', cx, B['y'] + 39, .12, 2.6, 'pWht', italic=True, depth=.1)
+def ramp_entry(R):
+    """A clean entry for a ramp: a steel plate between two smooth blade walls that flare out from the ramp rails
+    along the guide walls, with no knobs or collars on them."""
+    mx0, mx1, my = R['mx0'], R['mx1'], R['my']; cx = (mx0 + mx1)/2
+    def blade(sx):
+        bx, by = (mx0 - 6, my + 26) if sx < 0 else (mx1 + 6, my + 26)
+        mx_ = mx0 if sx < 0 else mx1; tx = cx + sx*9.5
+        pts = [(bx + (mx_ - bx)*k/6, by + (my - by)*k/6) for k in range(6)]
+        for k in range(9):                                  # bend into the ramp's side rail
+            t = k/8; c = (mx_, my - 3)
+            pts.append(((1 - t)**2*mx_ + 2*(1 - t)*t*c[0] + t*t*tx, (1 - t)**2*my + 2*(1 - t)*t*c[1] + t*t*(my - 5)))
+        L, Rr = [], []
+        for i, (x, y) in enumerate(pts):
+            p0 = pts[max(0, i - 1)]; p1 = pts[min(len(pts) - 1, i + 1)]; dx, dy = p1[0] - p0[0], p1[1] - p0[1]; l = math.hypot(dx, dy) or 1
+            nx, ny = -dy/l, dx/l; L.append((x + nx*1.3, y + ny*1.3)); Rr.append((x - nx*1.3, y - ny*1.3))
+        prism(L + Rr[::-1], 0, 3.4, 'blk', .5)
+        tube([(x, y, 3.9) for x, y in pts], 1.25, 'chromeP', res=6)
+        return pts
+    lp, rp = blade(-1), blade(1)
+    plate = [(x, y) for x, y in lp[:6]] + [(mx0, my), (cx - 9, my - 4), (cx + 9, my - 4), (mx1, my)] + [(x, y) for x, y in rp[:6][::-1]]
+    prism(plate, 0, .35, 'steelD', .15)
+    for k in range(3):                                      # three small painted chevrons pointing up the ramp
+        yy = my + 20 - k*7
+        prism([(cx - 6, yy + 3), (cx, yy - 1), (cx + 6, yy + 3), (cx + 6, yy + 5), (cx, yy + 1), (cx - 6, yy + 5)], .35, .12, 'pRed', 0)
 def deadlift_left():
     """The deadlift corner on the left: a platform with a loaded bar, and a plate rack holding the three drop-target plates."""
     rbox(102, 290, 0, 56, 84, .4, 'rubberblk', .3)
@@ -211,7 +240,7 @@ def bottom_and_mouths():
     for q in g.get('INLANES', []): prism(star_pts(q['x'], q['y'], 6.5, 2.8), 0, .5, 'insert', .2); tube(ellipse_pts(q['x'], q['y'], 8.5, 8.5, .4, 32), .45, 'collar', cyclic=True)
     for Rr in g['RAMPS']:
         if Rr['name'] == 'COOL DOWN': continue
-        cx = (Rr['mx0'] + Rr['mx1'])/2; rbox(cx, Rr['my'], 0, Rr['mx1'] - Rr['mx0'] - 2, 3, 1.2, 'chromeP', .5)
+        cx = (Rr['mx0'] + Rr['mx1'])/2; ramp_entry(Rr)
         prism([(cx + x, Rr['my'] + 40 + y) for x, y in ARROW], 0, .5, 'insert', .2); tube(ellipse_pts(cx, Rr['my'] + 40, 11.5, 11.5, .4, 40), .55, 'collar', cyclic=True)
         label(Rr['name'], cx, Rr['my'] + 58, 6.6, 'white', z=.1)
     X0, X1, Y1 = g['X_MIN'], g['X_MAX'], g['Y_MAX']
@@ -226,21 +255,29 @@ def bottom_and_mouths():
     text('DO YOU EVEN LIFT?', 218, 604, .1, 6.4, 'white', depth=.25, outline='ink', ol=.12)
     prism([(211, 613), (225, 613), (218, 622)], .1, .5, 'pYel', .3)
     label('NEVER SKIP LEG DAY', 218, 560, 5.4, 'white', italic=True, z=.15)
+    # the drain: the gym's dirty toilet. White porcelain gone dingy, murky water with a grime ring, a cracked
+    # black seat held together with duct tape, and a tank at the bottom with a hand-written sign
     tx, ty = g['TOILET']['x'], g['TOILET']['y']
-    disc(tx, ty + 2, -.6, 45, 2, 'shaker', .8, 72, 1, 19/45)
-    disc(tx, ty + 2, 1.3, 36.5, .5, 'shake', .2, 72, 1, 13/36.5)
-    tube(ellipse_pts(tx, ty + 2, 44, 19, 2.6), 3, 'pRed', cyclic=True)
-    tube(ellipse_pts(tx, ty + 2, 39.5, 15.5, 4.2), 1.8, 'shaker', cyclic=True)
-    for k in range(3): tube(ellipse_pts(tx + 12, ty + 2, 6.5, 6.5*[1, .5, .2][k], 4), .45, 'wire', cyclic=True)
-    rbox(tx, ty + 29, 0, 52, 22, 14, 'shaker', 2.5); rbox(tx, ty + 29, 13.4, 54, 24, 2, 'pRed', .8)
-    rbox(tx, ty + 27, 15.4, 38, 11, .3, 'board', .2); text('GAINZ SHAKER', tx, ty + 27, 15.7, 4.2, 'white', depth=.15)
+    disc(tx, ty + 2, -.6, 45, 2, 'porcelainD', .8, 72, 1, 19/45)
+    disc(tx, ty + 2, 1.3, 36.5, .5, 'murk', .2, 72, 1, 13/36.5)
+    tube(ellipse_pts(tx, ty + 2, 35.6, 12.4, 1.9), .9, 'grime', cyclic=True)
+    tube(ellipse_pts(tx, ty + 2, 44, 19, 2.6), 3, 'porcelainD', cyclic=True)
+    tube(ellipse_pts(tx, ty + 2, 39.5, 15.5, 5.2), 2.6, 'seatblk', cyclic=True)
+    for ang in (2.3, 2.45):                                  # duct tape over the crack in the seat
+        cx_, cy_ = tx + math.cos(ang)*39.5, ty + 2 + math.sin(ang)*15.5
+        rbox(cx_ + (ang - 2.37)*30, cy_, 7.4, 4.2, 6.4, .5, 'tape', .2)
+    for dx, dy, r in ((-30, -10, 2.4), (25, -12, 1.8), (36, 4, 2.2), (-40, 6, 1.6)):   # stains on the rim
+        disc(tx + dx, ty + 2 + dy, 5.4, r, .3, 'grime', .1, 20, 1, .7)
+    rbox(tx, ty + 29, 0, 52, 22, 16, 'porcelainD', 2.5); rbox(tx, ty + 29, 15.4, 54, 24, 2, 'porcelainD', .8)
+    rbox(tx + 17, ty + 22, 17, 9, 2.2, 1.6, 'chromeP', .6)
+    rbox(tx - 4, ty + 28, 17.4, 30, 12, .3, 'paper', .1); text('FLUSH TWICE', tx - 4, ty + 28, 17.7, 4.4, 'ink', depth=.15)
 def build_table_mezz():
     X0, X1, Y0, Y1 = g['X_MIN'], g['X_MAX'], g['Y_MIN'], g['Y_MAX']
     rbox((X0 + X1)/2, (Y0 + Y1)/2, -4, X1 - X0 + 40, Y1 - Y0 + 40, 3, node_mat('cab', tread_mat), 0)
     me = bpy.data.meshes.new('floor'); bm = bmesh.new(); vs = [bm.verts.new(V(x, y, 0)) for x, y in g['PF']]
     f = bm.faces.new(vs); bmesh.ops.triangulate(bm, faces=[f], quad_method='BEAUTY', ngon_method='EAR_CLIP')
     bm.to_mesh(me); bm.free(); link(bpy.data.objects.new('floor', me), node_mat('floor', floor_gym))
-    deck(); turf_and_lane(); wall_rails(); upstairs(); power_rack(); bench(); deadlift_left()
+    deck(); turf_and_lane(); wall_rails(); upstairs(); flywheel_base(); squat_rack(); deadlift_left()
     chalk_bucket(g['CHALK']['x'], g['CHALK']['y']); tv_and_start(); bottom_and_mouths()
     shear_scene()
 
@@ -281,6 +318,30 @@ def plate_stack(hot):
     o.append(disc(0, 0, z, 3.6, 1.6, 'chromeP', .5, 24))
     o += text('45', 0, 6.4, z + .1, 5.4, 'white' if not hot else 'ink', depth=.3)
     return o
+def flywheel():
+    """The spin bike flywheel as the spinner: three chrome spokes out to red weighted ends, on a black hub. The
+    arms sit where the game's three spinner arms are (angle 0, 120, 240 degrees, length SPIN.len)."""
+    S = g['SPIN']; L = S['len']; o = []
+    for k in range(3):
+        a = k*2*math.pi/3; c, sn = math.cos(a), math.sin(a)
+        o.append(tube([(c*6, sn*6, 4), (c*(L - 3), sn*(L - 3), 4)], 2.6, 'chromeP', res=6))
+        o.append(lathe(plate_prof(6.4, 4.6), c*L, sn*L, 1.4, 'pRed', 40))
+        o.append(disc(c*L, sn*L, 6, 2.2, 1, 'chromeP', .4, 20))
+    o.append(disc(0, 0, 0, S['hub'] + 1, 6.4, 'blk', 1.6, 48)); o.append(disc(0, 0, 6, 4.2, 1.6, 'chromeP', .6, 32))
+    return o
+SPR.append(('flywheel', 72, 72, 36, 36, flywheel))
+def ball_shaker():
+    """The ball as a shaker bottle seen from the top: a red screw lid with a white rim, a black flip cap with a
+    white spout, and GAINZ on the lid. Modelled at radius 16 like the other balls; the game still treats it as a sphere."""
+    o = [lathe([(0, 0), (15.3, 0), (15.5, 1.2), (15.3, 4.6), (14.4, 6), (0, 6)], 0, 0, 0, 'lidRed', 64)]
+    o.append(tube(ellipse_pts(0, 0, 14.6, 14.6, 5.6), 1.2, 'pWht', cyclic=True))
+    for k in range(18):                                     # grip ribs round the lid
+        a = k*2*math.pi/18; o.append(tube([(math.cos(a)*15.3, math.sin(a)*15.3, 1.4), (math.cos(a)*15.3, math.sin(a)*15.3, 4.4)], .5, 'lidRed', res=3))
+    o.append(rbox(0, -4.5, 6, 11, 9, 2.4, 'blk', 1.2)); o.append(disc(0, -6.4, 8.2, 2.1, 1, 'pWht', .4, 20))
+    o.append(rbox(0, .6, 6.4, 6, 1.6, 1.4, 'blk', .5))
+    o += text('GAINZ', 0, 7.2, 6.1, 4.2, 'pWht', depth=.3)
+    return o
+SPR.append(('ballShaker', 40, 40, 20, 20, ball_shaker))
 TILT_SPR = ('bumper', 'bumperHot', 'npc', 'standSTARE', 'standMIRROR', 'sling0', 'sling1', 'sling0Hot', 'sling1Hot')
 SPR[:] = [s for s in SPR if s[0] not in ('bumper', 'bumperHot', 'npc')]
 SPR.append(('bumper', 50, 64, 25, 39, lambda: plate_stack(False)))

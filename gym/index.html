@@ -86,9 +86,9 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow
     <ul class="help">
       <li><b>Tap left or right</b> to flip that side.</li>
       <li><b>Hold anywhere</b> to pull the plunger, let go to yeet.</li>
-      <li class="more"><b>Two floors.</b> LEG DAY (left ramp), the turf sled lane and the plunger take the ball upstairs. It comes back down the stairs, the turf lane or the COOL DOWN rail, which bounces it off the yoga ball.</li>
+      <li class="more"><b>Two floors.</b> LEG DAY (left ramp), the turf sled lane and the plunger take the ball upstairs. It comes back down the stairs, the turf lane or the COOL DOWN rail, which drops it into the spin bike flywheel.</li>
       <li class="more"><b>LEG DAY ramp</b>: hit it every ball, or the table counts it as a skipped leg day. Light L-E-G on the deck front for Never Skip Leg Day mode.</li>
-      <li class="more"><b>START</b> (centre) spins the slots on the TV. Hit the bench plates for reps (10 is a PR), knock down the three deadlift plates (left), and the BULK ramp feeds the pre-workout scoop upstairs.</li>
+      <li class="more"><b>START</b> (centre) spins the slots on the TV. Hit the plates on the racked bar for reps (10 is a squat PR), knock down the three deadlift plates (left), and the BULK ramp feeds the pre-workout scoop upstairs.</li>
       <li class="more"><b>Spell G-A-I-N-S</b> up top to raise your multiplier. We're all gonna make it, bruh.</li>
       <li class="more"><b>Random chaos</b> happens. Not a bug, it's the vibe.</li>
     </ul>
@@ -150,6 +150,7 @@ const SKINS = {
     { id: 'hotdog', name: 'Hot dogs', L: 'flipL', R: 'flipR', need: 'Hot dog flippers: hit 3 ramps in one game' },
   ],
   ball: [
+    { id: 'shaker', name: 'Shaker', spr: 'ballShaker', face: false, spin: true },
     { id: 'black', name: 'Black 45', spr: 'ballBlack', face: false, spin: true },
     { id: 'plate', name: '45 plate', spr: 'ballPlate', face: false, spin: true },
     { id: 'pearl', name: 'Pearl', spr: 'ballPearl', face: false },
@@ -158,7 +159,7 @@ const SKINS = {
 };
 let unlocked = []; try { unlocked = JSON.parse(lsGet('bruhball3d-unlocks') || '[]'); } catch (_) {} if (!Array.isArray(unlocked)) unlocked = [];
 const isOpen = sk => !sk.need || unlocked.includes(sk.id);
-const skinPick = { flip: lsGet('bruhgym-skin-flip') || 'legs', ball: lsGet('bruhgym-skin-ball') || 'black' };
+const skinPick = { flip: lsGet('bruhgym-skin-flip') || 'legs', ball: lsGet('bruhgym-skin-ball') || 'shaker' };
 function skin(kind) { const list = SKINS[kind], sk = list.find(q => q.id === skinPick[kind]); return sk && isOpen(sk) ? sk : list[0]; }
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -188,10 +189,10 @@ function arcPts(cx, cy, r, a0, a1, n) { const p = []; for (let i = 0; i <= n; i+
 
 // ================= gym table layout: THE MEZZANINE (spliced in by tools/make-gym.py) =================
 // Two floors. Upstairs is a raised deck across the back (G A I N S lanes, plate-stack bumpers, the pre-workout
-// scoop and the lunk alarm). Downstairs is the gym floor (the bench in the middle, the deadlift on the left,
-// the yoga ball on the right, the TV at the bottom). The ball gets upstairs by the LEG DAY ramp, the turf
-// sled lane on the left or the plunger, and comes back down the stairs, the turf lane or the COOL DOWN rail,
-// which ends on top of the yoga ball and bounces the ball off it into the air.
+// scoop and the lunk alarm). Downstairs is the gym floor (a racked barbell in the middle, the deadlift on the
+// left, the spin bike flywheel on the right, the TV at the bottom). The ball gets upstairs by the LEG DAY ramp, the
+// turf sled lane on the left or the plunger, and comes back down the stairs, the turf lane or the COOL DOWN rail,
+// which sets it down on the floor heading into the flywheel. Nothing leaves the floor.
 // The art is drawn with a slight tilt: anything at height z shows TILT * z units further up the screen.
 const DECK_Z = 30, TILT = .35, DK = DECK_Z * TILT;
 const smooth01 = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
@@ -254,18 +255,15 @@ const NPCS = [266, 290, 314].map((y, i) => ({ y, fall: 0, s: seg(64, y - 10, 64,
 const STANDS = [
   { x: 59, y: 404, k: 'STARE' }, { x: 418, y: 420, k: 'MIRROR' },
 ].map((st, i) => Object.assign(st, { cool: 0, flash: 0, s: seg(st.x, st.y - 8, st.x, st.y + 8, { kind: 'stand', id: i, t: 2, e: .45, draw: false }) }));
-const SPIN = { x: -999, y: -999, a: 0, w: 0, base: 0, len: 27, t: 4.5, hub: 9, cool: 0 };
+// the spin bike flywheel on the right of the gym floor: a three-spoke wheel the ball spins (the COOL DOWN rail feeds it)
+const SPIN = { x: 366, y: 388, a: 0, w: 1.2, base: 1.2, len: 24, t: 4, hub: 8, cool: 0 };
 const TREAD = { x0: -999, x1: -998, y0: -999, y1: -998, push: 0 };
-// bench press in the middle of the gym floor: the pad is solid, the bar is a rail, each plate counts a rep
-const BENCH = { x: 218, y: 300, pad: [207, 308, 229, 356], plates: [[174, 300], [262, 300]], pr: 12, cool: [0, 0], flash: [0, 0] };
-chain([[207, 308], [229, 308], [229, 356], [207, 356], [207, 308]], { t: 2, e: .3, kind: 'bench' });
-seg(186, 300, 250, 300, { t: 2.5, e: .4, kind: 'bar' });
+// a loaded barbell racked high in the middle: the ball rolls under the bar, and each plate counts a rep
+const BENCH = { x: 218, y: 300, plates: [[174, 300], [262, 300]], pr: 12, barZ: 26, cool: [0, 0], flash: [0, 0] };
 BENCH.plates.forEach(([x, y], i) => circs.push({ x, y, r: BENCH.pr, e: .55, kind: 'rep', id: i }));
-// chalk bucket and the yoga ball
-const CHALK = { x: 104, y: 372, r: 10, cool: 0, flash: 0 };
+// chalk bucket
+const CHALK = { x: 104, y: 372, r: 10, cool: 0, flash: 0, puffs: [] };
 circs.push({ x: CHALK.x, y: CHALK.y, r: CHALK.r, e: .5, kind: 'chalk', id: 0 });
-const YOGA = { x: 370, y: 380, r: 18, sq: 0, cool: 0 };
-circs.push({ x: YOGA.x, y: YOGA.y, r: YOGA.r, e: .95, kind: 'yoga', id: 0 });
 // START rollover: rolls the slots on the TV; the TV sits flush in the floor between the slings
 const START = { x: 218, y: 440, flash: 0 };
 const TV = { x: 218, y: 505, w: 96, h: 52 };
@@ -309,11 +307,11 @@ const RAMPS = [
     ctrl: [[318, 440], [318, 392], [322, 344], [332, 300], [342, 262], [348, 226], [351, 196], [352, 174], [352, 156]] }),
 ];
 for (const R of RAMPS) { seg(R.mx0, R.my, R.mx0 - 6, R.my + 26, { t: 2 }); seg(R.mx1, R.my, R.mx1 + 6, R.my + 26, { t: 2 }); }
-// COOL DOWN: the rail off the right end of the deck, down the power rack and onto the yoga ball. It is entered
-// from the deck only (a ball falling off the rail's end), so it is kept out of RAMPS, which are shot from below
-const COOL = mkRamp({ name: 'COOL DOWN', mx0: 386, mx1: XLANE, my: 240, h: DECK_Z, zEnd: 44, drop: 60, out: 'yoga', layer: 'hi',
-  ctrl: [[404, 238], [405, 270], [404, 302], [398, 332], [388, 354], [377, 368], [371, 374]] });
-COOL.pts.forEach((p, i) => { p[2] = +(DECK_Z + (44 - DECK_Z) * smooth01(COOL.s[i] / COOL.L)).toFixed(2); }); COOL.crest = 0;
+// COOL DOWN: the rail off the right end of the deck, down past the plunger lane and onto the gym floor, aimed
+// at the spin bike flywheel. It is entered from the deck only (a ball rolling off the rail's end), so it is kept out of RAMPS
+const COOL = mkRamp({ name: 'COOL DOWN', mx0: 386, mx1: XLANE, my: 240, h: DECK_Z, zEnd: 4, drop: 30, out: 'floor', layer: 'hi',
+  ctrl: [[404, 238], [405, 262], [404, 284], [400, 302], [394, 318], [387, 330]] });
+COOL.pts.forEach((p, i) => { p[2] = +(DECK_Z - (DECK_Z - 3) * smooth01(COOL.s[i] / COOL.L)).toFixed(2); }); COOL.crest = 0;
 // inlane rollovers: rolling one lights the ramp on the other side
 const INLANES = [{ x: 97, y: 591, ramp: 1, flash: 0 }, { x: 339, y: 591, ramp: 0, flash: 0 }];
 // L E G standups on the front of the deck, right half
@@ -322,7 +320,7 @@ const DRAIN_Y = 684, TOILET = { x: 218, y: 676 };
 const X_MIN = -10, X_MAX = 470, Y_MIN = -40, Y_MAX = 720, VIEW_W = X_MAX - X_MIN;
 const PF = [[158, 634], [XL, 560], [XL, 110], ...ARC, [XR, 110], [XR, 700], [XLANE, 700], [XLANE, 560], [278, 634], [268, 716], [168, 716]];
 const RAMPS_ART = [...RAMPS, COOL];
-const GEOX = { TABLE: 'gym', LAYOUT: 'mezz', DECK_Z, TILT, RAIL, ORBIT, MW, LUNK, BENCH, CHALK, YOGA, START, TV, TOILET,
+const GEOX = { TABLE: 'gym', LAYOUT: 'mezz', DECK_Z, TILT, RAIL, ORBIT, MW, LUNK, BENCH, CHALK, START, TV, TOILET,
   NPCS: NPCS.map(n => n.y), STANDS: STANDS.map(st => ({ x: st.x, y: st.y, k: st.k })),
   RAMPS: RAMPS_ART.map(R => ({ name: R.name, mx0: R.mx0, mx1: R.mx1, my: R.my, h: R.h, out: R.out, layer: R.layer, pts: R.pts })),
   INLANES: INLANES.map(q => ({ x: q.x, y: q.y })), SUS: SUS.map(q => ({ x: q.x, y: q.y, ch: q.ch })) };
@@ -745,7 +743,6 @@ function moveFlippers(dt) {
 function stepBall(b, dt) {
   if (b === G.held) return;
   if (b.ramp) { rideRamp(b, dt); return; }
-  if (b.air) { airStep(b, dt); return; }
   const px = b.x, py = b.y;
   for (const q of DECKGATES) q.s.on = py > q.y + 1;
   b.vy += GRAV0 * ev.grav * dt; b.vx += ev.gx * dt;
@@ -853,8 +850,7 @@ function rampDone(b) {
     SFX.lane(); vibrate(14);
   }
   R.lit = 0;
-  if (R.out === 'yoga') yogaJump(b);
-  else if (R.out === 'deck') deckDrop(b, R);
+  if (R.out === 'deck' || R.out === 'floor') deckDrop(b, R);
   else if (R.out === 'inlane') { const sp = 360; b.x = 382; b.y = 566; b.vx = -.892 * sp; b.vy = .452 * sp; }
   else if (!G.held && G.mode === 'play') mwCatch(b);
   else { b.x = MW.x; b.y = MW.y - 14; b.vx = 0; b.vy = 40; }
@@ -877,7 +873,7 @@ const SLOT_SYM = [['🦵', 'LEG'], ['💪', 'ARMS'], ['🏋️', 'CHEST'], ['�
 function gymReset() {
   Object.assign(G, { legDay: false, skipped: 0, legDays: 0, neverT: 0, jellyT: 0, cardio: 0, crush: 0, creatine: 0, plates: 0, wagmi: 0,
     shuffleT: 0, stares: 0, selfies: 0, windowT: 0, tvT: 0, tvI: (Math.random() * GYM_TV.length) | 0, gruntCool: 0, alarmT: 0,
-    reps: 0, prs: 0, slot: null, slotCool: 0, tvMsg: null, yogas: 0 });
+    reps: 0, prs: 0, slot: null, slotCool: 0, tvMsg: null, spinRev: 0, spinA: 0, spinClass: 0 });
 }
 // the TV shows one thing at a time: a message beats the scrolling announcements, the slots beat a message
 function tvMsg(text, col = '#fff', dur = 1.6, sub = '') { G.tvMsg = { text, col, t: dur, sub }; }
@@ -902,43 +898,17 @@ function bulkDone(R, lit) {
 function rampRule(R, lit) { if (R.name === 'LEG DAY') legDayDone(R, lit); else if (R.name === 'BULK') bulkDone(R, lit); }
 function rampCap(R, lit) {
   if (R.name === 'BULK') cap('BULK SEASON' + (lit ? ' (LIT)' : ''), '🍕', lit ? '#ffe100' : '#ffb84a', .95, 1.2);
-  else if (R.name === 'COOL DOWN') cap('COOL DOWN', '🧘', '#bfefff', .95, 1.1);
+  else if (R.name === 'COOL DOWN') cap('COOL DOWN', '🚴', '#bfefff', .95, 1.1);
 }
 // LEG DAY drops the ball onto the deck, heading into the plate stacks
 function deckDrop(b, R) {
   const P = R.pts, e = P[P.length - 1], q = P[P.length - 5], dx = e[0] - q[0], dy = e[1] - q[1], l = Math.hypot(dx, dy) || 1;
   b.x = e[0]; b.y = e[1]; b.vx = dx / l * 360; b.vy = dy / l * 360 + 40;
 }
-// the yoga ball: the COOL DOWN rail ends on top of it and the ball bounces off into the air, landing near the flippers
-function yogaJump(b) {
-  // lands in an inlane, so the jump feeds a flipper: across the table to the left one, or short to the right one
-  const left = Math.random() < .5, x1 = (left ? 96 : 342) + rnd(-3, 3), y1 = 588, d = Math.hypot(x1 - b.x, y1 - b.y);
-  b.air = { t: 0, T: .7 + d / 700, x0: b.x, y0: b.y, z0: b.z || 44, x1, y1, h: 50 + d * .12, out: left ? 1 : -1 }; b.vx = b.vy = 0; b.z = b.air.z0;
-  YOGA.sq = 1; G.yogas++; SFX.boing(); vibrate(18); shake(3);
-  if (G.mode === 'play') {
-    addScore(3000, YOGA.x, YOGA.y - 30); emojiPuff(YOGA.x, YOGA.y - 20, '🧘', 1, 40);
-    if (G.yogas % 3 === 0) { cap('YOGA BALL LAUNCH', '🚀', '#bfefff', 1.05, 1.5); addScore(9000, YOGA.x, YOGA.y - 50); }
-    else float(YOGA.x - 30, YOGA.y - 40, pick(['BOING', 'core engaged', 'stability ball', 'namaste bro', 'balance training']), '#bfefff');
-    tvMsg('BOING', '#bfefff', 1.2, 'stability ball launch');
-  }
-}
-function airStep(b, dt) {
-  const A = b.air; A.t += dt; const k = Math.min(1, A.t / A.T);
-  b.x = A.x0 + (A.x1 - A.x0) * k; b.y = A.y0 + (A.y1 - A.y0) * k; b.z = A.z0 * (1 - k) + 4 * A.h * k * (1 - k);
-  b.vx = (A.x1 - A.x0) / A.T; b.vy = (A.y1 - A.y0) / A.T;
-  if (k >= 1) {
-    b.air = null; b.z = 0; b.vx = A.out * 125; b.vy = 63;     // along the inlane, toward its flipper b.sq = .5; b.sqx = 0; b.sqy = 1;
-    SFX.thock(.8); burst(b.x, b.y, 8, ['#ffffff', '#bfefff'], 70, 0, .35); shake(2);
-  }
-}
 // the round things on the gym floor
 function gymCirc(b, c, vn, nx, ny) {
   if (c.kind === 'rep') repHit(b, c.id, vn);
   else if (c.kind === 'chalk') chalkHit(b, vn);
-  else if (c.kind === 'yoga' && vn < -80 && YOGA.cool <= 0) {
-    YOGA.cool = .2; YOGA.sq = Math.min(1, -vn / 700); SFX.boing(.6); addScore(200, YOGA.x, YOGA.y);
-    if (Math.random() < .2) float(YOGA.x, YOGA.y - 28, pick(['boing', 'bouncy', 'stability check', 'wobble']), '#bfefff');
-  }
 }
 function repHit(b, i, vn) {
   if (vn > -60 || BENCH.cool[i] > 0) return;
@@ -947,15 +917,21 @@ function repHit(b, i, vn) {
   if (G.mode !== 'play') return;
   G.reps++; addScore(500 * Math.min(10, G.reps), x, y - 14);
   if (G.reps >= 10) {
-    G.reps = 0; G.prs++; addScore(20000 * G.prs, BENCH.x, BENCH.y - 30); cap('BENCH PR', '🏋️', '#ffe100', 1.15, 1.8); SFX.airhorn(); flash(.2);
-    tvMsg('NEW PR!', '#ffe100', 2.2, 'bench ' + (225 + 90 * G.prs) + ' lb'); say(G.prs % 2 ? 'light weight baby' : 'yeah buddy', .4, .95);
+    G.reps = 0; G.prs++; addScore(20000 * G.prs, BENCH.x, BENCH.y - 30); cap('SQUAT PR', '🏋️', '#ffe100', 1.15, 1.8); SFX.airhorn(); flash(.2);
+    tvMsg('NEW PR!', '#ffe100', 2.2, 'squat ' + (225 + 90 * G.prs) + ' lb'); say(G.prs % 2 ? 'light weight baby' : 'yeah buddy', .4, .95);
   } else { tvMsg('REP ' + G.reps + '/10', '#fff', 1.2, pick(['one more', 'up up up', 'all you bro', 'drive', 'lock it out'])); if (G.reps === 9) float(BENCH.x, BENCH.y - 40, 'one more rep for a PR', '#ffe100'); }
 }
 // the chalk bucket: a hit throws a white cloud of chalk up into the air
 function chalkHit(b, vn) {
   if (vn > -40 || CHALK.cool > 0) return;
   CHALK.cool = .25; CHALK.flash = .4; SFX.whoosh(); addScore(300, CHALK.x, CHALK.y);
-  burst(CHALK.x, CHALK.y - 6, 30, ['#ffffff', '#f4f2ec', '#e6e6e6', '#ffffff'], 110, -70, 1.6);
+  // soft clouds, not specks: a few big puffs that billow up, spread and fade
+  const n = 7 + Math.min(5, (-vn / 120) | 0);
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + rnd(-1.2, 1.2), v = rnd(40, 110);
+    CHALK.puffs.push({ x: CHALK.x + rnd(-5, 5), y: CHALK.y - 6 + rnd(-3, 3), vx: Math.cos(a) * v + b.vx * .08, vy: Math.sin(a) * v, r0: rnd(5, 9), r1: rnd(20, 34), t: 0, life: rnd(1.3, 2.1), k: rnd(.4, .7) });
+  }
+  if (CHALK.puffs.length > 40) CHALK.puffs.splice(0, CHALK.puffs.length - 40);
   if (Math.random() < .35) float(CHALK.x, CHALK.y - 24, pick(['chalk up', 'chalk cloud', 'who spilled the chalk', 'grip secured', 'clean up your chalk']), '#fff');
 }
 // START: the slots on the TV. Three reels; three of a kind pays out its lift, two of a kind pays a little
@@ -1031,7 +1007,16 @@ function gymTick(dt) {
   }
   for (const k of ['shuffleT', 'windowT', 'gruntCool', 'alarmT', 'slotCool']) if (G[k] > 0) G[k] -= dt;
   BENCH.cool[0] -= dt; BENCH.cool[1] -= dt; BENCH.flash[0] -= dt; BENCH.flash[1] -= dt;
-  CHALK.cool -= dt; CHALK.flash -= dt; YOGA.cool -= dt; YOGA.sq = Math.max(0, YOGA.sq - dt * 3); START.flash -= dt;
+  CHALK.cool -= dt; CHALK.flash -= dt; START.flash -= dt;
+  for (const p of CHALK.puffs) { p.t += dt; const d = Math.exp(-2.2 * dt); p.vx *= d; p.vy = p.vy * d - 6 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  CHALK.puffs = CHALK.puffs.filter(p => p.t < p.life);
+  // spin class: every 10 turns of the flywheel at speed pays out, and a long fast spin is a SPIN CLASS
+  if (G.mode === 'play') {
+    const w = Math.abs(SPIN.w);
+    if (w > 4) { G.spinA += w * dt; if (G.spinA > Math.PI * 2) { G.spinA -= Math.PI * 2; G.spinRev++; if (G.spinRev % 10 === 0) { addScore(2000, SPIN.x, SPIN.y - 30); tvMsg(G.spinRev + ' RPM', '#7fe8ff', 1, 'spin class'); } } }
+    G.spinClass = w > 9 ? G.spinClass + dt : 0;
+    if (G.spinClass > 1.2) { G.spinClass = -6; addScore(12000, SPIN.x, SPIN.y - 40); cap('SPIN CLASS', '🚴', '#7fe8ff', 1.05, 1.5); SFX.airhorn(); tvMsg('SPIN CLASS', '#7fe8ff', 1.8, 'the instructor is screaming'); }
+  }
   if (G.slot) {
     const S = G.slot, t0 = S.t; S.t += dt;
     if (!S.done && ((S.t * 12) | 0) !== ((t0 * 12) | 0)) SFX.tick(.5);
@@ -1093,12 +1078,15 @@ function drawGym() {
   }
   if (G.neverT > 0 && Math.sin(G.time * 10) > 0) glow(140, 470, 30, 'rgba(80,255,80,.5)');
 }
-// drawn over the ramps: the lunk alarm's light spins, the yoga ball wobbles when it's hit
+// drawn over the ramps: the lunk alarm's light spins, and the chalk clouds billow
 function drawGymTop() {
   if (G.alarmT > 0) { const a = G.time * 9; glow(LUNK.x + Math.cos(a) * 10, LUNK.y - DK - 2 + Math.sin(a) * 4, 40, 'rgba(255,40,30,.7)'); glow(LUNK.x, LUNK.y - DK - 2, 18, 'rgba(255,90,60,.9)'); }
-  if (YOGA.sq > .05) {
-    g.save(); g.globalAlpha = YOGA.sq * .6; g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.beginPath();
-    g.ellipse(YOGA.x, YOGA.y - YOGA.r * TILT, YOGA.r * (1 + YOGA.sq * .25), YOGA.r * (1 - YOGA.sq * .15), 0, 0, 6.29); g.stroke(); g.restore();
+  // chalk clouds: soft round puffs that grow and fade
+  for (const p of CHALK.puffs) {
+    const k = p.t / p.life, r = p.r0 + (p.r1 - p.r0) * (1 - (1 - k) * (1 - k)), a = p.k * (k < .15 ? k / .15 : 1) * (1 - k) * (1 - k);
+    const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+    gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(.45, `rgba(250,250,248,${a * .7})`); gr.addColorStop(1, 'rgba(245,245,242,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, 6.29); g.fill();
   }
 }
 function drawGymHud(L, T) {
@@ -1122,12 +1110,12 @@ function spinHit(b, vn, cx, cy, dvx, dvy) {
   SPIN.w = clamp(SPIN.w - (cx * dvy - cy * dvx) * .00028, -16, 16);
   if (vn < -60 && SPIN.cool <= 0) {
     SPIN.cool = .18; SFX.whir(); addScore(250, b.x, b.y); vibrate(8);
-    if (Math.random() < .3) float(b.x, b.y - 20, pick(['fidget god', 'spin to win', 'wheee', 'aura +∞']), '#39ff14');
+    if (Math.random() < .3) float(b.x, b.y - 20, pick(['spin class', 'clip in bro', 'feel the burn', 'RPM up', 'peloton who']), '#39ff14');
   }
 }
 function collideBalls() {
   for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) {
-    const a = balls[i], b = balls[j]; if (a === G.held || b === G.held || a.ramp || b.ramp || a.air || b.air) continue;
+    const a = balls[i], b = balls[j]; if (a === G.held || b === G.held || a.ramp || b.ramp) continue;
     const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy, R = a.r + b.r; if (d2 >= R * R) continue;
     const d = Math.sqrt(d2) || 1e-4, nx = dx / d, ny = dy / d, pen = (R - d) / 2;
     a.x -= nx * pen; a.y -= ny * pen; b.x += nx * pen; b.y += ny * pen;
@@ -1245,7 +1233,7 @@ function update(dt) {
     b.sq *= Math.exp(-dt * 11); b.blink -= dt; if (b.blink < -3 - Math.random() * 3) b.blink = .12;
     b.scare = b.y > 600 && b.vy > 150 ? 1 : Math.max(0, b.scare - dt * 2);
     b.trail.push(b.x, b.y); if (b.trail.length > 10) b.trail.splice(0, 2);
-    if (G.mode === 'play' && b !== G.held && !b.ramp && !b.air) {
+    if (G.mode === 'play' && b !== G.held && !b.ramp) {
       if (b.x > XLANE && b.y > 630 && Math.abs(b.vy) < 30) {
         if (balls.length === 1) { G.mode = 'plunger'; G.charge = 0; float(436, 600, 'quarter rep 💀', '#fff'); }
         else autoLaunch(b);
@@ -1473,7 +1461,7 @@ function drawWorld() {
 }
 
 /* ================= Blender art: one table image plus a sprite sheet for moving parts ================= */
-const MAN = {"ppu":4.0,"w":300,"h":404,"sprites":{"flipL":{"x":0,"y":0,"w":66,"h":26,"ax":12,"ay":13},"flipR":{"x":68,"y":0,"w":66,"h":26,"ax":54,"ay":13},"ball":{"x":136,"y":0,"w":40,"h":40,"ax":20,"ay":20},"eye":{"x":178,"y":0,"w":20,"h":20,"ax":10,"ay":10},"arrowLit":{"x":200,"y":0,"w":22,"h":24,"ax":11,"ay":12},"starLit":{"x":224,"y":0,"w":18,"h":18,"ax":9,"ay":9},"flipCleanL":{"x":0,"y":42,"w":66,"h":26,"ax":12,"ay":13},"flipCleanR":{"x":68,"y":42,"w":66,"h":26,"ax":54,"ay":13},"ballPearl":{"x":136,"y":42,"w":40,"h":40,"ax":20,"ay":20},"sling0":{"x":178,"y":42,"w":78,"h":111,"ax":-47,"ay":-481},"sling0Hot":{"x":0,"y":155,"w":78,"h":111,"ax":-47,"ay":-481},"sling1":{"x":80,"y":155,"w":78,"h":111,"ax":-311,"ay":-481},"sling1Hot":{"x":160,"y":155,"w":78,"h":111,"ax":-311,"ay":-481},"standSTARE":{"x":240,"y":155,"w":30,"h":26,"ax":22,"ay":13},"standMIRROR":{"x":0,"y":268,"w":30,"h":26,"ax":22,"ay":13},"laneG":{"x":32,"y":268,"w":28,"h":28,"ax":14,"ay":14},"laneA":{"x":62,"y":268,"w":28,"h":28,"ax":14,"ay":14},"laneI":{"x":92,"y":268,"w":28,"h":28,"ax":14,"ay":14},"laneN":{"x":122,"y":268,"w":28,"h":28,"ax":14,"ay":14},"laneS":{"x":152,"y":268,"w":28,"h":28,"ax":14,"ay":14},"susL":{"x":182,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susLHot":{"x":206,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susE":{"x":230,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susEHot":{"x":254,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susG":{"x":278,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susGHot":{"x":0,"y":298,"w":22,"h":12,"ax":11,"ay":6},"flipLegL":{"x":24,"y":298,"w":66,"h":26,"ax":12,"ay":13},"flipLegR":{"x":92,"y":298,"w":66,"h":26,"ax":54,"ay":13},"ballPlate":{"x":160,"y":298,"w":40,"h":40,"ax":20,"ay":20},"flipLeg2L":{"x":202,"y":298,"w":66,"h":26,"ax":12,"ay":13},"flipLeg2R":{"x":0,"y":340,"w":66,"h":26,"ax":54,"ay":13},"ballBlack":{"x":68,"y":340,"w":40,"h":40,"ax":20,"ay":20},"ballIron":{"x":110,"y":340,"w":40,"h":40,"ax":20,"ay":20},"plunger":{"x":152,"y":340,"w":26,"h":12,"ax":13,"ay":4},"bumper":{"x":180,"y":340,"w":50,"h":64,"ax":25,"ay":39},"bumperHot":{"x":232,"y":340,"w":50,"h":64,"ax":25,"ay":39},"npc":{"x":284,"y":340,"w":16,"h":34,"ax":8,"ay":20}}};
+const MAN = {"ppu":4.0,"w":300,"h":478,"sprites":{"flipL":{"x":0,"y":0,"w":66,"h":26,"ax":12,"ay":13},"flipR":{"x":68,"y":0,"w":66,"h":26,"ax":54,"ay":13},"ball":{"x":136,"y":0,"w":40,"h":40,"ax":20,"ay":20},"eye":{"x":178,"y":0,"w":20,"h":20,"ax":10,"ay":10},"arrowLit":{"x":200,"y":0,"w":22,"h":24,"ax":11,"ay":12},"starLit":{"x":224,"y":0,"w":18,"h":18,"ax":9,"ay":9},"flipCleanL":{"x":0,"y":42,"w":66,"h":26,"ax":12,"ay":13},"flipCleanR":{"x":68,"y":42,"w":66,"h":26,"ax":54,"ay":13},"ballPearl":{"x":136,"y":42,"w":40,"h":40,"ax":20,"ay":20},"sling0":{"x":178,"y":42,"w":78,"h":111,"ax":-47,"ay":-481},"sling0Hot":{"x":0,"y":155,"w":78,"h":111,"ax":-47,"ay":-481},"sling1":{"x":80,"y":155,"w":78,"h":111,"ax":-311,"ay":-481},"sling1Hot":{"x":160,"y":155,"w":78,"h":111,"ax":-311,"ay":-481},"standSTARE":{"x":240,"y":155,"w":30,"h":26,"ax":22,"ay":13},"standMIRROR":{"x":0,"y":268,"w":30,"h":26,"ax":22,"ay":13},"laneG":{"x":32,"y":268,"w":28,"h":28,"ax":14,"ay":14},"laneA":{"x":62,"y":268,"w":28,"h":28,"ax":14,"ay":14},"laneI":{"x":92,"y":268,"w":28,"h":28,"ax":14,"ay":14},"laneN":{"x":122,"y":268,"w":28,"h":28,"ax":14,"ay":14},"laneS":{"x":152,"y":268,"w":28,"h":28,"ax":14,"ay":14},"susL":{"x":182,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susLHot":{"x":206,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susE":{"x":230,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susEHot":{"x":254,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susG":{"x":278,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susGHot":{"x":0,"y":298,"w":22,"h":12,"ax":11,"ay":6},"flipLegL":{"x":24,"y":298,"w":66,"h":26,"ax":12,"ay":13},"flipLegR":{"x":92,"y":298,"w":66,"h":26,"ax":54,"ay":13},"ballPlate":{"x":160,"y":298,"w":40,"h":40,"ax":20,"ay":20},"flipLeg2L":{"x":202,"y":298,"w":66,"h":26,"ax":12,"ay":13},"flipLeg2R":{"x":0,"y":340,"w":66,"h":26,"ax":54,"ay":13},"ballBlack":{"x":68,"y":340,"w":40,"h":40,"ax":20,"ay":20},"ballIron":{"x":110,"y":340,"w":40,"h":40,"ax":20,"ay":20},"plunger":{"x":152,"y":340,"w":26,"h":12,"ax":13,"ay":4},"flywheel":{"x":180,"y":340,"w":72,"h":72,"ax":36,"ay":36},"ballShaker":{"x":254,"y":340,"w":40,"h":40,"ax":20,"ay":20},"bumper":{"x":0,"y":414,"w":50,"h":64,"ax":25,"ay":39},"bumperHot":{"x":52,"y":414,"w":50,"h":64,"ax":25,"ay":39},"npc":{"x":104,"y":414,"w":16,"h":34,"ax":8,"ay":20}}};
 const ART = { ok: false, n: 0 };
 const ART_FILES = { table: 'table', atlas: 'atlas', shadow: 'shadow', rampsLo: 'ramps-lo', rampsHi: 'ramps-hi' };
 for (const k in ART_FILES) {
@@ -1496,7 +1484,7 @@ function glow(x, y, r, col, a = 1) {
   g.fillStyle = gl; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore();
 }
 function drawBall3D(b) {
-  const up = b.ramp || b.air, fz = floorZ(b.x, b.y), zz = up ? b.z : fz, z = up ? Math.max(0, b.z - fz) : 0, r = b.r * (1 + z / 80), k = r / 16, bs = skin('ball');
+  const up = b.ramp, fz = floorZ(b.x, b.y), zz = up ? b.z : fz, z = up ? Math.max(0, b.z - fz) : 0, r = b.r * (1 + z / 80), k = r / 16, bs = skin('ball');
   g.save(); g.translate(0, -zz * TILT);
   for (let i = 0; i < b.trail.length - 2; i += 2) { const t = i / b.trail.length; g.globalAlpha = t * .3; g.beginPath(); g.arc(b.trail[i], b.trail[i + 1], r * (.5 + t * .5), 0, 6.29); g.fillStyle = ev.zoomies ? '#00e5ff' : '#fff3a0'; g.fill(); }
   g.globalAlpha = 1;
@@ -1585,12 +1573,16 @@ function drawWorld3D() {
     if (st.flash > 0) glow(x, st.y, 22, st.k === 'STARE' ? 'rgba(255,120,220,.7)' : 'rgba(200,240,255,.8)');
   }
   // fidget spinner, with a ghost copy when it's really going
+  // the spin bike flywheel, with a ghost copy when it's really going
+  sprS('flywheel', SPIN.x, SPIN.y, SPIN.a);
+  if (Math.abs(SPIN.w) > 6 && !chill) { g.globalAlpha = .35; spr('flywheel', SPIN.x, SPIN.y, SPIN.a - SPIN.w * .025); g.globalAlpha = 1; }
+  spr('flywheel', SPIN.x, SPIN.y, SPIN.a);
   // toilet water swirls, and goes wild on a flush
   {
     const { x, y } = TOILET, fl = G.flushT > 0 ? G.flushT : 0;
     g.save(); g.beginPath(); g.ellipse(x, y + 2, 35, 12, 0, 0, 6.29); g.clip();
-    if (fl > 0) { g.fillStyle = 'rgba(160,110,70,.35)'; g.fillRect(x - 36, y - 12, 72, 28); }
-    g.strokeStyle = 'rgba(240,215,190,.5)'; g.lineWidth = 1.6; g.lineCap = 'round';
+    if (fl > 0) { g.fillStyle = 'rgba(150,160,60,.35)'; g.fillRect(x - 36, y - 12, 72, 28); }
+    g.strokeStyle = 'rgba(225,230,170,.5)'; g.lineWidth = 1.6; g.lineCap = 'round';
     const sp = G.time * (fl > 0 ? 9 : .8);
     for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(x, y + 2, 30 - i * 7, 10 - i * 2.3, 0, sp + i, sp + i + 2.2); g.stroke(); }
     g.restore();
@@ -1608,13 +1600,12 @@ function drawWorld3D() {
     else { g.globalAlpha = Math.min(1, p.t * 3); g.fillStyle = p.c; g.fillRect(p.x - p.sz / 2, p.y - p.sz / 2, p.sz, p.sz); }
   }
   g.globalAlpha = 1;
-  for (const b of balls) if (!b.ramp && !b.air && (G.mode !== 'drain' || b.y < DRAIN_Y)) drawBall3D(b);
+  for (const b of balls) if (!b.ramp && (G.mode !== 'drain' || b.y < DRAIN_Y)) drawBall3D(b);
   // the low ramp goes over balls on the floor, then balls riding it, then the high ramp over all of that
   g.drawImage(ART.rampsLo, X_MIN, Y_MIN, VIEW_W, Y_MAX - Y_MIN);
   for (const b of balls) if (b.ramp && b.ramp.R.layer === 'lo') drawBall3D(b);
   g.drawImage(ART.rampsHi, X_MIN, Y_MIN, VIEW_W, Y_MAX - Y_MIN);
   for (const b of balls) if (b.ramp && b.ramp.R.layer !== 'lo') drawBall3D(b);
-  for (const b of balls) if (b.air) drawBall3D(b);
   drawGymTop();
 }
 function outlined(c, str, x, y, size, fill, align = 'left', font = FONT, sw = .2) {
@@ -1815,7 +1806,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 /* test hook for automated play-checks */
-window.__BB = { COOL, YOGA, BENCH, START, DECKGATES, floorZ, railY, G, ev, get balls() { return balls; }, FLIP, NPCS, SPIN, cam, startGame, launch, update, render, keys, startEvent, endEvent, EVENTS, mwCatch, get viewH() { return viewH; }, get ppu() { return ppu; }, applyFry, resize, buildTable, BUMPERS, ART, RAMPS, SUS, INLANES, SKINS, skinPick, unlocked, unlock, skin, cycleSkin };
+window.__BB = { COOL, SPIN, BENCH, START, DECKGATES, floorZ, railY, PF, circs, segs, XLANE, G, ev, get balls() { return balls; }, FLIP, NPCS, SPIN, cam, startGame, launch, update, render, keys, startEvent, endEvent, EVENTS, mwCatch, get viewH() { return viewH; }, get ppu() { return ppu; }, applyFry, resize, buildTable, BUMPERS, ART, RAMPS, SUS, INLANES, SKINS, skinPick, unlocked, unlock, skin, cycleSkin };
 </script>
 </body>
 </html>

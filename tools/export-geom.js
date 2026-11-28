@@ -11,7 +11,7 @@ const vals = new Function(body + `\nreturn {${names.map(n => `${n}: typeof ${n} 
 const out = {
   segs: vals.segs.map(s => ({ ax: s.ax, ay: s.ay, bx: s.bx, by: s.by, t: s.t, kind: s.kind, draw: s.draw })),
   PF: vals.PF, ARC: vals.ARC, SLING: vals.SLING.map(s => ({ A: s.A, B: s.B, C: s.C })),
-  BUMPERS: vals.BUMPERS.map(b => ({ x: b.x, y: b.y, r: b.r })), MW: vals.MW, SPIN: { x: vals.SPIN.x, y: vals.SPIN.y }, TOILET: vals.TOILET,
+  BUMPERS: vals.BUMPERS.map(b => ({ x: b.x, y: b.y, r: b.r })), MW: vals.MW, SPIN: { x: vals.SPIN.x, y: vals.SPIN.y, len: vals.SPIN.len, hub: vals.SPIN.hub }, TOILET: vals.TOILET,
   LANE_X: vals.LANE_X, LANE_Y: vals.LANE_Y, NPCS: vals.NPCS.map(n => n.y), STANDS: vals.STANDS.map(s => ({ x: s.x, y: s.y, k: s.k })),
   FLIP: vals.FLIP.map(f => ({ px: f.px, py: f.py })),
   X_MIN: vals.X_MIN, X_MAX: vals.X_MAX, Y_MIN: vals.Y_MIN, Y_MAX: vals.Y_MAX, XL: vals.XL, XLANE: vals.XLANE, XR: vals.XR,

@@ -1,9 +1,9 @@
 // ================= gym table layout: THE MEZZANINE (spliced in by tools/make-gym.py) =================
 // Two floors. Upstairs is a raised deck across the back (G A I N S lanes, plate-stack bumpers, the pre-workout
-// scoop and the lunk alarm). Downstairs is the gym floor (the bench in the middle, the deadlift on the left,
-// the yoga ball on the right, the TV at the bottom). The ball gets upstairs by the LEG DAY ramp, the turf
-// sled lane on the left or the plunger, and comes back down the stairs, the turf lane or the COOL DOWN rail,
-// which ends on top of the yoga ball and bounces the ball off it into the air.
+// scoop and the lunk alarm). Downstairs is the gym floor (a racked barbell in the middle, the deadlift on the
+// left, the spin bike flywheel on the right, the TV at the bottom). The ball gets upstairs by the LEG DAY ramp, the
+// turf sled lane on the left or the plunger, and comes back down the stairs, the turf lane or the COOL DOWN rail,
+// which sets it down on the floor heading into the flywheel. Nothing leaves the floor.
 // The art is drawn with a slight tilt: anything at height z shows TILT * z units further up the screen.
 const DECK_Z = 30, TILT = .35, DK = DECK_Z * TILT;
 const smooth01 = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
@@ -66,18 +66,15 @@ const NPCS = [266, 290, 314].map((y, i) => ({ y, fall: 0, s: seg(64, y - 10, 64,
 const STANDS = [
   { x: 59, y: 404, k: 'STARE' }, { x: 418, y: 420, k: 'MIRROR' },
 ].map((st, i) => Object.assign(st, { cool: 0, flash: 0, s: seg(st.x, st.y - 8, st.x, st.y + 8, { kind: 'stand', id: i, t: 2, e: .45, draw: false }) }));
-const SPIN = { x: -999, y: -999, a: 0, w: 0, base: 0, len: 27, t: 4.5, hub: 9, cool: 0 };
+// the spin bike flywheel on the right of the gym floor: a three-spoke wheel the ball spins (the COOL DOWN rail feeds it)
+const SPIN = { x: 366, y: 388, a: 0, w: 1.2, base: 1.2, len: 24, t: 4, hub: 8, cool: 0 };
 const TREAD = { x0: -999, x1: -998, y0: -999, y1: -998, push: 0 };
-// bench press in the middle of the gym floor: the pad is solid, the bar is a rail, each plate counts a rep
-const BENCH = { x: 218, y: 300, pad: [207, 308, 229, 356], plates: [[174, 300], [262, 300]], pr: 12, cool: [0, 0], flash: [0, 0] };
-chain([[207, 308], [229, 308], [229, 356], [207, 356], [207, 308]], { t: 2, e: .3, kind: 'bench' });
-seg(186, 300, 250, 300, { t: 2.5, e: .4, kind: 'bar' });
+// a loaded barbell racked high in the middle: the ball rolls under the bar, and each plate counts a rep
+const BENCH = { x: 218, y: 300, plates: [[174, 300], [262, 300]], pr: 12, barZ: 26, cool: [0, 0], flash: [0, 0] };
 BENCH.plates.forEach(([x, y], i) => circs.push({ x, y, r: BENCH.pr, e: .55, kind: 'rep', id: i }));
-// chalk bucket and the yoga ball
-const CHALK = { x: 104, y: 372, r: 10, cool: 0, flash: 0 };
+// chalk bucket
+const CHALK = { x: 104, y: 372, r: 10, cool: 0, flash: 0, puffs: [] };
 circs.push({ x: CHALK.x, y: CHALK.y, r: CHALK.r, e: .5, kind: 'chalk', id: 0 });
-const YOGA = { x: 370, y: 380, r: 18, sq: 0, cool: 0 };
-circs.push({ x: YOGA.x, y: YOGA.y, r: YOGA.r, e: .95, kind: 'yoga', id: 0 });
 // START rollover: rolls the slots on the TV; the TV sits flush in the floor between the slings
 const START = { x: 218, y: 440, flash: 0 };
 const TV = { x: 218, y: 505, w: 96, h: 52 };
@@ -97,11 +94,11 @@ const RAMPS = [
     ctrl: [[318, 440], [318, 392], [322, 344], [332, 300], [342, 262], [348, 226], [351, 196], [352, 174], [352, 156]] }),
 ];
 for (const R of RAMPS) { seg(R.mx0, R.my, R.mx0 - 6, R.my + 26, { t: 2 }); seg(R.mx1, R.my, R.mx1 + 6, R.my + 26, { t: 2 }); }
-// COOL DOWN: the rail off the right end of the deck, down the power rack and onto the yoga ball. It is entered
-// from the deck only (a ball falling off the rail's end), so it is kept out of RAMPS, which are shot from below
-const COOL = mkRamp({ name: 'COOL DOWN', mx0: 386, mx1: XLANE, my: 240, h: DECK_Z, zEnd: 44, drop: 60, out: 'yoga', layer: 'hi',
-  ctrl: [[404, 238], [405, 270], [404, 302], [398, 332], [388, 354], [377, 368], [371, 374]] });
-COOL.pts.forEach((p, i) => { p[2] = +(DECK_Z + (44 - DECK_Z) * smooth01(COOL.s[i] / COOL.L)).toFixed(2); }); COOL.crest = 0;
+// COOL DOWN: the rail off the right end of the deck, down past the plunger lane and onto the gym floor, aimed
+// at the spin bike flywheel. It is entered from the deck only (a ball rolling off the rail's end), so it is kept out of RAMPS
+const COOL = mkRamp({ name: 'COOL DOWN', mx0: 386, mx1: XLANE, my: 240, h: DECK_Z, zEnd: 4, drop: 30, out: 'floor', layer: 'hi',
+  ctrl: [[404, 238], [405, 262], [404, 284], [400, 302], [394, 318], [387, 330]] });
+COOL.pts.forEach((p, i) => { p[2] = +(DECK_Z - (DECK_Z - 3) * smooth01(COOL.s[i] / COOL.L)).toFixed(2); }); COOL.crest = 0;
 // inlane rollovers: rolling one lights the ramp on the other side
 const INLANES = [{ x: 97, y: 591, ramp: 1, flash: 0 }, { x: 339, y: 591, ramp: 0, flash: 0 }];
 // L E G standups on the front of the deck, right half
@@ -110,7 +107,7 @@ const DRAIN_Y = 684, TOILET = { x: 218, y: 676 };
 const X_MIN = -10, X_MAX = 470, Y_MIN = -40, Y_MAX = 720, VIEW_W = X_MAX - X_MIN;
 const PF = [[158, 634], [XL, 560], [XL, 110], ...ARC, [XR, 110], [XR, 700], [XLANE, 700], [XLANE, 560], [278, 634], [268, 716], [168, 716]];
 const RAMPS_ART = [...RAMPS, COOL];
-const GEOX = { TABLE: 'gym', LAYOUT: 'mezz', DECK_Z, TILT, RAIL, ORBIT, MW, LUNK, BENCH, CHALK, YOGA, START, TV, TOILET,
+const GEOX = { TABLE: 'gym', LAYOUT: 'mezz', DECK_Z, TILT, RAIL, ORBIT, MW, LUNK, BENCH, CHALK, START, TV, TOILET,
   NPCS: NPCS.map(n => n.y), STANDS: STANDS.map(st => ({ x: st.x, y: st.y, k: st.k })),
   RAMPS: RAMPS_ART.map(R => ({ name: R.name, mx0: R.mx0, mx1: R.mx1, my: R.my, h: R.h, out: R.out, layer: R.layer, pts: R.pts })),
   INLANES: INLANES.map(q => ({ x: q.x, y: q.y })), SUS: SUS.map(q => ({ x: q.x, y: q.y, ch: q.ch })) };

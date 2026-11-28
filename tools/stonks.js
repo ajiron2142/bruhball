@@ -174,7 +174,10 @@ const TAPE = [
   ['SPONSORED BY Lambo Academy', 2, 'only $997, lambo not included'], ['GURU TIP', 3, 'stop buying coffee. start buying apartment blocks'],
   ['SPONSORED BY Passive Income University', 2, 'tuition is passive, the income is not'],
 ];
-let tapeW = 0;
+let tapeW = 0, tapeOff = 0, tapeT = 0;
+// the tape moves by time at a steady reading pace. Its offset is kept and wrapped, not worked out from the clock with
+// % W: the prices change the tape's width every frame, and (time * speed) % W then jumped further the longer you played
+const TAPE_SPEED = 16;
 function drawTape() {
   const y = 388, x0 = XL, x1 = XLANE, sp = 9, f1 = `6.4px ${FONT}`;
   g.save(); g.beginPath(); g.rect(x0, y - 6, x1 - x0, 12); g.clip(); g.font = f1; g.textBaseline = 'middle'; g.textAlign = 'left';
@@ -187,7 +190,9 @@ function drawTape() {
   if (G.yolo) parts.unshift([['YOLO POSITION ' + fmtK(G.yolo), '#ffcf3a'], [' · ring the bell to cash out', '#e8e2d0']]);
   const ws = parts.map(p => p.reduce((s, [t]) => s + g.measureText(t).width, 0) + sp * 2);
   const W = ws.reduce((a, b) => a + b, 0); tapeW = W;
-  let x = x0 - (G.time * 26) % W;
+  const dt = Math.min(.1, Math.max(0, G.time - tapeT)); tapeT = G.time;
+  tapeOff += dt * TAPE_SPEED; if (tapeOff >= W) tapeOff -= W;
+  let x = x0 - tapeOff;
   for (let rep = 0; rep < 3 && x < x1; rep++) parts.forEach((p, i) => {
     if (x < x1 && x + ws[i] > x0) { let xx = x; for (const [t, c] of p) { g.fillStyle = c; g.fillText(t, xx, y + .3); xx += g.measureText(t).width; } g.fillStyle = '#d9a23a'; g.fillText('◆', xx + sp * .55, y + .3); }
     x += ws[i];

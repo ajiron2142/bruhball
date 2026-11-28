@@ -16,7 +16,7 @@ const SLOT_SYM = [['🦵', 'LEG'], ['💪', 'ARMS'], ['🏋️', 'CHEST'], ['�
 function gymReset() {
   Object.assign(G, { legDay: false, skipped: 0, legDays: 0, neverT: 0, jellyT: 0, cardio: 0, crush: 0, creatine: 0, plates: 0, wagmi: 0,
     shuffleT: 0, stares: 0, selfies: 0, windowT: 0, tvT: 0, tvI: (Math.random() * GYM_TV.length) | 0, gruntCool: 0, alarmT: 0,
-    reps: 0, prs: 0, slot: null, slotCool: 0, tvMsg: null, yogas: 0 });
+    reps: 0, prs: 0, slot: null, slotCool: 0, tvMsg: null, spinRev: 0, spinA: 0, spinClass: 0 });
 }
 // the TV shows one thing at a time: a message beats the scrolling announcements, the slots beat a message
 function tvMsg(text, col = '#fff', dur = 1.6, sub = '') { G.tvMsg = { text, col, t: dur, sub }; }
@@ -41,43 +41,17 @@ function bulkDone(R, lit) {
 function rampRule(R, lit) { if (R.name === 'LEG DAY') legDayDone(R, lit); else if (R.name === 'BULK') bulkDone(R, lit); }
 function rampCap(R, lit) {
   if (R.name === 'BULK') cap('BULK SEASON' + (lit ? ' (LIT)' : ''), '🍕', lit ? '#ffe100' : '#ffb84a', .95, 1.2);
-  else if (R.name === 'COOL DOWN') cap('COOL DOWN', '🧘', '#bfefff', .95, 1.1);
+  else if (R.name === 'COOL DOWN') cap('COOL DOWN', '🚴', '#bfefff', .95, 1.1);
 }
 // LEG DAY drops the ball onto the deck, heading into the plate stacks
 function deckDrop(b, R) {
   const P = R.pts, e = P[P.length - 1], q = P[P.length - 5], dx = e[0] - q[0], dy = e[1] - q[1], l = Math.hypot(dx, dy) || 1;
   b.x = e[0]; b.y = e[1]; b.vx = dx / l * 360; b.vy = dy / l * 360 + 40;
 }
-// the yoga ball: the COOL DOWN rail ends on top of it and the ball bounces off into the air, landing near the flippers
-function yogaJump(b) {
-  // lands in an inlane, so the jump feeds a flipper: across the table to the left one, or short to the right one
-  const left = Math.random() < .5, x1 = (left ? 96 : 342) + rnd(-3, 3), y1 = 588, d = Math.hypot(x1 - b.x, y1 - b.y);
-  b.air = { t: 0, T: .7 + d / 700, x0: b.x, y0: b.y, z0: b.z || 44, x1, y1, h: 50 + d * .12, out: left ? 1 : -1 }; b.vx = b.vy = 0; b.z = b.air.z0;
-  YOGA.sq = 1; G.yogas++; SFX.boing(); vibrate(18); shake(3);
-  if (G.mode === 'play') {
-    addScore(3000, YOGA.x, YOGA.y - 30); emojiPuff(YOGA.x, YOGA.y - 20, '🧘', 1, 40);
-    if (G.yogas % 3 === 0) { cap('YOGA BALL LAUNCH', '🚀', '#bfefff', 1.05, 1.5); addScore(9000, YOGA.x, YOGA.y - 50); }
-    else float(YOGA.x - 30, YOGA.y - 40, pick(['BOING', 'core engaged', 'stability ball', 'namaste bro', 'balance training']), '#bfefff');
-    tvMsg('BOING', '#bfefff', 1.2, 'stability ball launch');
-  }
-}
-function airStep(b, dt) {
-  const A = b.air; A.t += dt; const k = Math.min(1, A.t / A.T);
-  b.x = A.x0 + (A.x1 - A.x0) * k; b.y = A.y0 + (A.y1 - A.y0) * k; b.z = A.z0 * (1 - k) + 4 * A.h * k * (1 - k);
-  b.vx = (A.x1 - A.x0) / A.T; b.vy = (A.y1 - A.y0) / A.T;
-  if (k >= 1) {
-    b.air = null; b.z = 0; b.vx = A.out * 125; b.vy = 63;     // along the inlane, toward its flipper b.sq = .5; b.sqx = 0; b.sqy = 1;
-    SFX.thock(.8); burst(b.x, b.y, 8, ['#ffffff', '#bfefff'], 70, 0, .35); shake(2);
-  }
-}
 // the round things on the gym floor
 function gymCirc(b, c, vn, nx, ny) {
   if (c.kind === 'rep') repHit(b, c.id, vn);
   else if (c.kind === 'chalk') chalkHit(b, vn);
-  else if (c.kind === 'yoga' && vn < -80 && YOGA.cool <= 0) {
-    YOGA.cool = .2; YOGA.sq = Math.min(1, -vn / 700); SFX.boing(.6); addScore(200, YOGA.x, YOGA.y);
-    if (Math.random() < .2) float(YOGA.x, YOGA.y - 28, pick(['boing', 'bouncy', 'stability check', 'wobble']), '#bfefff');
-  }
 }
 function repHit(b, i, vn) {
   if (vn > -60 || BENCH.cool[i] > 0) return;
@@ -86,15 +60,21 @@ function repHit(b, i, vn) {
   if (G.mode !== 'play') return;
   G.reps++; addScore(500 * Math.min(10, G.reps), x, y - 14);
   if (G.reps >= 10) {
-    G.reps = 0; G.prs++; addScore(20000 * G.prs, BENCH.x, BENCH.y - 30); cap('BENCH PR', '🏋️', '#ffe100', 1.15, 1.8); SFX.airhorn(); flash(.2);
-    tvMsg('NEW PR!', '#ffe100', 2.2, 'bench ' + (225 + 90 * G.prs) + ' lb'); say(G.prs % 2 ? 'light weight baby' : 'yeah buddy', .4, .95);
+    G.reps = 0; G.prs++; addScore(20000 * G.prs, BENCH.x, BENCH.y - 30); cap('SQUAT PR', '🏋️', '#ffe100', 1.15, 1.8); SFX.airhorn(); flash(.2);
+    tvMsg('NEW PR!', '#ffe100', 2.2, 'squat ' + (225 + 90 * G.prs) + ' lb'); say(G.prs % 2 ? 'light weight baby' : 'yeah buddy', .4, .95);
   } else { tvMsg('REP ' + G.reps + '/10', '#fff', 1.2, pick(['one more', 'up up up', 'all you bro', 'drive', 'lock it out'])); if (G.reps === 9) float(BENCH.x, BENCH.y - 40, 'one more rep for a PR', '#ffe100'); }
 }
 // the chalk bucket: a hit throws a white cloud of chalk up into the air
 function chalkHit(b, vn) {
   if (vn > -40 || CHALK.cool > 0) return;
   CHALK.cool = .25; CHALK.flash = .4; SFX.whoosh(); addScore(300, CHALK.x, CHALK.y);
-  burst(CHALK.x, CHALK.y - 6, 30, ['#ffffff', '#f4f2ec', '#e6e6e6', '#ffffff'], 110, -70, 1.6);
+  // soft clouds, not specks: a few big puffs that billow up, spread and fade
+  const n = 7 + Math.min(5, (-vn / 120) | 0);
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + rnd(-1.2, 1.2), v = rnd(40, 110);
+    CHALK.puffs.push({ x: CHALK.x + rnd(-5, 5), y: CHALK.y - 6 + rnd(-3, 3), vx: Math.cos(a) * v + b.vx * .08, vy: Math.sin(a) * v, r0: rnd(5, 9), r1: rnd(20, 34), t: 0, life: rnd(1.3, 2.1), k: rnd(.4, .7) });
+  }
+  if (CHALK.puffs.length > 40) CHALK.puffs.splice(0, CHALK.puffs.length - 40);
   if (Math.random() < .35) float(CHALK.x, CHALK.y - 24, pick(['chalk up', 'chalk cloud', 'who spilled the chalk', 'grip secured', 'clean up your chalk']), '#fff');
 }
 // START: the slots on the TV. Three reels; three of a kind pays out its lift, two of a kind pays a little
@@ -170,7 +150,16 @@ function gymTick(dt) {
   }
   for (const k of ['shuffleT', 'windowT', 'gruntCool', 'alarmT', 'slotCool']) if (G[k] > 0) G[k] -= dt;
   BENCH.cool[0] -= dt; BENCH.cool[1] -= dt; BENCH.flash[0] -= dt; BENCH.flash[1] -= dt;
-  CHALK.cool -= dt; CHALK.flash -= dt; YOGA.cool -= dt; YOGA.sq = Math.max(0, YOGA.sq - dt * 3); START.flash -= dt;
+  CHALK.cool -= dt; CHALK.flash -= dt; START.flash -= dt;
+  for (const p of CHALK.puffs) { p.t += dt; const d = Math.exp(-2.2 * dt); p.vx *= d; p.vy = p.vy * d - 6 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  CHALK.puffs = CHALK.puffs.filter(p => p.t < p.life);
+  // spin class: every 10 turns of the flywheel at speed pays out, and a long fast spin is a SPIN CLASS
+  if (G.mode === 'play') {
+    const w = Math.abs(SPIN.w);
+    if (w > 4) { G.spinA += w * dt; if (G.spinA > Math.PI * 2) { G.spinA -= Math.PI * 2; G.spinRev++; if (G.spinRev % 10 === 0) { addScore(2000, SPIN.x, SPIN.y - 30); tvMsg(G.spinRev + ' RPM', '#7fe8ff', 1, 'spin class'); } } }
+    G.spinClass = w > 9 ? G.spinClass + dt : 0;
+    if (G.spinClass > 1.2) { G.spinClass = -6; addScore(12000, SPIN.x, SPIN.y - 40); cap('SPIN CLASS', '🚴', '#7fe8ff', 1.05, 1.5); SFX.airhorn(); tvMsg('SPIN CLASS', '#7fe8ff', 1.8, 'the instructor is screaming'); }
+  }
   if (G.slot) {
     const S = G.slot, t0 = S.t; S.t += dt;
     if (!S.done && ((S.t * 12) | 0) !== ((t0 * 12) | 0)) SFX.tick(.5);
@@ -232,12 +221,15 @@ function drawGym() {
   }
   if (G.neverT > 0 && Math.sin(G.time * 10) > 0) glow(140, 470, 30, 'rgba(80,255,80,.5)');
 }
-// drawn over the ramps: the lunk alarm's light spins, the yoga ball wobbles when it's hit
+// drawn over the ramps: the lunk alarm's light spins, and the chalk clouds billow
 function drawGymTop() {
   if (G.alarmT > 0) { const a = G.time * 9; glow(LUNK.x + Math.cos(a) * 10, LUNK.y - DK - 2 + Math.sin(a) * 4, 40, 'rgba(255,40,30,.7)'); glow(LUNK.x, LUNK.y - DK - 2, 18, 'rgba(255,90,60,.9)'); }
-  if (YOGA.sq > .05) {
-    g.save(); g.globalAlpha = YOGA.sq * .6; g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.beginPath();
-    g.ellipse(YOGA.x, YOGA.y - YOGA.r * TILT, YOGA.r * (1 + YOGA.sq * .25), YOGA.r * (1 - YOGA.sq * .15), 0, 0, 6.29); g.stroke(); g.restore();
+  // chalk clouds: soft round puffs that grow and fade
+  for (const p of CHALK.puffs) {
+    const k = p.t / p.life, r = p.r0 + (p.r1 - p.r0) * (1 - (1 - k) * (1 - k)), a = p.k * (k < .15 ? k / .15 : 1) * (1 - k) * (1 - k);
+    const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+    gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(.45, `rgba(250,250,248,${a * .7})`); gr.addColorStop(1, 'rgba(245,245,242,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, 6.29); g.fill();
   }
 }
 function drawGymHud(L, T) {
