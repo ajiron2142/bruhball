@@ -56,7 +56,7 @@ PAL = {  # base, roughness, metallic, coat, glow
  'pasta': ('#f2cf74', .42, 0, .5, .04), 'sauce': ('#c8261a', .12, 0, 1, .05), 'parsley': ('#2f8a2a', .5, 0, .2, 0),
  'meat': ('#7b3c22', .55, 0, .3, 0), 'meatd': ('#5a2a17', .6, 0, .2, 0), 'meatl': ('#9a5233', .5, 0, .3, 0),
  'milktea': ('#d9b08a', .3, 0, .9, .03), 'film': ('#fff8ef', .15, 0, 1, .05), 'straw': ('#ff5fae', .25, 0, .8, .05), 'pearl2': ('#2a1610', .15, 0, 1, 0),
- 'ringlit': ('#fffaf0', .2, 0, 0, 3.2), 'ringhot': ('#ffffff', .2, 0, 0, 14), 'rlhouse': ('#1c1a22', .45, .2, .3, 0), 'flashw': ('#ffffff', .2, 0, 0, 6), 'phone': ('#141218', .2, 0, 1, 0), 'screen': ('#5fe6ff', .2, 0, 1, 1.4),
+ 'ringlit': ('#fffaf0', .2, 0, 0, 3.2), 'ringhot': ('#ffffff', .2, 0, 0, 14), 'rlhouse': ('#1c1a22', .45, .2, .3, 0), 'flashw': ('#ffffff', .2, 0, 0, 6), 'skin': ('#f2b48a', .5, 0, 0, .4), 'shirt': ('#ff4fa3', .5, 0, 0, .4), 'phone': ('#141218', .2, 0, 1, 0), 'screen': ('#7fd8ff', .2, 0, 1, .9),
  'popR': ('#ff4d6d', .35, 0, .6, .05), 'popO': ('#ff9f1c', .35, 0, .6, .05), 'popY': ('#ffe14a', .35, 0, .6, .05),
  'popG': ('#4ce06a', .35, 0, .6, .05), 'popB': ('#3fa8ff', .35, 0, .6, .05), 'popP': ('#b46bff', .35, 0, .6, .05), 'bud': ('#fbfbfb', .2, 0, 1, .03), 'string': ('#d9cdb0', .8, 0, 0, 0),
  'insert': ('#3b2466', .1, 0, 1, .05), 'inserttxt': ('#1a0d33', .3, 0, .5, 0), 'inserthot': ('#ffe14a', .1, 0, 1, 2.2), 'plunger': ('#ff2f8f', .25, 0, 1, .1),
@@ -409,33 +409,20 @@ def build_ramps():
         ip = [i for i in allI if S[i] <= 104]; iw = [i for i in allI if S[i] >= 92]
         pp, pn = [P[i] for i in ip], [N[i] for i in ip]
         if style == 'real':
-            # like a real machine: a clear plastic ramp from the mouth through the turnaround, then a steel wireform
-            # return; posts hold it up, and a small sticker on the plastic is the only joke
-            sp = turn_split(P); s0 = S[sp]
-            ipl = [i for i in allI if S[i] <= s0 + 10]; iwf = [i for i in allI if S[i] >= s0 - 4]
-            qp, qn = [P[i] for i in ipl], [N[i] for i in ipl]
-            clearm = plastic('clear%d' % k, ['#ff9fd6', '#8fe6ff'][k % 2])
-            ribbon(qp, qn, -11, 11, -1.2, -1.2, clearm, .6)
-            ribbon(qp, qn, -11.5, -11.5, -1.2, 7.5, clearm, .9); ribbon(qp, qn, 11.5, 11.5, -1.2, 7.5, clearm, .9)
-            for side in (-11.5, 11.5): tube(along(P, N, ipl, side, 7.6), .55, 'chrome', res=5)
-            # steel entrance flap
+            # like a real machine's wireform: four steel rails the whole way, U-shaped ties, a steel entrance flap,
+            # and posts holding it up (more on the high ramp)
             fl = [i for i in allI if S[i] <= 9]; ribbon([P[i] for i in fl], [N[i] for i in fl], -10.5, 10.5, -.4, -.4, 'chrome', .5)
-            ramp_label(R, P, S, N, -.4)
-            j = at_s(S, s0*.62); x, y, z = P[j]; tx, ty = -N[j][1], N[j][0]
-            text(['NO BRAKES', 'MICROWAVE SAFE?'][k % 2], x, y, z - .3, 6.2, 'yolk', rot=math.atan2(-ty, -tx) - math.pi, italic=True, depth=.2)
-            for off, dz in ((-4.8, -2.2), (4.8, -2.2), (-9.5, 3.6), (9.5, 3.6)): tube(along(P, N, iwf, off, dz), .85, 'wire', res=6)
+            for off, dz in ((-4.8, -2.2), (4.8, -2.2), (-9.5, 3.6), (9.5, 3.6)): tube(along(P, N, allI, off, dz), .95, 'wire', res=6)
             last = -99
-            for i in iwf:
-                if S[i] - last < 30: continue
+            for i in allI:
+                if S[i] - last < 26: continue
                 last = S[i]; x, y, z = P[i]
-                tube([(x + N[i][0]*o, y + N[i][1]*o, z + dz) for o, dz in ((-9.5, 3.6), (-6.8, -1.4), (-4.8, -2.2), (4.8, -2.2), (6.8, -1.4), (9.5, 3.6))], .6, 'wire', res=5)
-            # support posts down to the playfield, more of them on the high ramp
+                tube([(x + N[i][0]*o, y + N[i][1]*o, z + dz) for o, dz in ((-9.5, 3.6), (-6.8, -1.4), (-4.8, -2.2), (4.8, -2.2), (6.8, -1.4), (9.5, 3.6))], .65, 'wire', res=5)
             step = 70 if R.get('layer') == 'hi' else 110
-            for sv in [S[-1]*f for f in (.3, .55, .8)] + [s0 + step*n for n in range(1, 9) if s0 + step*n < S[-1] - 30]:
+            for sv in range(int(step*.8), int(S[-1]) - 20, step):
                 i = at_s(S, sv); x, y, z = P[i]
                 if z < 6: continue
-                o = 11.5 if i in ipl else 9.5
-                for sd in (-o, o): tube([(x + N[i][0]*sd, y + N[i][1]*sd, z - 1), (x + N[i][0]*sd, y + N[i][1]*sd, 0)], .9, 'chrome', res=6)
+                for sd in (-9.5, 9.5): tube([(x + N[i][0]*sd, y + N[i][1]*sd, z + 3), (x + N[i][0]*sd, y + N[i][1]*sd, 0)], .9, 'chrome', res=6)
         elif style == 'wire':
             # clear plastic entrance, then a wireform: two rails underneath, two at the sides, U-shaped ties, support posts
             ribbon(pp, pn, -14, 14, .3, .3, pm); ribbon(pp, pn, -14, -14, .3, 8, pm, .9); ribbon(pp, pn, 14, 14, .3, 8, pm, .9)
@@ -714,15 +701,22 @@ def place(objs, x, y):
         if o.parent is None: o.parent = e
     e.location = V(x, y, 0); return e
 def ring_light(hot):
-    """A ring light seen from the front: thin LED ring in a dark housing, a bracket up the middle holding a phone."""
-    r = 17; o = [tube(ellipse_pts(0, 0, 17.6, 17.6, 1.6, 72), 1.8, 'chrome', cyclic=True)]                # chrome skirt, hollow middle
-    for maj, mnr, z, mat, sz in ((14.2, 2.5, 6.5, 'rlhouse', .7), (14.2, 1.75, 8, 'ringhot' if hot else 'ringlit', .55)):
+    """A ring light seen from the front: a bold white LED ring, a clamp arm reaching in to hold a phone that shows a selfie."""
+    o = []
+    for maj, mnr, z, mat, sz in ((13.6, 3.5, 5, 'rlhouse', .6), (13.6, 2.8, 7, 'ringhot' if hot else 'ringlit', .5)):
         bpy.ops.mesh.primitive_torus_add(major_radius=maj, minor_radius=mnr, major_segments=72, minor_segments=20, location=(0, 0, z))
         t = bpy.context.active_object; t.scale = (1, 1, sz); t.data.materials.append(M(mat)); smooth(t); o.append(t)
-    o.append(rbox(0, 8.2, 5.2, 2.2, 11.6, 1.4, 'chrome', .5))                       # bracket from the ring to the phone
-    o.append(rbox(0, 0, 6.2, 7.6, 12.8, 1.4, 'phone', 1.1)); o.append(rbox(0, .3, 7.6, 6.2, 10.6, .3, 'flashw' if hot else 'screen', .5))
-    for y in (-6.7, 6.7): o.append(rbox(0, y, 7.4, 9.4, 1.6, 1.8, 'chrome', .6))      # the clamp jaws
-    o.append(sphere(0, 15.6, 6.5, 1.6, 'chrome', (1, 1, .8), 16))                      # tilt knob at the bottom
+    o.append(rbox(0, 13.2, 6, 3.4, 9, 2, 'chrome', .8))                                # clamp arm from the ring into the phone
+    o.append(rbox(0, 17.6, 6.4, 6.4, 2.6, 2.6, 'rlhouse', 1))                          # knob on the stand mount
+    o.append(rbox(0, 0, 9, 11.6, 20, 2.4, 'phone', 2))                              # phone body, rounded
+    o.append(rbox(0, .2, 11.35, 9.6, 17.6, .3, 'flashw' if hot else 'screen', 1.4))     # screen
+    if not hot:                                                                       # a selfie: face, eyes, smile
+        o.append(sphere(0, .9, 11.6, 3.6, 'skin', (1, 1, .15), 24))
+        for sx in (-1.3, 1.3): o.append(sphere(sx, .2, 12.25, .55, 'eye', (1, 1, .4), 10))
+        o.append(tube([(math.cos(a)*1.7, 1.6 + math.sin(a)*1.1, 12.25) for a in [.3 + i*(math.pi - .6)/8 for i in range(9)]], .3, 'eye'))
+        o.append(rbox(0, 6.4, 11.6, 9.6, 4.6, .3, 'shirt', .3))
+    o.append(rbox(0, -7.9, 11.6, 3.2, 1.1, .4, 'eye', .5))                            # camera notch
+    for y in (-10.6, 10.6): o.append(rbox(0, y, 9.4, 6, 1.6, 2, 'chrome', .5))       # clamp jaws
     return o
 def bumper(hot): return ring_light(hot)
 @sprite('bumper', 50, 50, 25, 25)
