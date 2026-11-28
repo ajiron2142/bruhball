@@ -1,9 +1,9 @@
 // ================= gym table layout: THE MEZZANINE (spliced in by tools/make-gym.py) =================
 // Two floors. Upstairs is a raised deck across the back (G A I N S lanes, plate-stack bumpers, the pre-workout
-// scoop and the lunk alarm). Downstairs is the gym floor (a racked barbell in the middle, the deadlift on the
-// left, the spin bike flywheel on the right, the TV at the bottom). The ball gets upstairs by the LEG DAY ramp, the
+// scoop and the lunk alarm). Downstairs is the gym floor (the bench press in the middle, a walking treadmill under it,
+// the deadlift on the left, the kettlebell swinger on the right, the TV at the bottom). The ball gets upstairs by the LEG DAY ramp, the
 // turf sled lane on the left or the plunger, and comes back down the stairs, the turf lane or the COOL DOWN rail,
-// which sets it down on the floor heading into the flywheel. Nothing leaves the floor.
+// which sets it down on the floor heading into the kettlebell swinger. Nothing leaves the floor.
 // The art is drawn with a slight tilt: anything at height z shows TILT * z units further up the screen.
 const DECK_Z = 30, TILT = .35, DK = DECK_Z * TILT;
 const smooth01 = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
@@ -32,6 +32,7 @@ function floorZ(x, y) {
   if (x < 54) return DECK_Z * smooth01((430 - y) / 224);
   const ry = railY(x);
   if (x > 196 && x < 240 && y > ry) return DECK_Z * Math.max(0, 1 - (y - ry) / 30);
+  if (y >= ry) { const P = BENCH_PAD; if (x > P[0] - 4 && x < P[2] + 4 && y > P[1] - 4 && y < P[3] + 4) return 7 * smooth01(Math.min(x - P[0] + 4, P[2] + 4 - x, y - P[1] + 4, P[3] + 4 - y) / 4); }
   return y < ry ? DECK_Z : 0;
 }
 // the stairs and the gap under the COOL DOWN rail are solid from below only: a ball upstairs drops through
@@ -58,24 +59,36 @@ BUMPERS.forEach((b, i) => { b.flash = 0; b.cool = 0; b.ring = 0; b.blink = Math.
 // pre-workout scoop on the deck, open to the left; the BULK ramp drops into it from behind
 const MW = { x: 352, y: 152, bx0: 344, bx1: 366, by0: 138, by1: 166 };
 chain([[MW.bx0, MW.by0], [MW.bx1, MW.by0], [MW.bx1, MW.by1], [MW.bx0, MW.by1]], { t: 2, kind: 'mwbox', e: .3 });
+// the scoop's top is tipped a little to the left, so a ball that lands on it rolls off instead of sitting there
+seg(MW.bx0, MW.by0 - 1, MW.bx1 + 2, MW.by0 - 6, { t: 1, e: .3, draw: false });
 // the lunk alarm on the back wall of the deck
 const LUNK = { x: 340, y: 44 };
+// the LUNK target: a drop target tucked under the alarm, past the last lane. Knock it down to set off LUNK ALARM mode
+const LUNKT = { x: 338, y: 58, fall: 0, resetT: 0, s: seg(326, 54, 350, 62, { kind: 'lunk', t: 2, e: .4, draw: false }) };
 // deadlift: three 45 plates on the left of the gym floor are the drop targets
 const NPCS = [266, 290, 314].map((y, i) => ({ y, fall: 0, s: seg(64, y - 10, 64, y + 10, { kind: 'drop', id: i, t: 2, e: .35, draw: false }) }));
 // standups: the guy staring on the turf wall, the mirror on the plunger lane wall
 const STANDS = [
   { x: 59, y: 404, k: 'STARE' }, { x: 418, y: 420, k: 'MIRROR' },
 ].map((st, i) => Object.assign(st, { cool: 0, flash: 0, s: seg(st.x, st.y - 8, st.x, st.y + 8, { kind: 'stand', id: i, t: 2, e: .45, draw: false }) }));
-// the spin bike flywheel on the right of the gym floor: a three-spoke wheel the ball spins (the COOL DOWN rail feeds it)
-const SPIN = { x: 366, y: 388, a: 0, w: 1.2, base: 1.2, len: 24, t: 4, hub: 8, cool: 0 };
-const TREAD = { x0: -999, x1: -998, y0: -999, y1: -998, push: 0 };
-// a loaded barbell racked high in the middle: the ball rolls under the bar, and each plate counts a rep
-const BENCH = { x: 218, y: 300, plates: [[174, 300], [262, 300]], pr: 12, barZ: 26, cool: [0, 0], flash: [0, 0] };
+// no spinner on this table (the engine's spinner is parked off the table)
+const SPIN = { x: -999, y: -999, a: 0, w: 0, base: 0, len: 24, t: 4, hub: 8, cool: 0 };
+// the kettlebell swinger on the right of the gym floor: a guy swinging a kettlebell back and forth toward the middle.
+// He is a fixed post (circ), the bell is a moving circle that bats the ball (see gymMoving). The COOL DOWN rail feeds him
+const KB = { px: 374, py: 364, dx: -.41, dy: .912, L0: 17, A: 11, w: 3.4, ph: 0, r: 8.5, x: 0, y: 0, vx: 0, vy: 0, swings: 0, flash: 0, cool: 0, guyCool: 0 };
+circs.push({ x: KB.px, y: KB.py, r: 9, e: .6, kind: 'kbguy', id: 0 });
+// a walking treadmill flush in the floor under the bench: its belt pushes a ball that rolls over it sideways, and flips
+// direction each time the ball comes back. Open at both ends, so nothing can pin the ball on it
+const TREAD = { x0: 166, x1: 270, y0: 392, y1: 410, dir: -1, v: 60, rides: 0, steps: 0, inside: false, flash: 0, belt: 0 };
+// the bench press in the middle: the bar is racked high on the uprights at the head of the bench, so the ball rolls
+// under the bar and over the pad (the pad is a low bump in the floor, not a wall). Only the plates are in play: each hit is a rep
+const BENCH_PAD = [207, 304, 229, 352];
+const BENCH = { x: 218, y: 300, pad: BENCH_PAD, plates: [[174, 300], [262, 300]], pr: 12, barZ: 24, cool: [0, 0], flash: [0, 0] };
 BENCH.plates.forEach(([x, y], i) => circs.push({ x, y, r: BENCH.pr, e: .55, kind: 'rep', id: i }));
 // chalk bucket
 const CHALK = { x: 104, y: 372, r: 10, cool: 0, flash: 0, puffs: [] };
 circs.push({ x: CHALK.x, y: CHALK.y, r: CHALK.r, e: .5, kind: 'chalk', id: 0 });
-// START rollover: rolls the slots on the TV; the TV sits flush in the floor between the slings
+// START rollover: starts a PR attempt with referee lights on the TV; the TV sits flush in the floor between the slings
 const START = { x: 218, y: 440, flash: 0 };
 const TV = { x: 218, y: 505, w: 96, h: 52 };
 const POSTER = { horizon: -999, sun: [0, 0, 0], statue: [-999, -999], chad: [-999, -999], knight: [-999, -999] };
@@ -107,7 +120,7 @@ const DRAIN_Y = 684, TOILET = { x: 218, y: 676 };
 const X_MIN = -10, X_MAX = 470, Y_MIN = -40, Y_MAX = 720, VIEW_W = X_MAX - X_MIN;
 const PF = [[158, 634], [XL, 560], [XL, 110], ...ARC, [XR, 110], [XR, 700], [XLANE, 700], [XLANE, 560], [278, 634], [268, 716], [168, 716]];
 const RAMPS_ART = [...RAMPS, COOL];
-const GEOX = { TABLE: 'gym', LAYOUT: 'mezz', DECK_Z, TILT, RAIL, ORBIT, MW, LUNK, BENCH, CHALK, START, TV, TOILET,
+const GEOX = { TABLE: 'gym', LAYOUT: 'mezz', DECK_Z, TILT, RAIL, ORBIT, MW, LUNK, LUNKT: { x: 338, y: 58 }, BENCH, CHALK, START, TV, TOILET, KB, TREAD,
   NPCS: NPCS.map(n => n.y), STANDS: STANDS.map(st => ({ x: st.x, y: st.y, k: st.k })),
   RAMPS: RAMPS_ART.map(R => ({ name: R.name, mx0: R.mx0, mx1: R.mx1, my: R.my, h: R.h, out: R.out, layer: R.layer, pts: R.pts })),
   INLANES: INLANES.map(q => ({ x: q.x, y: q.y })), SUS: SUS.map(q => ({ x: q.x, y: q.y, ch: q.ch })) };

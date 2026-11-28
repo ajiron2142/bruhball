@@ -1,6 +1,6 @@
 // Gym table trap finder (balls dropped all over, flippers tapped; reports spots where a ball idles in a small box for 3 s).
 // Usage: node tools/trap-gym.js gym 1920 1080 x <tries>
-// From the gym table test: the headless play test plus checks of the two floors (stairs, rails, turf lane, ramps, COOL DOWN onto the floor and the flywheel, START slots, reps).
+// (shares its headless setup with tools/test-gym.js)
 // Setup once: cd tools && npm install @napi-rs/canvas
 // Usage: node tools/test.js <folder with index.html> [width] [height] [screenshot prefix]
 const fs=require('fs'),path=require('path');const {createCanvas,Image:NImage,DOMMatrix:NDM}=require('@napi-rs/canvas');

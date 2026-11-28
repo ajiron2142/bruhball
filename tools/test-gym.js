@@ -1,4 +1,4 @@
-// Gym table test: the headless play test plus checks of the two floors (stairs, rails, turf lane, ramps, COOL DOWN onto the floor and the flywheel, START slots, reps).
+// Gym table test: the headless play test plus checks of the two floors (stairs, rails, turf lane, ramps, COOL DOWN onto the floor by the kettlebell, the PR attempt's referee lights, reps, the treadmill, the kettlebell, LUNK ALARM).
 // Setup once: cd tools && npm install @napi-rs/canvas
 // Usage: node tools/test.js <folder with index.html> [width] [height] [screenshot prefix]
 const fs=require('fs'),path=require('path');const {createCanvas,Image:NImage,DOMMatrix:NDM}=require('@napi-rs/canvas');
@@ -36,8 +36,8 @@ setTimeout(()=>{
   const run=(b,sec,f)=>{for(let i=0;i<sec*120;i++){B.update(1/120);if(f&&f(b,i))return i;}return -1;};
   for(const R of B.RAMPS){const b=put((R.mx0+R.mx1)/2,R.my+10,0,-1100);let rode=false;run(b,4,b=>{if(b.ramp)rode=true;return rode&&!b.ramp;});
     console.log('ramp',R.name,'rode',rode,'end',Math.round(b.x),Math.round(b.y),'held',!!B.G.held,'deck?',b.y<B.railY(b.x));}
-  {const b=put(404,224,20,60);let cool=false,spun=0,i=run(b,4,b=>{if(b.ramp&&b.ramp.R===B.COOL)cool=true;if(!b.ramp&&cool&&Math.hypot(b.x-B.SPIN.x,b.y-B.SPIN.y)<B.SPIN.len+14)spun=1;return cool&&!b.ramp&&b.y>360;});
-    console.log('cool',cool,'off the rail on the floor at',Math.round(b.x),Math.round(b.y),'near flywheel',!!spun,'z',b.z|0,'frames',i);}
+  {const b=put(404,224,20,60);let cool=false,spun=0,i=run(b,4,b=>{if(b.ramp&&b.ramp.R===B.COOL)cool=true;if(!b.ramp&&cool&&Math.hypot(b.x-B.KB.px,b.y-B.KB.py)<44)spun=1;return cool&&!b.ramp&&b.y>360;});
+    console.log('cool',cool,'off the rail on the floor at',Math.round(b.x),Math.round(b.y),'near kettlebell',!!spun,'z',b.z|0,'frames',i);}
   {const b=put(218,340,0,-700);let minY=999;run(b,.6,b=>{minY=Math.min(minY,b.y)});console.log('under the racked bar: minY',Math.round(minY),'(want <270)');}
   {const b=put(218,210,0,80);run(b,.6);console.log('stairs down: y',Math.round(b.y),'(want >240)');}
   {const b=put(218,262,0,-900);let minY=999;run(b,.5,b=>{minY=Math.min(minY,b.y)});console.log('stairs from below: minY',Math.round(minY),'(want >222)');}
@@ -45,7 +45,14 @@ setTimeout(()=>{
   {const b=put(100,262,0,-900);let minY=999;run(b,.5,b=>{minY=Math.min(minY,b.y)});console.log('rail from below: minY',Math.round(minY),'(want >210)');}
   {const c0=B.G.cardio;const b=put(33,420,0,-1000);let minY=999;run(b,1.2,b=>{minY=Math.min(minY,b.y)});console.log('turf lane up: minY',Math.round(minY),'cardio',B.G.cardio-c0);}
   {const b=put(30,150,0,100);let maxY=0;run(b,2,b=>{maxY=Math.max(maxY,b.y)});console.log('turf lane down: maxY',Math.round(maxY),'(want >430)');}
-  {const b=put(218,470,0,-500);let s=false;run(b,.4,()=>{if(B.G.slot)s=true});console.log('START slots',s);run(b,3);console.log('after slots mode',B.G.mode,'slot',!!B.G.slot);}
+  {const b=put(218,470,0,-500);let s=false;run(b,.4,()=>{if(B.G.att)s=true});const A=B.G.att;console.log('START PR attempt',s,A&&A.lb,'lb, first shot',A&&A.shot[0]);
+    if(A){B.attShot(A.shot[0]);B.attShot(A.shot[0]);const p0=B.G.prs;console.log('lights',A.lights.join(''),'done',!!A.done,'prs',p0);
+      for(let i=0;i<400&&B.G.att;i++)B.update(1/120);B.G.attCool=0;const b2=put(218,470,0,-500);run(b2,.4);const A2=B.G.att;console.log('second attempt lb',A2&&A2.lb);
+      if(A2){A2.t=.001;B.update(1/120);if(!A2.done){A2.t=.001;B.update(1/120);}console.log('timeouts: lights',A2.lights.join(''),'done',!!A2.done);}}}
+  {const b=put(218,401,0,-40);const r0=B.TREAD.rides;let vx=0;run(b,.25,b=>{vx=b.vx});console.log('treadmill: vx',Math.round(vx),'dir',B.TREAD.dir,'rides',B.TREAD.rides-r0);}
+  {const s0=B.KB.swings;let hit=0;for(let k=0;k<3&&!hit;k++){const K=B.KB,b=put(K.px+K.dx*52,K.py+K.dy*52,-K.dx*300,-K.dy*300);run(b,.5,()=>{if(B.KB.swings>s0)return hit=1;});}console.log('kettlebell swings',B.KB.swings-s0);}
+  {const b=put(336,110,0,-700);run(b,.4);console.log('LUNK target: lunkT',B.G.lunkT.toFixed(1),'target up',B.LUNKT.s.on);run(b,1.2);B.cam.y=0;B.render();fs.writeFileSync(outp+'-lunk.png',cv.toBuffer('image/png'));B.cam.y=450;B.render();fs.writeFileSync(outp+'-lunk2.png',cv.toBuffer('image/png'));
+    for(let i=0;i<25*120&&B.G.lunkT>0;i++){B.update(1/120);if(B.G.mode!=='play')break;}console.log('lunk after: lunkT',B.G.lunkT.toFixed(1),'mode',B.G.mode);}
   {const r0=B.G.reps;const b=put(174,340,0,-700);run(b,.3);console.log('reps',B.G.reps-r0);}
   {const b=put(104,400,0,-600);run(b,.2);console.log('chalk parts');}
   {const b=put(300,200,-30,40);let held=false;run(b,3,()=>{if(B.G.held)held=true});console.log('deck roll: final',Math.round(b.x),Math.round(b.y),'scooped',held);}
