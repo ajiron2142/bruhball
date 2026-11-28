@@ -39,7 +39,10 @@ setTimeout(()=>{
   console.log('unlocked after ramps',JSON.stringify(B.unlocked));
   B.unlock('googly');B.unlock('hotdog');B.startGame();B.launch(1);for(let i=0;i<200;i++)B.update(1/120);
   for(const [f,b] of [['clean','pearl'],['hotdog','googly']]){B.skinPick.flip=f;B.skinPick.ball=b;B.cam.y=720-B.viewH;B.render();fs.writeFileSync(outp+'-skin-'+f+'-'+b+'.png',cv.toBuffer('image/png'));console.log('skin',B.skin('flip').id,B.skin('ball').id);}
-  console.log('frames',frames,'score',B.G.score,'mode',B.G.mode);
- }catch(e){console.log('RUN ERR',e.stack);}
- console.log('warnings',errs.length,errs.slice(0,5));
+  // rail skins: swap through all three, wait for each ramp layer to load, and draw the top of the table
+  const railShot=n=>{if(n===3){console.log('frames',frames,'score',B.G.score,'mode',B.G.mode);console.log('warnings',errs.length,errs.slice(0,5));return;}
+    B.cycleSkin('rail');setTimeout(()=>{B.cam.y=-40;B.render();fs.writeFileSync(outp+'-rail-'+B.skin('rail').id+'.png',cv.toBuffer('image/png'));
+    console.log('rail',B.skin('rail').id,'layer',B.ART.ramps._s);railShot(n+1);},600);};
+  railShot(0);
+ }catch(e){console.log('RUN ERR',e.stack);console.log('warnings',errs.length,errs.slice(0,5));}
 },1500);

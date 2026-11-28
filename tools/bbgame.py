@@ -4,7 +4,7 @@
 #   atlas: every moving part (cushion bumpers, hot dog flippers, ball, spinner, slings, targets...)
 #          laid out on one sheet with a transparent background, plus a JSON map of where each sprite is
 #   ramps: the wire ramps that float above the playfield, on a transparent layer the same size as the table
-#          (env RAIL=wire|clean|channel|neon|toy picks a design; wire is the one in the game)
+#          (env RAIL=wire|cable|copper are game skins; clean|channel|neon|toy were mock-up options)
 #   parts: mock-up layer with bumpers, slings and spinner in place (env BUMP=cushion|donut|jelly|sub, SLING=jelly|clean|candy)
 # Run: EGL_PLATFORM=surfaceless blender -b -P bbgame.py -- <table|ramps|atlas> <geom.json> <out.png> [px_per_unit]
 # World units: x right, y down (the game's). Blender: (x, -y, z), so the camera's top is the game's top.
@@ -47,6 +47,9 @@ PAL = {  # base, roughness, metallic, coat, glow
  'sprY': ('#ffe14a', .3, 0, .6, .2), 'sprB': ('#3fd0ff', .3, 0, .6, .2), 'sprW': ('#ffffff', .3, 0, .6, .2), 'sprG': ('#5bff3a', .3, 0, .6, .2),
  'mint': ('#6ff0b0', .1, 0, 1, .08), 'cone': ('#3a3946', .55, 0, .2, 0), 'surround': ('#16151d', .6, 0, .2, 0),
  'lav': ('#c9a8ff', .25, 0, 1, .05), 'candyrub': ('#ffe14a', .4, 0, .3, 0),
+ 'cablew': ('#f7f5f2', .42, 0, .35, .04), 'battred': ('#ff3b3b', .3, 0, .8, .9), 'battbody': ('#2b2440', .4, 0, .6, 0),
+ 'copper': ('#e08a52', .26, 1, 0, 0), 'copperhi': ('#f4b07a', .22, 1, 0, 0), 'insred': ('#e8323c', .35, 0, .7, 0), 'insblue': ('#2f7bff', .35, 0, .7, 0),
+ 'tag': ('#f6ead0', .7, 0, 0, 0), 'string': ('#d9cdb0', .8, 0, 0, 0),
  'insert': ('#3b2466', .1, 0, 1, .05), 'inserttxt': ('#1a0d33', .3, 0, .5, 0), 'inserthot': ('#ffe14a', .1, 0, 1, 2.2), 'plunger': ('#ff2f8f', .25, 0, 1, .1),
 }
 _M = {}
@@ -360,6 +363,16 @@ def along(P, N, idx, off, dz): return [(P[i][0] + N[i][0]*off, P[i][1] + N[i][1]
 def ramp_label(R, P, S, N, z_up=.6):
     j = min(range(len(S)), key=lambda i: abs(S[i] - 48)); x, y, z = P[j]; tx, ty = -N[j][1], N[j][0]
     text(R['name'], x, y, z + z_up, 9.5, 'white', rot=math.atan2(-ty, -tx) - math.pi, italic=True, depth=.3, outline='ink', ol=.1)
+def rot_rect(cx, cy, w, h, a):
+    c, s_ = math.cos(a), math.sin(a)
+    return [(cx + x*c - y*s_, cy + x*s_ + y*c) for x, y in ((-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2))]
+def at_s(S, target): return min(range(len(S)), key=lambda i: abs(S[i] - target))
+def battery(x, y, z, a):
+    """A phone battery icon on 2%, lying flat on the ramp floor, pointing along angle a."""
+    prism(rot_rect(x, y, 26, 12, a), z, .6, 'battbody', .3)
+    tube([(px, py, z + .7) for px, py in rot_rect(x, y, 26, 12, a)], .9, 'cablew', cyclic=True)
+    nx, ny = x + math.cos(a)*15, y + math.sin(a)*15; prism(rot_rect(nx, ny, 3, 6, a), z, 1.2, 'cablew', .3)
+    fx, fy = x - math.cos(a)*9.5, y - math.sin(a)*9.5; prism(rot_rect(fx, fy, 3.2, 7.4, a), z + .5, .5, 'battred', .2)
 def build_ramps():
     style = os.environ.get('RAIL', 'wire')
     for k, R in enumerate(GEOM['RAMPS']):
@@ -389,6 +402,57 @@ def build_ramps():
                 if S[i] - last < 34: continue
                 last = S[i]; x, y, z = P[i]
                 tube([(x + N[i][0]*o, y + N[i][1]*o, z + dz) for o, dz in ((-9, 2.5), (-5, -1.8), (0, -2.5), (5, -1.8), (9, 2.5))], .55, 'wire')
+        elif style == 'cable':
+            # a charging cable: USB plug at the mouth, two white cable rails, a clear floor, a tip at the far end, phone on 2%
+            col2 = ['pinktxt', 'ice'][k % 2]
+            ribbon(P, N, -12, 12, -2, -2, plastic('cfloor%d' % k, col), .6)
+            for side in (-11.5, 11.5): tube(along(P, N, allI, side, 3.5), 2.4, 'cablew', res=8)
+            i0 = [i for i in allI if S[i] <= 16]; i1 = [i for i in allI if 12 <= S[i] <= 34]; i2 = [i for i in allI if 30 <= S[i] <= 36]
+            q0, n0 = [P[i] for i in i0], [N[i] for i in i0]
+            ribbon(q0, n0, -13.5, 13.5, .2, .2, 'chrome', .8); ribbon(q0, n0, -13.5, -13.5, .2, 6, 'chrome', 1.4); ribbon(q0, n0, 13.5, 13.5, .2, 6, 'chrome', 1.4)
+            for a_, b_ in ((i1, 'cablew'), (i2, col2)):
+                q, n = [P[i] for i in a_], [N[i] for i in a_]
+                ribbon(q, n, -14.5, -14.5, .2, 9, b_, 3); ribbon(q, n, 14.5, 14.5, .2, 9, b_, 3)
+            ramp_label(R, P, S, N, -1.2)
+            j = at_s(S, 92); x, y, z = P[j]; a = math.atan2(P[min(j + 2, len(P) - 1)][1] - P[j - 2][1], P[min(j + 2, len(P) - 1)][0] - P[j - 2][0])
+            battery(x, y, z - 1.4, a); tx, ty = -N[j][1], N[j][0]
+            j2 = at_s(S, 116); x2, y2, z2 = P[j2]; text('2%', x2, y2, z2 - 1.2, 13, 'battred', rot=math.atan2(-ty, -tx) - math.pi, italic=True, depth=.3, outline='ink', ol=.12)
+            ie = [i for i in allI if S[i] >= S[-1] - 12]; q, n = [P[i] for i in ie], [N[i] for i in ie]
+            ribbon(q, n, -12.5, -12.5, -2, 5, 'chrome', 1.4); ribbon(q, n, 12.5, 12.5, -2, 5, 'chrome', 1.4)
+            ie = [i for i in allI if S[-1] - 22 <= S[i] <= S[-1] - 11]; q, n = [P[i] for i in ie], [N[i] for i in ie]
+            ribbon(q, n, -13.5, -13.5, -2, 7, 'cablew', 2.6); ribbon(q, n, 13.5, 13.5, -2, 7, 'cablew', 2.6)
+        elif style == 'copper':
+            # copper wire: insulated rails at the mouth, stripped back to bare twisted copper the rest of the way, and a tag
+            ins = ['insred', 'insblue'][k % 2]
+            ribbon(pp, pn, -12, 12, .3, .3, pm); ribbon(pp, pn, -12, -12, .3, 7, pm, .9); ribbon(pp, pn, 12, 12, .3, 7, pm, .9)
+            for side in (-12, 12): tube(along(P, N, ip, side, 7), 1.9, ins, res=6)
+            ramp_label(R, P, S, N)
+            rails = ((-9, 2.5), (9, 2.5), (0, -2.5))
+            for off, dz in rails:
+                for st in range(3):
+                    pts = []
+                    for i in iw:
+                        ang = S[i]*2*math.pi/10 + st*2*math.pi/3; x, y, z = P[i]; o = off + math.cos(ang)*.95
+                        pts.append((x + N[i][0]*o, y + N[i][1]*o, z + dz + math.sin(ang)*.95))
+                    tube(pts, .72, 'copperhi' if st == 0 else 'copper', res=5)
+            # where the insulation stops: a little flare of loose strands
+            j = at_s(S, 98); x, y, z = P[j]; tx, ty = -N[j][1], N[j][0]
+            for side in (-12, 12):
+                bx, by = x + N[j][0]*side, y + N[j][1]*side
+                for f in (-1.6, 0, 1.6): tube([(bx, by, z + 7), (bx + tx*5 + N[j][0]*f, by + ty*5 + N[j][1]*f, z + 7 + f*.4)], .4, 'copper')
+            last = -99
+            for i in iw:
+                if S[i] - last < 40: continue
+                last = S[i]; x, y, z = P[i]
+                tube([(x + N[i][0]*o, y + N[i][1]*o, z + dz) for o, dz in ((-9, 2.5), (-5, -1.8), (0, -2.5), (5, -1.8), (9, 2.5))], .55, 'copper')
+            # one paper tag, hung off the SEND IT rail on its way down the right side, in a clear spot
+            if k == 0:
+                j = min((i for i in allI if S[i] > S[-1]*.5), key=lambda i: abs(P[i][1] - 302)); x, y, z = P[j]
+                sd = 1 if (218 - x)*N[j][0] > 0 else -1; hx, hy = x + N[j][0]*9*sd, y + N[j][1]*9*sd
+                cx_, cy_ = hx - 22, y + 8
+                tube([(hx, hy, z + 2.5), (hx - 6, hy + 3, z - 1), (cx_ + 15, cy_ - 2, z - 2.5)], .45, 'string')
+                prism(rot_rect(cx_, cy_, 32, 15, -.12), z - 4, .6, 'tag', .5); disc(cx_ + 12.5, cy_ - 1.5, z - 3.3, 1.4, .3, 'ink', .1, 16)
+                text('STOLEN', cx_ - 2, cy_ + .4, z - 3.3, 7.4, 'ink', rot=.12, depth=.2)
         elif style == 'channel':
             # one tinted clear half-pipe the whole way, with chrome lips
             ribbon(P, N, -12, 12, -2, -2, pm); ribbon(P, N, -12, -12, -2, 6, pm, .9); ribbon(P, N, 12, 12, -2, 6, pm, .9)
@@ -407,7 +471,7 @@ def build_ramps():
             for side in (-12, 12): tube(along(P, N, allI, side, 5.2), 1.6, 'toylip', res=6)
             ramp_label(R, P, S, N, -1.4)
         x, y, z = P[-1]
-        if R['out'] == 'mw': tube(ellipse_pts(x, y, 11, 11, z - 1, 40), 1.4, 'neonpink' if style == 'neon' else 'toylip' if style == 'toy' else 'wire', cyclic=True)
+        if R['out'] == 'mw': tube(ellipse_pts(x, y, 11, 11, z - 1, 40), 1.4, 'neonpink' if style == 'neon' else 'toylip' if style == 'toy' else 'copper' if style == 'copper' else 'chrome' if style == 'cable' else 'wire', cyclic=True)
 
 # ---------------- mock-up parts: alternative bumpers and slings, in place ----------------
 def bumper_alt(style, hot=False):
