@@ -49,7 +49,16 @@ PAL = {  # base, roughness, metallic, coat, glow
  'lav': ('#c9a8ff', .25, 0, 1, .05), 'candyrub': ('#ffe14a', .4, 0, .3, 0),
  'cablew': ('#f7f5f2', .42, 0, .35, .04), 'battred': ('#ff3b3b', .3, 0, .8, .9), 'battbody': ('#2b2440', .4, 0, .6, 0),
  'copper': ('#e08a52', .26, 1, 0, 0), 'copperhi': ('#f4b07a', .22, 1, 0, 0), 'insred': ('#e8323c', .35, 0, .7, 0), 'insblue': ('#2f7bff', .35, 0, .7, 0),
- 'tag': ('#f6ead0', .7, 0, 0, 0), 'string': ('#d9cdb0', .8, 0, 0, 0),
+ 'tag': ('#f6ead0', .7, 0, 0, 0),
+ 'cat6': ('#3d7bea', .45, 0, .4, .03), 'pOr': ('#ff8a1f', .35, 0, .6, .05), 'pGr': ('#2fc35a', .35, 0, .6, .05), 'pBl': ('#2f66ff', .35, 0, .6, .05),
+ 'pBr': ('#9a6236', .4, 0, .5, 0), 'pWh': ('#f4f0e6', .4, 0, .5, 0), 'jackblk': ('#26232e', .45, 0, .4, 0), 'wRed': ('#ff3b3b', .35, 0, .6, .05),
+ 'shield': ('#c9ccd8', .3, .9, 0, 0),
+ 'pasta': ('#f2cf74', .42, 0, .5, .04), 'sauce': ('#c8261a', .12, 0, 1, .05), 'parsley': ('#2f8a2a', .5, 0, .2, 0),
+ 'meat': ('#7b3c22', .55, 0, .3, 0), 'meatd': ('#5a2a17', .6, 0, .2, 0), 'meatl': ('#9a5233', .5, 0, .3, 0),
+ 'milktea': ('#d9b08a', .3, 0, .9, .03), 'film': ('#fff8ef', .15, 0, 1, .05), 'straw': ('#ff5fae', .25, 0, .8, .05), 'pearl2': ('#2a1610', .15, 0, 1, 0),
+ 'ringlit': ('#fffaf0', .2, 0, 0, 3.2), 'phone': ('#141218', .2, 0, 1, 0), 'screen': ('#5fe6ff', .2, 0, 1, 1.4),
+ 'popR': ('#ff4d6d', .35, 0, .6, .05), 'popO': ('#ff9f1c', .35, 0, .6, .05), 'popY': ('#ffe14a', .35, 0, .6, .05),
+ 'popG': ('#4ce06a', .35, 0, .6, .05), 'popB': ('#3fa8ff', .35, 0, .6, .05), 'popP': ('#b46bff', .35, 0, .6, .05), 'bud': ('#fbfbfb', .2, 0, 1, .03), 'string': ('#d9cdb0', .8, 0, 0, 0),
  'insert': ('#3b2466', .1, 0, 1, .05), 'inserttxt': ('#1a0d33', .3, 0, .5, 0), 'inserthot': ('#ffe14a', .1, 0, 1, 2.2), 'plunger': ('#ff2f8f', .25, 0, 1, .1),
 }
 _M = {}
@@ -373,6 +382,17 @@ def battery(x, y, z, a):
     tube([(px, py, z + .7) for px, py in rot_rect(x, y, 26, 12, a)], .9, 'cablew', cyclic=True)
     nx, ny = x + math.cos(a)*15, y + math.sin(a)*15; prism(rot_rect(nx, ny, 3, 6, a), z, 1.2, 'cablew', .3)
     fx, fy = x - math.cos(a)*9.5, y - math.sin(a)*9.5; prism(rot_rect(fx, fy, 3.2, 7.4, a), z + .5, .5, 'battred', .2)
+def smooth01(a, b, x): t = min(1, max(0, (x - a)/(b - a))); return t*t*(3 - 2*t)
+def path_line(P, N, idx, fo, fz):
+    """Points along the ramp for indices idx, at side offset fo(i) and height fz(i) (functions of the index)."""
+    return [(P[i][0] + N[i][0]*fo(i), P[i][1] + N[i][1]*fo(i), P[i][2] + fz(i)) for i in idx]
+def twisted_pair(P, N, S, idx, fo, fz, c1, c2, rad=.85, period=9, r=.75):
+    for ph, c in ((0, c1), (math.pi, c2)):
+        tube(path_line(P, N, idx, lambda i: fo(i) + math.cos(S[i]*2*math.pi/period + ph)*rad,
+                       lambda i: fz(i) + math.sin(S[i]*2*math.pi/period + ph)*rad), r, c, res=5)
+def clear_channel(P, N, idx, col, k, w=12, h=5):
+    q, n = [P[i] for i in idx], [N[i] for i in idx]; m = plastic('chan%d' % k, col)
+    ribbon(q, n, -w, w, -2, -2, m, .6); ribbon(q, n, -w, -w, -2, h, m, .8); ribbon(q, n, w, w, -2, h, m, .8)
 def build_ramps():
     style = os.environ.get('RAIL', 'wire')
     for k, R in enumerate(GEOM['RAMPS']):
@@ -453,6 +473,101 @@ def build_ramps():
                 tube([(hx, hy, z + 2.5), (hx - 6, hy + 3, z - 1), (cx_ + 15, cy_ - 2, z - 2.5)], .45, 'string')
                 prism(rot_rect(cx_, cy_, 32, 15, -.12), z - 4, .6, 'tag', .5); disc(cx_ + 12.5, cy_ - 1.5, z - 3.3, 1.4, .3, 'ink', .1, 16)
                 text('STOLEN', cx_ - 2, cy_ + .4, z - 3.3, 7.4, 'ink', rot=.12, depth=.2)
+        elif style == 'wrap':
+            # a charging cable coiled around a clear tube ramp, plug at the mouth, split open into bare wires at the end
+            clear_channel(P, N, allI, col, k)
+            Lend = S[-1] - 34
+            iw2 = [i for i in allI if 14 <= S[i] <= Lend]
+            tube(path_line(P, N, iw2, lambda i: math.cos(S[i]*2*math.pi/26)*13.5, lambda i: 1.5 + math.sin(S[i]*2*math.pi/26)*7), 2.3, 'cablew', res=8)
+            i0 = [i for i in allI if S[i] <= 14]; q0, n0 = [P[i] for i in i0], [N[i] for i in i0]
+            ribbon(q0, n0, -14, 14, .2, .2, 'chrome', .8); ribbon(q0, n0, -14, -14, .2, 6.5, 'chrome', 1.4); ribbon(q0, n0, 14, 14, .2, 6.5, 'chrome', 1.4)
+            ramp_label(R, P, S, N, -1.2)
+            # the split: the white jacket stops, three coloured wires and the foil shield fan out along the channel
+            j = at_s(S, Lend); a0 = Lend*2*math.pi/26; o0, z0 = math.cos(a0)*13.5, 1.5 + math.sin(a0)*7
+            ie = [i for i in allI if S[i] >= Lend]
+            for c, to, tz in (('wRed', -8, 3), ('pGr', 0, -2.6), ('pWh', 8, 3), ('shield', 13, 5.5)):
+                tube(path_line(P, N, ie, lambda i, to=to, tz=tz: o0 + (to - o0)*smooth01(Lend, Lend + 16, S[i]), lambda i, tz=tz: z0 + (tz - z0)*smooth01(Lend, Lend + 16, S[i])), .95 if c != 'shield' else 1.2, c, res=5)
+            x, y, z = P[j]; tube([(x + N[j][0]*o0, y + N[j][1]*o0, z + z0 - .01), (x + N[j][0]*o0 + .01, y + N[j][1]*o0, z + z0)], 3, 'cablew')
+        elif style == 'cat6':
+            # a Cat 6 cable: blue jacket at the mouth, cut back so the four coloured twisted pairs fan out into the rails,
+            # and a clear RJ45 plug at the far end
+            clear_channel(P, N, allI, '#9fc6ff', k, 11.5, 2)
+            ij = [i for i in allI if S[i] <= 58]; qj, nj = [P[i] for i in ij], [N[i] for i in ij]
+            ribbon(qj, nj, -14, 14, -.2, -.2, 'cat6', 1.2); ribbon(qj, nj, -14, -14, -.2, 9, 'cat6', 3); ribbon(qj, nj, 14, 14, -.2, 9, 'cat6', 3)
+            ramp_label(R, P, S, N, .4)
+            pairs = (('pOr', -10, 3.5), ('pGr', 10, 3.5), ('pBl', -4.5, -2.6), ('pBr', 4.5, -2.6))
+            ip2 = [i for i in allI if S[i] >= 50]
+            for c, to, tz in pairs:
+                st = (to*.25, 6)
+                twisted_pair(P, N, S, ip2, lambda i, to=to, st=st: st[0] + (to - st[0])*smooth01(52, 78, S[i]),
+                             lambda i, tz=tz, st=st: st[1] + (tz - st[1])*smooth01(52, 78, S[i]), c, 'pWh', 1.45, 14, 1.3)
+            # the cut jacket edge, and the plug at the end
+            j = at_s(S, 58); x, y, z = P[j]
+            tube([(x + N[j][0]*o, y + N[j][1]*o, z + dz) for o, dz in ((-14, 9), (-14, -.2), (14, -.2), (14, 9))], 1, 'cat6')
+            ie = [i for i in allI if S[i] >= S[-1] - 16]; q, n = [P[i] for i in ie], [N[i] for i in ie]
+            pl = plastic('rj%d' % k, '#e8f4ff'); ribbon(q, n, -12, 12, -2.5, -2.5, pl, 1.6); ribbon(q, n, -12, -12, -2.5, 6, pl, 2.4); ribbon(q, n, 12, 12, -2.5, 6, pl, 2.4)
+            for g8 in range(8): tube(path_line(P, N, ie[-8:], lambda i, g8=g8: -7 + g8*2, lambda i: -1.6), .45, 'gold')
+        elif style == 'earbuds':
+            # an earbud cable: two thin white rails, one tangled knot on the way, and a Y split into two earbuds at the end
+            clear_channel(P, N, allI, col, k, 11, 3)
+            Ly = S[-1] - 40; im = [i for i in allI if S[i] <= Ly + 1]
+            for side in (-1, 1): tube(path_line(P, N, im, lambda i, side=side: side*11, lambda i: 3), 1.6, 'bud', res=6)
+            ramp_label(R, P, S, N, -1.4)
+            # the knot: a few loose loops wrapped round the left rail near the middle
+            j = at_s(S, S[-1]*.36); x, y, z = P[j]; tx, ty = -N[j][1], N[j][0]
+            for lp in range(3):
+                pts = []
+                for t in range(25):
+                    a = t/24*2*math.pi; along_ = (t/24 - .5)*7 + (lp - 1)*4.5
+                    pts.append((x + tx*along_ + N[j][0]*(-11 + math.cos(a)*3.6), y + ty*along_ + N[j][1]*(-11 + math.cos(a)*3.6), z + 3 + math.sin(a)*3.6))
+                tube(pts, .9, 'bud', res=5)
+            # the Y: both rails pull together, then split into the two earbud leads
+            iy = [i for i in allI if S[i] >= Ly]
+            for side in (-1, 1):
+                tube(path_line(P, N, iy, lambda i, side=side: side*(11 - 6*smooth01(Ly, Ly + 12, S[i]) + 9*smooth01(Ly + 18, S[-1], S[i])), lambda i: 3), 1.6, 'bud', res=6)
+                j = len(P) - 1; x, y, z = P[j]; bx, by = x + N[j][0]*side*18, y + N[j][1]*side*18
+                sphere(bx, by, z + 5, 9, 'bud', (1, 1, .8), 40); disc(bx, by, z + 11.4, 5, .6, 'grey', .3, 32)
+                sphere(bx + N[j][0]*side*6, by + N[j][1]*side*6, z + 3, 4, 'bud', (1, 1, .8), 20)
+            j = at_s(S, Ly + 14); x, y, z = P[j]; disc(x, y, z + 2, 3, 3, 'bud', .8, 24)
+        elif style == 'splitcable':
+            # a fat black cable you ride inside: whole at the mouth, then split open lengthways so the jacket peels back
+            # into the walls and the coloured wires inside become the floor; a USB-C plug at the far end
+            ij = [i for i in allI if S[i] <= 44]
+            tube(path_line(P, N, ij, lambda i: 0, lambda i: 1), 13.5, 'jackblk', res=10)
+            io = [i for i in allI if S[i] >= 36]; q, n = [P[i] for i in io], [N[i] for i in io]
+            ribbon(q, n, -13, -13, -3, 7, 'jackblk', 2.6); ribbon(q, n, 13, 13, -3, 7, 'jackblk', 2.6)
+            ribbon(q, n, -11.4, -11.4, -2, 5.5, 'shield', .6); ribbon(q, n, 11.4, 11.4, -2, 5.5, 'shield', .6)
+            for c, o in (('wRed', -6), ('pWh', -2), ('pGr', 2), ('jackblk', 6)):
+                tube(path_line(P, N, io, lambda i, o=o: o*smooth01(36, 60, S[i]), lambda i: -3.2), 1.9, c, res=6)
+            for side in (-13, 13): tube(along(P, N, io, side, 7.2), 1.6, 'jackblk', res=6)
+            j = at_s(S, 46); x, y, z = P[j]
+            text('5V 3A', P[at_s(S, 20)][0], P[at_s(S, 20)][1], P[at_s(S, 20)][2] + 14.6, 8, 'white', rot=0, italic=True, depth=.2)
+            ie = [i for i in allI if S[i] >= S[-1] - 14]; q, n = [P[i] for i in ie], [N[i] for i in ie]
+            ribbon(q, n, -11, 11, -2.5, -2.5, 'chrome', 1); ribbon(q, n, -11, -11, -2.5, 4, 'chrome', 1.6); ribbon(q, n, 11, 11, -2.5, 4, 'chrome', 1.6)
+        elif style == 'spaghetti':
+            # spaghetti: each rail is a loose twist of noodles, with sauce dripped on, and a fork twirl at the end
+            ribbon(pp, pn, -12, 12, .3, .3, pm); ribbon(pp, pn, -12, -12, .3, 7, pm, .9); ribbon(pp, pn, 12, 12, .3, 7, pm, .9)
+            ramp_label(R, P, S, N)
+            iw3 = [i for i in allI if 92 <= S[i] <= S[-1] - 6]
+            for off, dz in ((-9.5, 3), (9.5, 3), (0, -2.5)):
+                for st in range(3):
+                    tube(path_line(P, N, iw3, lambda i, st=st, off=off: off + math.cos(S[i]*2*math.pi/28 + st*2.09)*1.3,
+                                   lambda i, st=st, dz=dz: dz + math.sin(S[i]*2*math.pi/28 + st*2.09)*1.3), .85, 'pasta', res=5)
+            n_ = 0
+            for i in iw3[::1]:
+                if int(S[i]) % 57 != 0: continue
+                n_ += 1; x, y, z = P[i]; side = -9.5 if n_ % 2 else 9.5
+                sphere(x + N[i][0]*side, y + N[i][1]*side, z + 4.2, 3.2, 'sauce', (1.3, 1.3, .45), 24)
+                sphere(x + N[i][0]*(side + 1.5), y + N[i][1]*(side + 1.5), z + 5.2, .7, 'parsley', (1.4, 1, .4), 8)
+            # fork twirl at the exit: a nest of noodles round a fork
+            x, y, z = P[-1]; tx, ty = P[-1][0] - P[-6][0], P[-1][1] - P[-6][1]; l = math.hypot(tx, ty) or 1; tx, ty = tx/l, ty/l
+            cx, cy = x + tx*10, y + ty*10
+            for lp in range(5):
+                rr = 6 - lp*.6
+                tube([(cx + math.cos(a/30*2*math.pi)*rr, cy + math.sin(a/30*2*math.pi)*rr, z + 2 + lp*1.4) for a in range(31)], .9, 'pasta', cyclic=True, res=5)
+            tube([(cx, cy, z + 10), (cx + tx*26, cy + ty*26, z + 12)], 1.3, 'chrome', res=6)
+            for t4 in (-1.5, -.5, .5, 1.5): tube([(cx - ty*t4*1.6, cy + tx*t4*1.6, z + 9), (cx - ty*t4*1.6 - tx*8, cy + tx*t4*1.6 - ty*8, z + 7)], .45, 'chrome')
+            sphere(cx, cy, z + 9.5, 2.6, 'sauce', (1.2, 1.2, .5), 20)
         elif style == 'channel':
             # one tinted clear half-pipe the whole way, with chrome lips
             ribbon(P, N, -12, 12, -2, -2, pm); ribbon(P, N, -12, -12, -2, 6, pm, .9); ribbon(P, N, 12, 12, -2, 6, pm, .9)
@@ -487,6 +602,28 @@ def bumper_alt(style, hot=False):
             a = n * 2.399; rad = 8 + (n * 37 % 9); x, y = math.cos(a)*rad, math.sin(a)*rad; b = n * 1.3
             o.append(tube([(x - math.cos(b)*1.6, y - math.sin(b)*1.6, 12.2), (x + math.cos(b)*1.6, y + math.sin(b)*1.6, 12.2)], .7, ['sprY', 'sprB', 'sprW', 'sprG'][n % 4]))
         return o
+    if style == 'boba':
+        o = [disc(0, 0, 0, r + 2.6, 3, 'chrome', 1, 64), disc(0, 0, 2.5, r - .5, 11, 'milktea', 2.5, 64)]
+        for rad, cnt in ((5, 6), (10.2, 12)):
+            for n in range(cnt): a = n*2*math.pi/cnt + rad; o.append(sphere(math.cos(a)*rad, math.sin(a)*rad, 13.4, 2.7, 'pearl2', (1, 1, .6), 20))
+        o.append(sphere(0, 0, 13.4, 2.7, 'pearl2', (1, 1, .6), 20))
+        o.append(tube(ellipse_pts(0, 0, r - .8, r - .8, 14), 1.1, 'chrome', cyclic=True))
+        o.append(tube([(-2, 2, 12), (7, -8, 26)], 3.2, 'glazehot' if hot else 'straw', res=8))
+        return o
+    if style == 'ringlight':
+        o = [disc(0, 0, 0, r + 2.6, 3, 'chrome', 1, 64)]
+        bpy.ops.mesh.primitive_torus_add(major_radius=r - 2.5, minor_radius=3, major_segments=64, minor_segments=20, location=(0, 0, 6))
+        t = bpy.context.active_object; t.data.materials.append(M('glazehot' if hot else 'ringlit')); smooth(t); o.append(t)
+        o.append(rbox(0, 0, 3, 3, 4, 3, 'chrome', .5))
+        o.append(rbox(0, 0, 5.5, 9.5, 17, 1.6, 'phone', 1.2)); o.append(rbox(0, .4, 6.9, 8, 14.2, .4, 'screen', .4))
+        return o
+    if style == 'popit':
+        o = [disc(0, 0, 0, r + 2.6, 2.5, 'chrome', 1, 64), disc(0, 0, 2, r + .5, 2.5, 'popB', 1.2, 64)]
+        rings = [(0, 1, 'popR'), (4.7, 6, 'popO'), (9.2, 11, 'popY'), (13.6, 16, 'popG')]
+        for rad, cnt, mat in rings:
+            for n in range(cnt):
+                a = n*2*math.pi/cnt; o.append(sphere(math.cos(a)*rad, math.sin(a)*rad, 4.3, 2.15, 'glazehot' if hot else mat, (1, 1, .7), 20))
+        return o
     if style == 'jelly':
         o = [disc(0, 0, 0, r + 2.6, 3, 'chrome', 1, 64), sphere(0, 0, 3, r - .5, 'jellyhot' if hot else 'mint', (1, 1, .62), 56)]
         o.append(prism(star_pts(0, 0, 6, 2.6), 3 + (r - .5)*.62 - .4, .8, 'white', .3))
@@ -507,8 +644,23 @@ def sling_alt(i, style):
     for P in (A, s['B'], C): o.append(disc(P[0], P[1], 0, 3.4, 9, 'chrome', .8, 24))
     if txt: o += text('YEET', cx, cy, 8, 9, txt, rot=(1.05 if i == 0 else -1.05), depth=.4)
     return o
+def meatball(r=16):
+    o = [sphere(0, 0, r, r, 'meat', (1, 1, 1), 48)]
+    for n in range(46):
+        u = (n + .5)/46; th = math.acos(1 - 2*u); ph = n*2.39996
+        if math.cos(th) < -.2: continue
+        x, y, z = math.sin(th)*math.cos(ph)*r*.93, math.sin(th)*math.sin(ph)*r*.93, r + math.cos(th)*r*.93
+        o.append(sphere(x, y, z, r*(.17 + (n*7 % 5)*.025), ['meatd', 'meatl', 'meat'][n % 3], (1, 1, 1), 12))
+    o.append(sphere(-r*.12, -r*.1, r*1.55, r*.62, 'sauce', (1.15, 1, .42), 32))
+    for n in range(7):
+        a = n*.9 + .4; o.append(sphere(math.cos(a)*r*.45, math.sin(a)*r*.4, r*1.83, r*.07, 'parsley', (1.6, 1, .4), 8))
+    return o
 def build_parts():
     bs, ss = os.environ.get('BUMP', 'cushion'), os.environ.get('SLING', 'jelly')
+    if os.environ.get('BALL') == 'meatball':
+        e = place(meatball(), 218, 470); e.scale = (2, 2, 2)
+        for x, y in ((150, 600), (286, 560)): e = place(meatball(), x, y); k = 8/16; e.scale = (k, k, k)
+        if bs == 'none': return
     for b in GEOM['BUMPERS']:
         e = place(bumper_alt(bs), b['x'], b['y']); k = b['r']/17; e.scale = (k, k, k)
     for i in range(2): sling_alt(i, ss)

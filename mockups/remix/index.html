@@ -1,0 +1,89 @@
+<title>Bruhball Remix Options</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#1a0f2e;--panel:#251842;--line:#3d2b66;--fg:#f4ecff;--mute:#b9a8d9;--hot:#ff5fae;--lime:#b6ff4a;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 96px}
+main{max-width:1100px;margin:0 auto;display:grid;gap:40px}
+h1,h2{font-family:Bungee,Impact,sans-serif;font-weight:400;margin:0;text-wrap:balance;letter-spacing:.02em}
+h1{font-size:clamp(28px,6vw,46px);color:var(--hot);text-shadow:3px 3px 0 #000}
+h2{font-size:clamp(20px,4vw,26px)}
+p{margin:0;color:var(--mute);max-width:65ch}
+header,section{display:grid;gap:12px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.grid.wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+.opt{all:unset;cursor:pointer;display:grid;gap:8px;align-content:start;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px;min-width:0;transition:border-color .15s,transform .15s}
+.opt:hover{transform:translateY(-2px)}
+.opt:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.opt[aria-pressed=true]{border-color:var(--lime);box-shadow:0 0 0 3px #b6ff4a33}
+.opt img{width:100%;height:auto;border-radius:8px;display:block}
+.cap{display:flex;gap:10px;align-items:baseline;min-width:0}
+.tag{font-family:Bungee,Impact,sans-serif;font-size:22px;color:var(--lime);flex:none}
+.cap b{font-weight:700}
+.cap span{color:var(--mute);font-size:13.5px}
+.ball{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;align-items:center}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#120a22ee;border-top:2px solid var(--line);padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;backdrop-filter:blur(6px)}
+#picks{font-family:Bungee,Impact,sans-serif;font-size:18px}
+#copy{all:unset;cursor:pointer;background:var(--lime);color:#1a0f2e;font-weight:700;border-radius:10px;padding:8px 14px}
+#copy:focus-visible{outline:3px solid var(--hot)}
+.note{font-size:13px}
+</style>
+<main>
+<header>
+<h1>Bruhball remix</h1>
+<p>Pick one in each row, then send me the code at the bottom, like “L2 R1 B3 M”. Stills only. Nothing in the game changes until you pick.</p>
+</header>
+
+<section>
+<h2>Ramp layout</h2>
+<p>Where the two ramps go. Drawn flat so the shape is easy to read. The look comes from the next row.</p>
+<div class="grid" data-group="layout">
+<button class="opt" data-v="L1"><img src="layout-A.webp" alt="Layout 1: two mirrored hairpin ramps, one on each side" loading="lazy"><div class="cap"><span class="tag">L1</span><div><b>Mirror hairpins</b> <span>one loop per side, SEND IT feeds the right inlane, NUKE drops into the microwave</span></div></div></button>
+<button class="opt" data-v="L2"><img src="layout-B.webp" alt="Layout 2: one big orbit ramp over the top of the table" loading="lazy"><div class="cap"><span class="tag">L2</span><div><b>One big orbit</b> <span>a single fast loop over the top into the right inlane, microwave becomes a direct shot</span></div></div></button>
+<button class="opt" data-v="L3"><img src="layout-C.webp" alt="Layout 3: big outer orbit with a smaller ramp nested inside" loading="lazy"><div class="cap"><span class="tag">L3</span><div><b>Nested</b> <span>big orbit outside, NUKE tucked inside it and dropping into the microwave</span></div></div></button>
+</div>
+</section>
+
+<section>
+<h2>Ramp look</h2>
+<p>Shown on today’s ramp shape so you can compare them side by side.</p>
+<div class="grid" data-group="rail">
+<button class="opt" data-v="R1"><img src="rail-wrap.webp" alt="Wrapped cable: white charging cable spiraling around a clear tube, splitting into wires at the end" loading="lazy"><div class="cap"><span class="tag">R1</span><div><b>Wrapped cable</b> <span>charger coiled round a clear tube, frays into wires at the exit</span></div></div></button>
+<button class="opt" data-v="R2"><img src="rail-cat6.webp" alt="Cat 6: blue jacket stripped open into four colored twisted pairs ending in a clear plug" loading="lazy"><div class="cap"><span class="tag">R2</span><div><b>Cat 6</b> <span>blue jacket peels open, the four twisted pairs are the rails</span></div></div></button>
+<button class="opt" data-v="R3"><img src="rail-earbuds.webp" alt="Tangled earbuds: thin white cord with a knot, splitting into two earbuds at the end" loading="lazy"><div class="cap"><span class="tag">R3</span><div><b>Tangled earbuds</b> <span>a knot halfway, splits into two buds at the end</span></div></div></button>
+<button class="opt" data-v="R4"><img src="rail-splitcable.webp" alt="Split cable: black 5V 3A cable cut open showing colored wires inside, USB-C end" loading="lazy"><div class="cap"><span class="tag">R4</span><div><b>Split-open cable</b> <span>black 5V 3A cord sliced open, wires inside, USB-C end</span></div></div></button>
+<button class="opt" data-v="R5"><img src="rail-spaghetti.webp" alt="Spaghetti: twisted pasta strands as rails with sauce, ending in a fork twirl" loading="lazy"><div class="cap"><span class="tag">R5</span><div><b>Spaghetti</b> <span>twisted pasta rails, sauce drips, fork twirl at the exit</span></div></div></button>
+</div>
+</section>
+
+<section>
+<h2>Pop bumpers</h2>
+<p>The donut bumpers are gone. Three new ones.</p>
+<div class="grid wide" data-group="bump">
+<button class="opt" data-v="B1"><img src="bump-boba.webp" alt="Boba cups seen from above with dark pearls and a pink straw" loading="lazy"><div class="cap"><span class="tag">B1</span><div><b>Boba cup</b> <span>pearls and a fat straw, from above</span></div></div></button>
+<button class="opt" data-v="B2"><img src="bump-ringlight.webp" alt="Ring lights with a phone in the middle" loading="lazy"><div class="cap"><span class="tag">B2</span><div><b>Ring light</b> <span>glowing ring with a phone on the mount</span></div></div></button>
+<button class="opt" data-v="B3"><img src="bump-popit.webp" alt="Round pop-it fidget toys with rainbow bubbles" loading="lazy"><div class="cap"><span class="tag">B3</span><div><b>Pop-it</b> <span>rainbow fidget bubbles</span></div></div></button>
+</div>
+</section>
+
+<section>
+<h2>Ball</h2>
+<div class="grid wide" data-group="ball">
+<button class="opt" data-v="M"><div class="ball"><img src="ball-meat-hero.webp" alt="Meatball close up with sauce and parsley" loading="lazy"><img src="ball-meat-play.webp" alt="Meatballs at real in-game size on the table" loading="lazy"></div><div class="cap"><span class="tag">M</span><div><b>Meatball</b> <span>sauce and parsley, close up and at real size</span></div></div></button>
+<button class="opt" data-v="K"><div class="cap" style="min-height:80px;align-items:center"><span class="tag">K</span><div><b>Keep the chrome ball</b> <span>meatball can be an unlockable skin instead</span></div></div></button>
+</div>
+</section>
+<p class="note">Rendered in Blender, all original art.</p>
+</main>
+<div class="bar"><span>Your picks:</span><span id="picks">? ? ? ?</span><button id="copy">Copy</button></div>
+<script>
+const groups=['layout','rail','bump','ball'];let pick={};
+try{pick=JSON.parse(localStorage.getItem('bb-remix')||'{}')}catch(e){}
+const out=document.getElementById('picks');
+function show(){groups.forEach(g=>document.querySelectorAll(`[data-group=${g}] .opt`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===pick[g]?'true':'false')));out.textContent=groups.map(g=>pick[g]||'?').join(' ')}
+document.querySelectorAll('[data-group]').forEach(d=>d.addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;pick[d.dataset.group]=b.dataset.v;try{localStorage.setItem('bb-remix',JSON.stringify(pick))}catch(e){}show()}));
+document.getElementById('copy').addEventListener('click',()=>{const t='Bruhball picks: '+out.textContent;const btn=document.getElementById('copy');navigator.clipboard.writeText(t).then(()=>{btn.textContent='Copied'},()=>{const r=document.createRange();r.selectNodeContents(out);const s=getSelection();s.removeAllRanges();s.addRange(r)});setTimeout(()=>btn.textContent='Copy',1500)});
+show();
+</script>
