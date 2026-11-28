@@ -84,8 +84,7 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow
     </ul>
     <div class="stat"><span>Best aura</span><span id="bestTitle">0</span></div>
     <div class="row skins"><button class="btn dim" id="flipSkin" type="button">Flippers: Clean</button>
-    <button class="btn dim" id="ballSkin" type="button">Ball: Pearl</button>
-    <button class="btn dim" id="railSkin" type="button">Ramps: Charging cable</button></div>
+    <button class="btn dim" id="ballSkin" type="button">Ball: Pearl</button></div>
     <p class="note" id="lockNote"></p>
     <p class="turn">Turn your phone sideways for max chaos.</p>
     <div class="row"><button class="btn" id="playBtn" type="button">Play</button>
@@ -142,15 +141,10 @@ const SKINS = {
     { id: 'pearl', name: 'Pearl', spr: 'ballPearl', face: false },
     { id: 'googly', name: 'Googly', spr: 'ball', face: true, need: 'Googly ball: microwave the ball up to fry level 3' },
   ],
-  rail: [
-    { id: 'cable', name: 'Charging cable' },
-    { id: 'copper', name: 'Copper wire' },
-    { id: 'wire', name: 'Classic wire' },
-  ],
 };
 let unlocked = []; try { unlocked = JSON.parse(lsGet('bruhball3d-unlocks') || '[]'); } catch (_) {} if (!Array.isArray(unlocked)) unlocked = [];
 const isOpen = sk => !sk.need || unlocked.includes(sk.id);
-const skinPick = { flip: lsGet('bruhball3d-skin-flip') || 'clean', ball: lsGet('bruhball3d-skin-ball') || 'pearl', rail: lsGet('bruhball3d-skin-rail') || 'cable' };
+const skinPick = { flip: lsGet('bruhball3d-skin-flip') || 'clean', ball: lsGet('bruhball3d-skin-ball') || 'pearl' };
 function skin(kind) { const list = SKINS[kind], sk = list.find(q => q.id === skinPick[kind]); return sk && isOpen(sk) ? sk : list[0]; }
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -195,7 +189,7 @@ const SLING = [
   { A: [382, 488], B: [382, 552], C: [318, 585] },
 ];
 SLING.forEach((s, i) => { seg(...s.A, ...s.B, { e: .4 }); seg(...s.B, ...s.C, { e: .4 }); s.kick = seg(...s.C, ...s.A, { kind: 'sling', id: i, e: 0.5 }); s.flash = 0; s.cool = 0; });
-// fart cushion bumpers
+// ring light pop bumpers
 const BUMPERS = [{ x: 180, y: 140, r: 17 }, { x: 256, y: 140, r: 17 }, { x: 218, y: 198, r: 17 }, { x: 72, y: 172, r: 14 }, { x: 364, y: 172, r: 14 }];
 BUMPERS.forEach((b, i) => { b.flash = 0; b.cool = 0; b.ring = 0; b.blink = Math.random() * 4; circs.push({ x: b.x, y: b.y, r: b.r, e: 0.5, kind: 'bumper', id: i }); });
 // microwave: a box on the left wall with the saucer at its door
@@ -240,10 +234,11 @@ function mkRamp(o) {
   return Object.assign(o, { pts, s, L, crest: 100, lit: 0 });
 }
 const RAMPS = [
-  mkRamp({ name: 'SEND IT', mx0: 100, mx1: 136, my: 276, h: 24, zEnd: 3, drop: 150, out: 'inlane',
-    ctrl: [[118, 276], [116, 230], [112, 180], [106, 130], [110, 88], [128, 54], [160, 32], [218, 24], [280, 30], [324, 48], [358, 76], [382, 112], [390, 170], [390, 300], [390, 420], [390, 510], [388, 550], [382, 566]] }),
-  mkRamp({ name: 'NUKE', mx0: 300, mx1: 336, my: 276, h: 34, zEnd: 16, drop: 110, out: 'mw',
-    ctrl: [[318, 276], [320, 230], [324, 180], [326, 140], [318, 114], [292, 100], [218, 94], [150, 98], [104, 108], [70, 120], [46, 150], [36, 200], [38, 248], [48, 280]] }),
+  // like a real table: two ramps at different heights. SEND IT is the high one and crosses over NUKE once, at the upper left
+  mkRamp({ name: 'SEND IT', mx0: 100, mx1: 136, my: 276, h: 50, zEnd: 3, drop: 170, out: 'inlane', layer: 'hi',
+    ctrl: [[118, 276], [118, 230], [119, 180], [121, 140], [128, 106], [146, 88], [186, 82], [270, 82], [330, 84], [366, 96], [390, 122], [399, 160], [399, 240], [399, 340], [399, 440], [398, 500], [394, 540], [384, 564]] }),
+  mkRamp({ name: 'NUKE', mx0: 300, mx1: 336, my: 276, h: 22, zEnd: 14, drop: 110, out: 'mw', layer: 'lo',
+    ctrl: [[318, 276], [320, 230], [322, 180], [318, 142], [302, 120], [262, 111], [160, 111], [104, 113], [70, 126], [48, 154], [40, 200], [42, 248], [48, 282]] }),
 ];
 for (const R of RAMPS) { seg(R.mx0, R.my, R.mx0 - 6, R.my + 26, { t: 2 }); seg(R.mx1, R.my, R.mx1 + 6, R.my + 26, { t: 2 }); }
 // inlane rollovers: rolling one lights the ramp on the other side
@@ -253,7 +248,7 @@ const SUS = [190, 218, 246].map((x, i) => ({ x, y: 258, ch: 'SUS'[i], on: 0, fla
 const DRAIN_Y = 684, TOILET = { x: 218, y: 676 };
 const X_MIN = -10, X_MAX = 470, Y_MIN = -40, Y_MAX = 720, VIEW_W = X_MAX - X_MIN;
 const PF = [[158, 634], [XL, 560], [XL, 110], ...ARC, [XR, 110], [XR, 700], [XLANE, 700], [XLANE, 560], [278, 634], [268, 716], [168, 716]];
-const GEOX = { RAMPS: RAMPS.map(R => ({ name: R.name, mx0: R.mx0, mx1: R.mx1, my: R.my, h: R.h, out: R.out, pts: R.pts })), INLANES: INLANES.map(q => ({ x: q.x, y: q.y })), SUS: SUS.map(q => ({ x: q.x, y: q.y, ch: q.ch })) };
+const GEOX = { RAMPS: RAMPS.map(R => ({ name: R.name, mx0: R.mx0, mx1: R.mx1, my: R.my, h: R.h, out: R.out, layer: R.layer, pts: R.pts })), INLANES: INLANES.map(q => ({ x: q.x, y: q.y })), SUS: SUS.map(q => ({ x: q.x, y: q.y, ch: q.ch })) };
 
 /* ================= game state ================= */
 const G = {
@@ -843,11 +838,11 @@ function onBumper(b, i, vn, nx, ny) {
   const out = b.vx * nx + b.vy * ny, want = fizzle ? 130 : rnd(380, 660);
   if (out < want) { b.vx += nx * (want - out); b.vy += ny * (want - out); }
   if (B.cool > 0) return;
-  B.cool = .07; B.flash = .14; B.ring = 1; hitStop = Math.max(hitStop, .03); vibrate(18);
+  B.cool = .07; B.flash = .24; B.ring = 1; hitStop = Math.max(hitStop, .03); vibrate(18);
   if (fizzle) { SFX.fizzle(); float(B.x, B.y - 22, "it's not giving 😐", '#fff'); addScore(10, B.x, B.y, false); return; }
-  shake(4.5); addScore(100, B.x, B.y); SFX.fart(); emojiPuff(B.x + nx * 14, B.y + ny * 14, '💨', 1 + (Math.random() < .5), 70);
-  burst(B.x + nx * 14, B.y + ny * 14, 8, ['#ff8fd0', '#ffe100', '#fff'], 90, 0, .4);
-  if (Math.random() < .22) float(B.x, B.y - 26, pick(['excuse me', 'bro 💀', 'sheesh', 'who did that', 'goofy ahh bounce', 'pardon']), '#fff');
+  shake(4.5); addScore(100, B.x, B.y); SFX.shutter(); if (Math.random() < .3) SFX.fart(); emojiPuff(B.x + nx * 14, B.y + ny * 14, Math.random() < .5 ? '📸' : '✨', 1, 70);
+  burst(B.x + nx * 14, B.y + ny * 14, 8, ['#fffaf0', '#ffe9b0', '#fff'], 90, 0, .4);
+  if (Math.random() < .22) float(B.x, B.y - 26, pick(['content', 'pov: bounce', 'lighting is giving', 'main character', 'no filter', 'bro 💀', 'sheesh']), '#fff');
 }
 function laneHit(i) {
   if (G.mode !== 'play') return;
@@ -1140,17 +1135,12 @@ function drawWorld() {
 /* ================= Blender art: one table image plus a sprite sheet for moving parts ================= */
 const MAN = {"ppu":4.0,"w":300,"h":348,"sprites":{"bumper":{"x":0,"y":0,"w":50,"h":50,"ax":25,"ay":25},"bumperHot":{"x":52,"y":0,"w":50,"h":50,"ax":25,"ay":25},"flipL":{"x":104,"y":0,"w":66,"h":26,"ax":12,"ay":13},"flipR":{"x":172,"y":0,"w":66,"h":26,"ax":54,"ay":13},"ball":{"x":240,"y":0,"w":40,"h":40,"ax":20,"ay":20},"eye":{"x":0,"y":52,"w":20,"h":20,"ax":10,"ay":10},"spinner":{"x":22,"y":52,"w":84,"h":84,"ax":42,"ay":42},"sling0":{"x":108,"y":52,"w":78,"h":111,"ax":-47,"ay":-481},"sling0Hot":{"x":188,"y":52,"w":78,"h":111,"ax":-47,"ay":-481},"sling1":{"x":0,"y":165,"w":78,"h":111,"ax":-311,"ay":-481},"sling1Hot":{"x":80,"y":165,"w":78,"h":111,"ax":-311,"ay":-481},"npc":{"x":160,"y":165,"w":16,"h":28,"ax":8,"ay":14},"standW":{"x":178,"y":165,"w":14,"h":24,"ax":7,"ay":12},"standL":{"x":194,"y":165,"w":14,"h":24,"ax":7,"ay":12},"standCAM":{"x":210,"y":165,"w":30,"h":26,"ax":22,"ay":13},"laneB":{"x":242,"y":165,"w":28,"h":28,"ax":14,"ay":14},"laneR":{"x":272,"y":165,"w":28,"h":28,"ax":14,"ay":14},"laneU":{"x":0,"y":278,"w":28,"h":28,"ax":14,"ay":14},"laneH":{"x":30,"y":278,"w":28,"h":28,"ax":14,"ay":14},"susS":{"x":60,"y":278,"w":22,"h":12,"ax":11,"ay":6},"susSHot":{"x":84,"y":278,"w":22,"h":12,"ax":11,"ay":6},"susU":{"x":108,"y":278,"w":22,"h":12,"ax":11,"ay":6},"susUHot":{"x":132,"y":278,"w":22,"h":12,"ax":11,"ay":6},"arrowLit":{"x":156,"y":278,"w":22,"h":24,"ax":11,"ay":12},"starLit":{"x":180,"y":278,"w":18,"h":18,"ax":9,"ay":9},"flipCleanL":{"x":200,"y":278,"w":66,"h":26,"ax":12,"ay":13},"flipCleanR":{"x":0,"y":308,"w":66,"h":26,"ax":54,"ay":13},"ballPearl":{"x":68,"y":308,"w":40,"h":40,"ax":20,"ay":20},"plunger":{"x":110,"y":308,"w":26,"h":12,"ax":13,"ay":4}}};
 const ART = { ok: false, n: 0 };
-for (const k of ['table', 'atlas', 'shadow', 'ramps']) {
+const ART_FILES = { table: 'table', atlas: 'atlas', shadow: 'shadow', rampsLo: 'ramps-lo', rampsHi: 'ramps-hi' };
+for (const k in ART_FILES) {
   const im = new Image(); im.decoding = 'async';
-  im.onload = () => { if (++ART.n === 4) ART.ok = true; };
+  im.onload = () => { if (++ART.n === 5) ART.ok = true; };
   im.onerror = () => console.warn('Bruhball 3D: could not load ' + k + ', using the flat look');
-  im.src = (k === 'ramps' ? 'ramps-' + skin('rail').id : k) + '.webp'; ART[k] = im;
-}
-// swapping the rail skin loads the new ramp layer and switches once it is ready, so nothing flickers
-function loadRails() {
-  const id = skin('rail').id, im = new Image(); im.decoding = 'async';
-  im.onload = () => { if (skin('rail').id === id) ART.ramps = im; };
-  im.src = 'ramps-' + id + '.webp';
+  im.src = ART_FILES[k] + '.webp'; ART[k] = im;
 }
 function spr(n, x, y, rot = 0, sx = 1, sy = 1, img = ART.atlas) {
   const s = MAN.sprites[n], p = MAN.ppu;
@@ -1236,7 +1226,8 @@ function drawWorld3D() {
   for (const B of BUMPERS) {
     const hit = B.ring > 0 ? B.ring : 0, k = B.r / 17, sx = (1 + hit * .28) * k, sy = (1 - hit * .22) * k;
     sprS('bumper', B.x, B.y, 0, k, k);
-    if (B.flash > 0) glow(B.x, B.y, B.r * 2.4, 'rgba(255,230,80,.7)');
+    glow(B.x, B.y, B.r * 1.7, 'rgba(255,246,228,.22)');
+    if (B.flash > 0) { const f = Math.min(1, B.flash / .12); glow(B.x, B.y, B.r * (2.4 + f), `rgba(255,252,240,${.5 + f * .45})`); }
     spr(B.flash > 0 || hit > .2 ? 'bumperHot' : 'bumper', B.x, B.y, 0, sx, sy);
   }
   for (const n of NPCS) {
@@ -1278,9 +1269,11 @@ function drawWorld3D() {
   }
   g.globalAlpha = 1;
   for (const b of balls) if (!b.ramp && (G.mode !== 'drain' || b.y < DRAIN_Y)) drawBall3D(b);
-  // the raised ramps go over balls on the floor, and balls riding them go on top
-  g.drawImage(ART.ramps, X_MIN, Y_MIN, VIEW_W, Y_MAX - Y_MIN);
-  for (const b of balls) if (b.ramp) drawBall3D(b);
+  // the low ramp goes over balls on the floor, then balls riding it, then the high ramp over all of that
+  g.drawImage(ART.rampsLo, X_MIN, Y_MIN, VIEW_W, Y_MAX - Y_MIN);
+  for (const b of balls) if (b.ramp && b.ramp.R.layer === 'lo') drawBall3D(b);
+  g.drawImage(ART.rampsHi, X_MIN, Y_MIN, VIEW_W, Y_MAX - Y_MIN);
+  for (const b of balls) if (b.ramp && b.ramp.R.layer !== 'lo') drawBall3D(b);
 }
 function outlined(c, str, x, y, size, fill, align = 'left', font = FONT, sw = .2) {
   c.font = `${size}px ${font}`; c.textAlign = align; c.textBaseline = 'middle'; c.lineJoin = 'round';
@@ -1411,18 +1404,15 @@ $('#playBtn').addEventListener('click', () => { audioOn(); startGame(); });
 function updateSkins() {
   $('#flipSkin').textContent = 'Flippers: ' + skin('flip').name;
   $('#ballSkin').textContent = 'Ball: ' + skin('ball').name;
-  $('#railSkin').textContent = 'Ramps: ' + skin('rail').name;
   const locked = [...SKINS.flip, ...SKINS.ball].filter(q => !isOpen(q));
   $('#lockNote').textContent = locked.length ? '🔒 ' + locked.map(q => q.need).join(' · ') : 'Everything unlocked. Tap to swap.';
 }
 function cycleSkin(kind) {
   const open = SKINS[kind].filter(isOpen), i = open.indexOf(skin(kind));
   skinPick[kind] = open[(i + 1) % open.length].id; lsSet('bruhball3d-skin-' + kind, skinPick[kind]); updateSkins();
-  if (kind === 'rail') loadRails();
 }
 $('#flipSkin').addEventListener('click', () => cycleSkin('flip'));
 $('#ballSkin').addEventListener('click', () => cycleSkin('ball'));
-$('#railSkin').addEventListener('click', () => cycleSkin('rail'));
 $('#againBtn').addEventListener('click', () => { audioOn(); startGame(); });
 $('#resumeBtn').addEventListener('click', () => togglePause());
 $('#quitBtn').addEventListener('click', toTitle);

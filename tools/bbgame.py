@@ -4,7 +4,7 @@
 #   atlas: every moving part (cushion bumpers, hot dog flippers, ball, spinner, slings, targets...)
 #          laid out on one sheet with a transparent background, plus a JSON map of where each sprite is
 #   ramps: the wire ramps that float above the playfield, on a transparent layer the same size as the table
-#          (env RAIL=wire|cable|copper are game skins; clean|channel|neon|toy were mock-up options)
+#          (env RAIL=real is the game's ramp look, RAMP_LAYER=lo|hi renders one height; the rest were mock-up options)
 #   parts: mock-up layer with bumpers, slings and spinner in place (env BUMP=cushion|donut|jelly|sub, SLING=jelly|clean|candy)
 # Run: EGL_PLATFORM=surfaceless blender -b -P bbgame.py -- <table|ramps|atlas> <geom.json> <out.png> [px_per_unit]
 # World units: x right, y down (the game's). Blender: (x, -y, z), so the camera's top is the game's top.
@@ -56,7 +56,7 @@ PAL = {  # base, roughness, metallic, coat, glow
  'pasta': ('#f2cf74', .42, 0, .5, .04), 'sauce': ('#c8261a', .12, 0, 1, .05), 'parsley': ('#2f8a2a', .5, 0, .2, 0),
  'meat': ('#7b3c22', .55, 0, .3, 0), 'meatd': ('#5a2a17', .6, 0, .2, 0), 'meatl': ('#9a5233', .5, 0, .3, 0),
  'milktea': ('#d9b08a', .3, 0, .9, .03), 'film': ('#fff8ef', .15, 0, 1, .05), 'straw': ('#ff5fae', .25, 0, .8, .05), 'pearl2': ('#2a1610', .15, 0, 1, 0),
- 'ringlit': ('#fffaf0', .2, 0, 0, 3.2), 'phone': ('#141218', .2, 0, 1, 0), 'screen': ('#5fe6ff', .2, 0, 1, 1.4),
+ 'ringlit': ('#fffaf0', .2, 0, 0, 3.2), 'ringhot': ('#ffffff', .2, 0, 0, 14), 'rlhouse': ('#1c1a22', .45, .2, .3, 0), 'flashw': ('#ffffff', .2, 0, 0, 6), 'phone': ('#141218', .2, 0, 1, 0), 'screen': ('#5fe6ff', .2, 0, 1, 1.4),
  'popR': ('#ff4d6d', .35, 0, .6, .05), 'popO': ('#ff9f1c', .35, 0, .6, .05), 'popY': ('#ffe14a', .35, 0, .6, .05),
  'popG': ('#4ce06a', .35, 0, .6, .05), 'popB': ('#3fa8ff', .35, 0, .6, .05), 'popP': ('#b46bff', .35, 0, .6, .05), 'bud': ('#fbfbfb', .2, 0, 1, .03), 'string': ('#d9cdb0', .8, 0, 0, 0),
  'insert': ('#3b2466', .1, 0, 1, .05), 'inserttxt': ('#1a0d33', .3, 0, .5, 0), 'inserthot': ('#ffe14a', .1, 0, 1, 2.2), 'plunger': ('#ff2f8f', .25, 0, 1, .1),
@@ -393,14 +393,50 @@ def twisted_pair(P, N, S, idx, fo, fz, c1, c2, rad=.85, period=9, r=.75):
 def clear_channel(P, N, idx, col, k, w=12, h=5):
     q, n = [P[i] for i in idx], [N[i] for i in idx]; m = plastic('chan%d' % k, col)
     ribbon(q, n, -w, w, -2, -2, m, .6); ribbon(q, n, -w, -w, -2, h, m, .8); ribbon(q, n, w, w, -2, h, m, .8)
+def turn_split(P):
+    """Index where the ramp, past its highest point on the table, turns to run back down the screen."""
+    imin = min(range(len(P)), key=lambda i: P[i][1])
+    for i in range(imin, len(P) - 1):
+        dx, dy = P[i+1][0] - P[i][0], P[i+1][1] - P[i][1]
+        if dy > .85*math.hypot(dx, dy): return i
+    return len(P) - 1
 def build_ramps():
-    style = os.environ.get('RAIL', 'wire')
+    style = os.environ.get('RAIL', 'real'); only = os.environ.get('RAMP_LAYER')
     for k, R in enumerate(GEOM['RAMPS']):
+        if only and R.get('layer') != only: continue
         P, S, N = ramp_frame(R); allI = list(range(len(P)))
         col = ['#ff6fc4', '#5fe6ff'][k % 2]; pm = plastic('plastic%d' % k, col)
         ip = [i for i in allI if S[i] <= 104]; iw = [i for i in allI if S[i] >= 92]
         pp, pn = [P[i] for i in ip], [N[i] for i in ip]
-        if style == 'wire':
+        if style == 'real':
+            # like a real machine: a clear plastic ramp from the mouth through the turnaround, then a steel wireform
+            # return; posts hold it up, and a small sticker on the plastic is the only joke
+            sp = turn_split(P); s0 = S[sp]
+            ipl = [i for i in allI if S[i] <= s0 + 10]; iwf = [i for i in allI if S[i] >= s0 - 4]
+            qp, qn = [P[i] for i in ipl], [N[i] for i in ipl]
+            clearm = plastic('clear%d' % k, ['#ff9fd6', '#8fe6ff'][k % 2])
+            ribbon(qp, qn, -11, 11, -1.2, -1.2, clearm, .6)
+            ribbon(qp, qn, -11.5, -11.5, -1.2, 7.5, clearm, .9); ribbon(qp, qn, 11.5, 11.5, -1.2, 7.5, clearm, .9)
+            for side in (-11.5, 11.5): tube(along(P, N, ipl, side, 7.6), .55, 'chrome', res=5)
+            # steel entrance flap
+            fl = [i for i in allI if S[i] <= 9]; ribbon([P[i] for i in fl], [N[i] for i in fl], -10.5, 10.5, -.4, -.4, 'chrome', .5)
+            ramp_label(R, P, S, N, -.4)
+            j = at_s(S, s0*.62); x, y, z = P[j]; tx, ty = -N[j][1], N[j][0]
+            text(['NO BRAKES', 'MICROWAVE SAFE?'][k % 2], x, y, z - .3, 6.2, 'yolk', rot=math.atan2(-ty, -tx) - math.pi, italic=True, depth=.2)
+            for off, dz in ((-4.8, -2.2), (4.8, -2.2), (-9.5, 3.6), (9.5, 3.6)): tube(along(P, N, iwf, off, dz), .85, 'wire', res=6)
+            last = -99
+            for i in iwf:
+                if S[i] - last < 30: continue
+                last = S[i]; x, y, z = P[i]
+                tube([(x + N[i][0]*o, y + N[i][1]*o, z + dz) for o, dz in ((-9.5, 3.6), (-6.8, -1.4), (-4.8, -2.2), (4.8, -2.2), (6.8, -1.4), (9.5, 3.6))], .6, 'wire', res=5)
+            # support posts down to the playfield, more of them on the high ramp
+            step = 70 if R.get('layer') == 'hi' else 110
+            for sv in [S[-1]*f for f in (.3, .55, .8)] + [s0 + step*n for n in range(1, 9) if s0 + step*n < S[-1] - 30]:
+                i = at_s(S, sv); x, y, z = P[i]
+                if z < 6: continue
+                o = 11.5 if i in ipl else 9.5
+                for sd in (-o, o): tube([(x + N[i][0]*sd, y + N[i][1]*sd, z - 1), (x + N[i][0]*sd, y + N[i][1]*sd, 0)], .9, 'chrome', res=6)
+        elif style == 'wire':
             # clear plastic entrance, then a wireform: two rails underneath, two at the sides, U-shaped ties, support posts
             ribbon(pp, pn, -14, 14, .3, .3, pm); ribbon(pp, pn, -14, -14, .3, 8, pm, .9); ribbon(pp, pn, 14, 14, .3, 8, pm, .9)
             for side in (-14, 14): tube(along(P, N, ip, side, 8), .9, 'wire')
@@ -586,12 +622,12 @@ def build_ramps():
             for side in (-12, 12): tube(along(P, N, allI, side, 5.2), 1.6, 'toylip', res=6)
             ramp_label(R, P, S, N, -1.4)
         x, y, z = P[-1]
-        if R['out'] == 'mw': tube(ellipse_pts(x, y, 11, 11, z - 1, 40), 1.4, 'neonpink' if style == 'neon' else 'toylip' if style == 'toy' else 'copper' if style == 'copper' else 'chrome' if style == 'cable' else 'wire', cyclic=True)
+        if R['out'] == 'mw': tube(ellipse_pts(x, y, 10, 10, z - 1, 40), 1.1, 'chrome' if style == 'real' else 'neonpink' if style == 'neon' else 'toylip' if style == 'toy' else 'copper' if style == 'copper' else 'chrome' if style == 'cable' else 'wire', cyclic=True)
 
 # ---------------- mock-up parts: alternative bumpers and slings, in place ----------------
 def bumper_alt(style, hot=False):
     r = 17
-    if style == 'cushion': return bumper(hot)
+    if style == 'cushion': return bumper(hot)  # now the ring light
     if style == 'donut':
         bpy.ops.mesh.primitive_torus_add(major_radius=11.5, minor_radius=6.5, major_segments=64, minor_segments=24, location=(0, 0, 6.5))
         d = bpy.context.active_object; d.scale = (1, 1, .75); d.data.materials.append(M('dough')); smooth(d)
@@ -610,7 +646,8 @@ def bumper_alt(style, hot=False):
         o.append(tube(ellipse_pts(0, 0, r - .8, r - .8, 14), 1.1, 'chrome', cyclic=True))
         o.append(tube([(-2, 2, 12), (7, -8, 26)], 3.2, 'glazehot' if hot else 'straw', res=8))
         return o
-    if style == 'ringlight':
+    if style == 'ringlight': return ring_light(hot)
+    if style == 'ringlight_old':
         o = [disc(0, 0, 0, r + 2.6, 3, 'chrome', 1, 64)]
         bpy.ops.mesh.primitive_torus_add(major_radius=r - 2.5, minor_radius=3, major_segments=64, minor_segments=20, location=(0, 0, 6))
         t = bpy.context.active_object; t.data.materials.append(M('glazehot' if hot else 'ringlit')); smooth(t); o.append(t)
@@ -676,19 +713,18 @@ def place(objs, x, y):
     for o in objs:
         if o.parent is None: o.parent = e
     e.location = V(x, y, 0); return e
-def bumper(hot):
-    r = 17; o = [disc(0, 0, 0, r + 2.6, 3, 'chrome', 1, 64)]
-    o.append(sphere(0, 0, 3.4, r, 'cushionhot' if hot else 'cushion', (1, 1, .52), 56))
-    o.append(tube([(0, r - 2, 5), (0, r + 3.2, 4.4)], 3.2, 'cushiond', taper=[1, .8]))           # the whoopee valve
-    o.append(sphere(0, r + 3.6, 4.4, 2.6, 'cushiond', (1, .7, .9)))
-    zt = 3.4 + r*.52*.92
-    if hot:
-        for s in (-1, 1): o.append(tube([(s*5.2 - s*2.4, -5.4, zt), (s*5.2 + s*1.2, -3.2, zt), (s*5.2 - s*2.4, -1, zt)], .9, 'eye'))
-        o.append(sphere(0, 4.6, zt - .9, 3.2, 'mouth', (1, 1.15, .4)))
-    else:
-        for s in (-1, 1): o.append(sphere(s*5.2, -3.4, zt - .4, 2.3, 'eye', (1, 1.15, .6))); o.append(sphere(s*5.2 - .8, -4.2, zt + .5, .7, 'white', (1, 1, .5)))
-        o.append(tube([(math.cos(a)*5.2, 1.2 + math.sin(a)*4, zt - .1) for a in [.25 + i*(math.pi - .5)/12 for i in range(13)]], 1, 'eye'))
+def ring_light(hot):
+    """A ring light seen from the front: thin LED ring in a dark housing, a bracket up the middle holding a phone."""
+    r = 17; o = [tube(ellipse_pts(0, 0, 17.6, 17.6, 1.6, 72), 1.8, 'chrome', cyclic=True)]                # chrome skirt, hollow middle
+    for maj, mnr, z, mat, sz in ((14.2, 2.5, 6.5, 'rlhouse', .7), (14.2, 1.75, 8, 'ringhot' if hot else 'ringlit', .55)):
+        bpy.ops.mesh.primitive_torus_add(major_radius=maj, minor_radius=mnr, major_segments=72, minor_segments=20, location=(0, 0, z))
+        t = bpy.context.active_object; t.scale = (1, 1, sz); t.data.materials.append(M(mat)); smooth(t); o.append(t)
+    o.append(rbox(0, 8.2, 5.2, 2.2, 11.6, 1.4, 'chrome', .5))                       # bracket from the ring to the phone
+    o.append(rbox(0, 0, 6.2, 7.6, 12.8, 1.4, 'phone', 1.1)); o.append(rbox(0, .3, 7.6, 6.2, 10.6, .3, 'flashw' if hot else 'screen', .5))
+    for y in (-6.7, 6.7): o.append(rbox(0, y, 7.4, 9.4, 1.6, 1.8, 'chrome', .6))      # the clamp jaws
+    o.append(sphere(0, 15.6, 6.5, 1.6, 'chrome', (1, 1, .8), 16))                      # tilt knob at the bottom
     return o
+def bumper(hot): return ring_light(hot)
 @sprite('bumper', 50, 50, 25, 25)
 def s_bumper(): return bumper(False)
 @sprite('bumperHot', 50, 50, 25, 25)
