@@ -91,7 +91,7 @@ Controls: tap or hold the left or right side to flip, hold anywhere to charge th
 
 Not built yet. Saved so they don't get lost.
 
-- **More tables:** a messy bedroom, a table that's just the state of Ohio, and a gamer incel parody table.
+- **More tables:** a messy bedroom, a table that's just the state of Ohio, a gamer incel parody table, and a Russia table full of goofy Moscow tropes: bears, onion domes, nesting dolls and over-the-top Soviet propaganda jokes.
 - **Mini-games:** triggered by combos on the table. Test pages live in `minigames/`.
 - **Ramp ideas:** a copper wire ramp, a spaghetti ramp, and a Cat 6 cable ramp split into its colored pairs. Early renders are in `mockups/remix/`.
 - **Ball ideas:** a meatball, and a COVID-19 virus ball.
