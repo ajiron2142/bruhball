@@ -2,7 +2,7 @@
 
 Deep-fried meme chaos pinball for phones, tablets, PC and Steam Deck. One HTML file, no build step.
 
-Play: open `index.html` in a browser, or serve the folder (for example with GitHub Pages).
+Play: open `index.html` in a browser, or serve the folder (for example with GitHub Pages). There are two tables, and the title screen switches between them: the classic table (`index.html`) and the gas station (`gas/index.html`).
 
 ## How it's made
 
@@ -23,6 +23,18 @@ Play: open `index.html` in a browser, or serve the folder (for example with GitH
 - **Deep fry:** each fry level multiplies score (x1, x2, x4, x7, x12). The table gets harder to see and the sound gets crunchier as it fries, with a limiter so it never gets too loud.
 - Plus the original toys: YEET slings, BRUH lanes, NPC drop targets, the fidget spinner, W/L and camera standups, and the toilet drain.
 
+## The gas station table
+
+A second table, laid out from scratch like a real machine, at a gas station at midnight. Steel ball, steel wire ramps, same physics and deep fry.
+
+- **Left orbit (car wash):** a lane up the left side and around the top. Every third wash is a deluxe wash bonus.
+- **SNACK RUN** (high ramp, left of center): over the top lanes and down the right side onto the right inlane.
+- **PUMP IT** (low ramp, right of center): under the pop bumpers and onto the hot dog grill.
+- **Hot dog grill:** the scoop. The ball rolls on the grill and deep fries the table, like the microwave on the classic table.
+- **Slushie cup pop bumpers:** a nest of three under the P U M P lanes. Spell PUMP to fill the tank and raise the multiplier.
+- **ICE targets** under the bumpers, **scratch-off ticket** drop targets on the right (random prizes), the **bathroom key** standup on the orbit wall (three hits unlock the restroom and turn ball save on), a **security camera**, a spinning **sunglasses rack**, **wet floor sign** slings, and an out of order toilet drain.
+- Made by `tools/make-gas.py` (layout, rules and jokes, applied to a copy of the classic game) and `tools/gasgame.py` (the art). Re-render with `sh tools/render-gas.sh`.
+
 ## Tools
 
 | File | What it does |
@@ -31,6 +43,9 @@ Play: open `index.html` in a browser, or serve the folder (for example with GitH
 | `tools/bbgame.py` | Blender script that builds and renders the table, the ramps and the sprite sheet (also the mock-up options) |
 | `tools/render.sh` | Runs all three renders and converts them to webp |
 | `tools/test.js` | Headless play test with real canvas drawing |
+| `tools/make-gas.py` | Builds `gas/index.html` from `index.html` with the gas station layout and rules |
+| `tools/gasgame.py` | Blender script for the gas station art (reuses `bbgame.py`) |
+| `tools/render-gas.sh` | Renders the gas station art and rebuilds its page |
 
 Controls: tap or hold the left or right side to flip, hold anywhere to charge the plunger. Keys: Z and M (or arrows) flip, Space launches, P pauses, F goes fullscreen.
 
@@ -38,7 +53,7 @@ Controls: tap or hold the left or right side to flip, hold anywhere to charge th
 
 Not built yet. Saved so they don't get lost.
 
-- **More tables:** a gas station bathroom, a messy bedroom, and a table that's just the state of Ohio.
+- **More tables:** a messy bedroom, and a table that's just the state of Ohio.
 - **Mini-games:** triggered by combos on the table. Test pages live in `minigames/`.
 - **Ramp ideas:** a copper wire ramp, a spaghetti ramp, and a Cat 6 cable ramp split into its colored pairs. Early renders are in `mockups/remix/`.
 - **Ball ideas:** a meatball, and a COVID-19 virus ball.
