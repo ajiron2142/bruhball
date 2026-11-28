@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hot Dog Dash</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Comic+Neue:wght@700&display=swap">
+<style>
+/* Bruhball mini-game test page: an endless runner in a strip under the pinball, for the split-attention bit.
+   One loud look on purpose, like the game. */
+:root{
+  --ink:#0d0010; --panel:#16001a; --hot:#ff1f8f; --yolk:#ffe100; --slime:#39ff14; --ice:#00e5ff; --paper:#fff; --mute:#e6c6dc;
+  --display:'Anton', Impact, 'Arial Black', sans-serif;
+  --goof:'Comic Neue', 'Comic Sans MS', 'Chalkboard SE', cursive;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--paper);font-family:var(--goof);overflow:hidden}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.bar{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none;
+  padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px))}
+.bar>*{pointer-events:auto}
+.back{color:var(--ice);text-decoration:none;font-size:17px;text-shadow:2px 2px 0 #000}
+.chip{font-family:var(--goof);font-size:15px;color:#fff;background:rgba(22,0,26,.8);border:2px solid var(--hot);border-radius:999px;padding:6px 12px;cursor:pointer}
+.chip:focus-visible{outline:3px solid var(--ice);outline-offset:2px}
+.card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-1deg);width:min(360px, calc(100% - 32px));background:var(--panel);border:4px solid var(--yolk);
+  border-radius:8px;box-shadow:7px 7px 0 var(--hot), 7px 7px 0 3px #000;padding:16px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.card h1,.card h2{margin:0;font-family:var(--display);font-weight:400;letter-spacing:.03em;color:var(--yolk);-webkit-text-stroke:1.5px #000;text-shadow:3px 3px 0 var(--hot)}
+.card h1{font-size:40px}.card h2{font-size:34px}
+.card p{margin:0;font-size:17px;line-height:1.3;color:var(--mute);text-wrap:balance}
+.card b{color:var(--yolk)}
+.btn{font-family:var(--display);font-size:24px;letter-spacing:.05em;text-transform:uppercase;color:#000;background:var(--yolk);border:3px solid #000;border-radius:8px;
+  min-height:52px;padding:8px 20px;cursor:pointer;box-shadow:5px 5px 0 #000}
+.btn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #000}
+.btn:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
+.big{font-family:var(--display);font-size:46px;color:#fff;letter-spacing:.03em}
+@media (orientation:landscape) and (max-height:520px){ .card{padding:12px;gap:8px} .card h1{font-size:32px} }
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Hot Dog Dash runner under a pinball table"></canvas>
+<div class="bar"><a class="back" href="index.html">‹ Mini-games</a><button class="chip" id="mode" type="button">Runner only</button></div>
+<div class="card" id="start">
+  <h1>HOT DOG DASH</h1>
+  <p>Pinball up top, a hot dog on a skateboard down below. Watch both. Good luck.</p>
+  <p>Swipe or tap left and right to switch lanes, swipe up or tap the middle to jump. Arrows and Space work too.</p>
+  <button class="btn" id="go" type="button">Run</button>
+</div>
+<div class="card" id="end" hidden>
+  <h2 id="endHead">GG</h2>
+  <div class="big" id="endScore">0</div>
+  <p id="endNote">aura</p>
+  <button class="btn" id="again" type="button">Run it back</button>
+</div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), g = cv.getContext('2d');
+const DISPLAY = "Anton, Impact, 'Arial Black', sans-serif", GOOF = "'Comic Neue','Comic Sans MS',cursive";
+const ROUND = 30, LANES = [-1, 0, 1], FAR = 14, NEAR = .9;
+let W = 0, H = 0, DPR = 1, split = true;
+const G = { mode: 'title', t: 0, left: ROUND, speed: 7, dist: 0, score: 0, orbs: 0, hearts: 3, lane: 0, lx: 0, jump: 0, vy: 0, hurt: 0, spawn: 0, shake: 0, combo: 0 };
+let things = [], parts = [], floats = [];
+
+/* ---------- the pinball stand-in up top (the real table art if it's next to this page) ---------- */
+const table = new Image(); let tableOk = false, tableTried = false;
+table.onload = () => { tableOk = true; };
+table.onerror = () => { if (!tableTried) { tableTried = true; table.src = 'table.webp'; } };
+table.src = '../table.webp';
+const fake = { x: 200, y: 300, vx: 160, vy: -420, cam: 300 };
+
+/* ---------- sound ---------- */
+let AC = null;
+function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} } if (AC && AC.state === 'suspended') AC.resume(); }
+function beep(f, d = .08, type = 'square', vol = .06, slide = 0) {
+  if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), a = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+  a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(a).connect(AC.destination); o.start(t); o.stop(t + d + .02);
+}
+const SFX = { orb: () => beep(880 + G.combo * 60, .07, 'square', .05), jump: () => beep(300, .14, 'triangle', .1, 500), bonk: () => { beep(120, .25, 'sawtooth', .12, -70); }, swish: () => beep(500, .05, 'sine', .05, -200) };
+
+/* ---------- layout and projection ---------- */
+function resize() {
+  W = innerWidth; H = innerHeight; DPR = Math.min(3, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+}
+addEventListener('resize', resize); resize();
+function strip() { const top = split ? Math.round(H * (W > H ? .5 : .6)) : 0; return { top, h: H - top }; }
+// depth d: 1 is at the camera, FAR is the horizon
+function proj(lane, d, S) {
+  const hy = S.top + S.h * .2, by = S.top + S.h * 1.02, k = 1 / d;
+  const laneW = Math.min(W * .3, S.h * .8);
+  return { x: W / 2 + lane * laneW * k, y: hy + (by - hy) * k, s: k * laneW / 120 };
+}
+
+/* ---------- play ---------- */
+function start() {
+  audio();
+  Object.assign(G, { mode: 'play', t: 0, left: ROUND, speed: 7, dist: 0, score: 0, orbs: 0, hearts: 3, lane: 0, lx: 0, jump: 0, vy: 0, hurt: 0, spawn: .6, shake: 0, combo: 0 });
+  things = []; parts = []; floats = [];
+  $('#start').hidden = true; $('#end').hidden = true;
+}
+function end(why) {
+  G.mode = 'over';
+  const total = Math.round(G.score);
+  $('#endHead').textContent = why === 'time' ? (G.hearts === 3 ? 'NO HITS. HUGE.' : 'MADE IT') : 'BONKED OUT';
+  $('#endScore').textContent = total.toLocaleString('en-US');
+  $('#endNote').innerHTML = `aura · <b>${G.orbs}</b> orbs grabbed`;
+  $('#end').hidden = false;
+  try { if (parent !== window) parent.postMessage({ bruhballMini: 'runner', aura: total }, '*'); } catch (_) {}
+}
+function move(dir) { if (G.mode !== 'play') return; const n = Math.max(-1, Math.min(1, G.lane + dir)); if (n !== G.lane) { G.lane = n; SFX.swish(); } }
+function jump() { if (G.mode !== 'play' || G.jump > 0) return; G.vy = 9.5; G.jump = .001; SFX.jump(); }
+function spawnRow() {
+  // a row of up to 3 things; never three walls you can't jump
+  const kinds = ['cone', 'sign', 'roomba', 'orb', 'orb', 'orb', 'none', 'none'];
+  let row = LANES.map(() => kinds[Math.random() * kinds.length | 0]);
+  if (row.every(k => k === 'sign')) row[Math.random() * 3 | 0] = 'orb';
+  row.forEach((k, i) => {
+    if (k === 'none') return;
+    if (k === 'orb') { for (let j = 0; j < 3; j++) things.push({ k, lane: LANES[i], d: FAR + j * .9, hit: false }); }
+    else things.push({ k, lane: LANES[i], d: FAR, hit: false, wob: Math.random() * 6 });
+  });
+}
+function float(x, y, text, col) { floats.push({ x, y, text, col, t: 1 }); }
+function burst(x, y, n, cols) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = 80 + Math.random() * 220; parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 120, t: .6 + Math.random() * .4, c: cols[i % cols.length] }); } }
+
+function update(dt) {
+  G.t += dt; G.shake = Math.max(0, G.shake - dt);
+  // fake pinball ball bouncing around up top
+  fake.vy += 900 * dt; fake.x += fake.vx * dt; fake.y += fake.vy * dt;
+  if (fake.x < 40 || fake.x > 410) { fake.vx *= -1; fake.x = Math.max(40, Math.min(410, fake.x)); }
+  if (fake.y > 620) { fake.vy = -700 - Math.random() * 400; fake.vx = (Math.random() - .5) * 600; }
+  if (fake.y < 60) { fake.vy = Math.abs(fake.vy); }
+  fake.cam += (fake.y - 160 - fake.cam) * Math.min(1, dt * 3);
+  if (G.mode !== 'play') return;
+  G.left -= dt; if (G.left <= 0) { G.left = 0; end('time'); return; }
+  G.speed = 7 + G.t * .22;
+  G.dist += G.speed * dt; G.score += G.speed * dt * 10;
+  G.lx += (G.lane - G.lx) * Math.min(1, dt * 14);
+  if (G.jump > 0) { G.jump += G.vy * dt; G.vy -= 26 * dt; if (G.jump <= 0) { G.jump = 0; G.vy = 0; } }
+  G.hurt = Math.max(0, G.hurt - dt);
+  G.spawn -= dt; if (G.spawn <= 0) { spawnRow(); G.spawn = Math.max(.42, 1.1 - G.t * .02) * (7 / G.speed) * 1.6; }
+  const S = strip();
+  for (const o of things) {
+    o.d -= G.speed * dt * .9;
+    if (!o.hit && o.d < 1.35 && o.d > .95 && o.lane === G.lane) {
+      const p = proj(G.lx, 1.15, S);
+      if (o.k === 'orb') { o.hit = true; G.orbs++; G.combo = Math.min(10, G.combo + 1); G.score += 100 * (1 + G.combo * .1); SFX.orb(); burst(p.x, p.y - 60 * p.s, 6, ['#ffe100', '#fff']); }
+      else if ((o.k === 'cone' || o.k === 'roomba') && G.jump > .55) { o.hit = true; G.score += 150; float(p.x, p.y - 120 * p.s, pick(['clean', 'ollie', 'skill']), '#39ff14'); }
+      else if (G.hurt <= 0) {
+        o.hit = true; G.hearts--; G.hurt = 1.1; G.combo = 0; G.shake = .35; SFX.bonk();
+        burst(p.x, p.y - 50 * p.s, 12, ['#ff1f8f', '#ffe100', '#fff']);
+        float(p.x, p.y - 130 * p.s, pick(['bonk', 'ouch', 'skill issue', 'not the cone 💀']), '#ff1f8f');
+        if (G.hearts <= 0) { end('hearts'); return; }
+      }
+    }
+  }
+  things = things.filter(o => o.d > .4 && !(o.k === 'orb' && o.hit));
+  for (const p of parts) { p.vy += 600 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.t -= dt; }
+  parts = parts.filter(p => p.t > 0);
+  for (const f of floats) { f.t -= dt * 1.2; f.y -= 40 * dt; }
+  floats = floats.filter(f => f.t > 0);
+}
+function pick(a) { return a[Math.random() * a.length | 0]; }
+
+/* ---------- draw ---------- */
+function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function drawPinball(S) {
+  if (!split) return;
+  const ph = S.top, scale = W / 460, viewH = ph / scale, camY = Math.max(-40, Math.min(720 - viewH, fake.cam - viewH * .4));
+  g.save(); g.beginPath(); g.rect(0, 0, W, ph); g.clip();
+  if (tableOk) g.drawImage(table, 0, (camY + 40) * 4, 1920, viewH * 4, 0, 0, W, ph);
+  else { const gr = g.createLinearGradient(0, 0, 0, ph); gr.addColorStop(0, '#5a1478'); gr.addColorStop(1, '#c0247a'); g.fillStyle = gr; g.fillRect(0, 0, W, ph); }
+  // the stand-in ball
+  const bx = (fake.x + 10) * scale, by = (fake.y - camY) * scale, br = 8 * scale;
+  g.beginPath(); g.arc(bx, by, br + 2, 0, 6.29); g.fillStyle = 'rgba(20,0,30,.85)'; g.fill();
+  const gr = g.createRadialGradient(bx - br * .4, by - br * .4, 1, bx, by, br); gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#c9c4d6');
+  g.beginPath(); g.arc(bx, by, br, 0, 6.29); g.fillStyle = gr; g.fill();
+  g.fillStyle = 'rgba(13,0,16,.25)'; g.fillRect(0, 0, W, ph);
+  g.font = `15px ${GOOF}`; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillStyle = 'rgba(255,255,255,.85)';
+  g.fillText('the pinball keeps going up here', W / 2, ph - 10);
+  g.restore();
+  // seam between the two games
+  g.fillStyle = '#ffe100'; g.fillRect(0, ph - 3, W, 6); g.fillStyle = '#000'; g.fillRect(0, ph + 3, W, 2);
+}
+function drawRunner(S) {
+  const { top, h } = S;
+  g.save(); g.beginPath(); g.rect(0, top + 3, W, h); g.clip();
+  // sky: a dusk gradient with a big soft sun
+  const hy = top + h * .2;
+  let gr = g.createLinearGradient(0, top, 0, hy); gr.addColorStop(0, '#2b0a4a'); gr.addColorStop(1, '#ff6aa8');
+  g.fillStyle = gr; g.fillRect(0, top, W, hy - top + 1);
+  g.beginPath(); g.arc(W / 2, hy + 4, h * .12, Math.PI, 0); g.fillStyle = '#ffd166'; g.fill();
+  // floor: lanes converging on the horizon, with tiles that move toward you
+  const L = proj(-1.5, 1, S), R = proj(1.5, 1, S), LF = proj(-1.5, FAR, S), RF = proj(1.5, FAR, S);
+  g.fillStyle = '#3d0f5c'; g.beginPath(); g.moveTo(0, H); g.lineTo(0, hy); g.lineTo(W, hy); g.lineTo(W, H); g.fill();
+  g.fillStyle = '#6b2a8f'; g.beginPath(); g.moveTo(L.x, L.y); g.lineTo(LF.x, LF.y); g.lineTo(RF.x, RF.y); g.lineTo(R.x, R.y); g.fill();
+  const off = (G.dist % 1);
+  for (let i = 0; i < FAR; i++) {
+    const d0 = 1 + i - off, d1 = d0 + .5; if (d0 < NEAR) continue;
+    const a = proj(-1.5, d0, S), b = proj(1.5, d0, S), c = proj(1.5, d1, S), e = proj(-1.5, d1, S);
+    g.fillStyle = 'rgba(255,255,255,.07)'; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.lineTo(c.x, c.y); g.lineTo(e.x, e.y); g.fill();
+  }
+  g.strokeStyle = 'rgba(255,225,0,.55)'; g.lineWidth = 2;
+  for (const x of [-.5, .5]) { const a = proj(x, 1, S), b = proj(x, FAR, S); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
+  // neon edges
+  g.strokeStyle = '#ff1f8f'; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(L.x, L.y); g.lineTo(LF.x, LF.y); g.moveTo(R.x, R.y); g.lineTo(RF.x, RF.y); g.stroke();
+  // things, far to near
+  const list = things.slice().sort((a, b) => b.d - a.d);
+  let playerDrawn = false;
+  for (const o of list) {
+    if (!playerDrawn && o.d < 1.15) { drawPlayer(S); playerDrawn = true; }
+    if (o.d < NEAR) continue;
+    const p = proj(o.lane, o.d, S); drawThing(o, p);
+  }
+  if (!playerDrawn) drawPlayer(S);
+  g.restore();
+}
+function drawThing(o, p) {
+  const s = p.s; g.save(); g.translate(p.x, p.y); g.scale(s, s);
+  const fade = Math.min(1, (FAR - o.d) / 2); g.globalAlpha = fade;
+  // contact shadow
+  g.fillStyle = 'rgba(20,0,30,.35)'; g.beginPath(); g.ellipse(0, 0, 34, 9, 0, 0, 6.29); g.fill();
+  if (o.k === 'orb') {
+    const y = -46 + Math.sin(G.t * 6 + o.d) * 5;
+    let gr = g.createRadialGradient(0, y, 2, 0, y, 30); gr.addColorStop(0, 'rgba(255,240,120,.9)'); gr.addColorStop(1, 'rgba(255,200,0,0)');
+    g.fillStyle = gr; g.fillRect(-30, y - 30, 60, 60);
+    gr = g.createRadialGradient(-5, y - 6, 1, 0, y, 15); gr.addColorStop(0, '#fffbd0'); gr.addColorStop(1, '#ffc400');
+    g.fillStyle = gr; g.beginPath(); g.arc(0, y, 14, 0, 6.29); g.fill();
+    g.fillStyle = '#a06a00'; g.font = `16px ${DISPLAY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('A', 0, y + 1);
+  } else if (o.k === 'cone') {
+    let gr = g.createLinearGradient(-26, 0, 26, 0); gr.addColorStop(0, '#ff7a1a'); gr.addColorStop(.5, '#ffb066'); gr.addColorStop(1, '#e55400');
+    g.fillStyle = '#cc4a00'; rr(-32, -10, 64, 12, 4); g.fill();
+    g.fillStyle = gr; g.beginPath(); g.moveTo(-26, -8); g.lineTo(-7, -78); g.quadraticCurveTo(0, -84, 7, -78); g.lineTo(26, -8); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-19, -32); g.lineTo(-14, -52); g.lineTo(14, -52); g.lineTo(19, -32); g.fill();
+  } else if (o.k === 'roomba') {
+    let gr = g.createLinearGradient(0, -26, 0, 0); gr.addColorStop(0, '#5b5a6e'); gr.addColorStop(1, '#25242f');
+    g.fillStyle = gr; g.beginPath(); g.ellipse(0, -10, 40, 16, 0, 0, 6.29); g.fill();
+    g.fillStyle = '#3a3948'; g.beginPath(); g.ellipse(0, -18, 36, 12, 0, 0, 6.29); g.fill();
+    g.fillStyle = (G.t * 4 | 0) % 2 ? '#39ff14' : '#0a6600'; g.beginPath(); g.arc(0, -20, 4, 0, 6.29); g.fill();
+    g.strokeStyle = '#8c8aa0'; g.lineWidth = 2; g.beginPath(); g.ellipse(0, -18, 24, 7, 0, Math.PI, 0); g.stroke();
+  } else if (o.k === 'sign') {
+    const w = Math.sin(G.t * 3 + o.wob) * .05; g.rotate(w);
+    g.fillStyle = '#c9a400'; g.beginPath(); g.moveTo(-30, 0); g.lineTo(-20, -120); g.lineTo(20, -120); g.lineTo(30, 0); g.lineTo(22, 0); g.lineTo(14, -110); g.lineTo(-14, -110); g.lineTo(-22, 0); g.fill();
+    g.fillStyle = '#ffd400'; rr(-24, -118, 48, 100, 6); g.fill();
+    g.fillStyle = '#111'; g.font = `15px ${DISPLAY}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('WET', 0, -60); g.fillText('FLOOR', 0, -42);
+    g.beginPath(); g.moveTo(0, -105); g.lineTo(11, -84); g.lineTo(-11, -84); g.closePath(); g.fill();
+    g.fillStyle = '#ffd400'; g.fillText('!', 0, -90);
+  }
+  g.restore();
+}
+function drawPlayer(S) {
+  const p = proj(G.lx, 1.15, S), s = p.s, j = G.jump;
+  if (G.hurt > 0 && (G.t * 16 | 0) % 2) return; // blink after a hit
+  g.save(); g.translate(p.x, p.y); g.scale(s, s);
+  g.fillStyle = 'rgba(20,0,30,.4)'; g.beginPath(); g.ellipse(0, 0, 46 - j * 6, 11, 0, 0, 6.29); g.fill();
+  g.translate(0, -j * 34);
+  const lean = (G.lane - G.lx) * -.35, bob = j > 0 ? 0 : Math.sin(G.t * 18) * 1.5;
+  g.rotate(lean); g.translate(0, bob);
+  // skateboard
+  g.fillStyle = '#1b1530'; rr(-52, -16, 104, 10, 5); g.fill();
+  g.fillStyle = '#ff1f8f'; rr(-50, -18, 100, 4, 2); g.fill();
+  for (const x of [-34, 34]) { g.fillStyle = '#ffe100'; g.beginPath(); g.arc(x, -4, 7, 0, 6.29); g.fill(); g.fillStyle = '#8a6d00'; g.beginPath(); g.arc(x, -4, 2.5, 0, 6.29); g.fill(); }
+  // bun
+  let gr = g.createLinearGradient(0, -48, 0, -18); gr.addColorStop(0, '#f3c27a'); gr.addColorStop(1, '#c98a3a');
+  g.fillStyle = gr; rr(-48, -46, 96, 30, 15); g.fill();
+  // sausage with mustard
+  gr = g.createLinearGradient(0, -62, 0, -36); gr.addColorStop(0, '#e3523c'); gr.addColorStop(1, '#a02a1e');
+  g.fillStyle = gr; rr(-56, -62, 112, 24, 12); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.35)'; rr(-46, -59, 80, 5, 3); g.fill();
+  g.strokeStyle = '#ffd21f'; g.lineWidth = 4; g.lineJoin = 'round'; g.beginPath();
+  for (let i = 0; i <= 8; i++) g.lineTo(-40 + i * 10, -50 + (i % 2 ? -5 : 5)); g.stroke();
+  // googly eyes on the sausage
+  for (const x of [-16, 16]) {
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(x, -70, 10, 0, 6.29); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 1.5; g.stroke();
+    const lx = Math.sin(G.t * 7 + x) * 3, ly = G.hurt > 0 ? 0 : Math.cos(G.t * 5 + x) * 2;
+    g.fillStyle = '#000'; g.beginPath(); g.arc(x + lx, -70 + ly + 2, 4.5, 0, 6.29); g.fill();
+  }
+  g.restore();
+}
+function drawHud(S) {
+  if (G.mode !== 'play') return;
+  const y = S.top + 18;
+  g.font = `22px ${DISPLAY}`; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#000';
+  const txt = (t, x, al, col) => { g.textAlign = al; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
+  txt(Math.round(G.score).toLocaleString('en-US'), 16, 'left', '#ffe100');
+  for (let i = 0; i < 3; i++) heart(W / 2 + (i - 1) * 28, y, i < G.hearts);
+  txt(Math.ceil(G.left) + 's', W - 16, 'right', G.left < 6 ? '#ff1f8f' : '#fff');
+  if (G.combo > 2) { g.font = `16px ${GOOF}`; g.textAlign = 'left'; g.strokeText('orb streak x' + G.combo, 16, y + 24); g.fillStyle = '#39ff14'; g.fillText('orb streak x' + G.combo, 16, y + 24); }
+}
+function heart(x, y, full) {
+  g.save(); g.translate(x, y); g.beginPath();
+  g.moveTo(0, 8); g.bezierCurveTo(-14, -1, -10, -12, 0, -5); g.bezierCurveTo(10, -12, 14, -1, 0, 8); g.closePath();
+  g.lineWidth = 3; g.strokeStyle = '#000'; g.stroke(); g.fillStyle = full ? '#ff1f8f' : 'rgba(255,255,255,.15)'; g.fill(); g.restore();
+}
+function draw() {
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.fillStyle = '#0d0010'; g.fillRect(0, 0, W, H);
+  if (G.shake > 0) g.translate((Math.random() - .5) * 12 * G.shake, (Math.random() - .5) * 12 * G.shake);
+  const S = strip();
+  drawPinball(S); drawRunner(S);
+  for (const p of parts) { g.globalAlpha = Math.min(1, p.t * 2); g.fillStyle = p.c; g.fillRect(p.x - 3, p.y - 3, 6, 6); }
+  g.globalAlpha = 1;
+  for (const f of floats) { g.globalAlpha = Math.min(1, f.t * 2); g.font = `24px ${DISPLAY}`; g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = '#000'; g.strokeText(f.text, f.x, f.y); g.fillStyle = f.col; g.fillText(f.text, f.x, f.y); }
+  g.globalAlpha = 1;
+  drawHud(S);
+}
+
+/* ---------- input: swipes, taps by third, keys ---------- */
+let touch = null;
+cv.addEventListener('pointerdown', e => { audio(); touch = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+cv.addEventListener('pointerup', e => {
+  if (!touch) return; const dx = e.clientX - touch.x, dy = e.clientY - touch.y; touch = null;
+  if (Math.hypot(dx, dy) > 28) { if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1); else if (dy < 0) jump(); return; }
+  const x = e.clientX / W; if (x < .33) move(-1); else if (x > .67) move(1); else jump();
+});
+addEventListener('keydown', e => {
+  const k = e.code;
+  if (k === 'ArrowLeft' || k === 'KeyA') move(-1);
+  else if (k === 'ArrowRight' || k === 'KeyD') move(1);
+  else if (k === 'ArrowUp' || k === 'KeyW' || k === 'Space') { if (G.mode === 'play') { e.preventDefault(); jump(); } }
+});
+$('#go').addEventListener('click', start);
+$('#again').addEventListener('click', start);
+$('#mode').addEventListener('click', () => { split = !split; $('#mode').textContent = split ? 'Runner only' : 'Show pinball'; });
+
+let last = performance.now();
+function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); draw(); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+window.__RUNNER = { G, start, move, jump, update, draw, get things() { return things; } };
+</script>
+</body>
+</html>

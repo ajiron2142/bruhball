@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Doomscroll</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Comic+Neue:wght@700&display=swap">
+<style>
+/* Bruhball mini-game test page: a fake vertical video feed. Like the W's, scroll past the L's, faster and faster.
+   One loud look on purpose, like the game. */
+:root{
+  --ink:#0d0010; --panel:#16001a; --hot:#ff1f8f; --yolk:#ffe100; --slime:#39ff14; --ice:#00e5ff; --paper:#fff; --mute:#e6c6dc;
+  --display:'Anton', Impact, 'Arial Black', sans-serif;
+  --goof:'Comic Neue', 'Comic Sans MS', 'Chalkboard SE', cursive;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--paper);font-family:var(--goof);overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 40%, #3a0846 0%, var(--ink) 70%)}
+#cv{display:block;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:22px;box-shadow:0 0 0 3px #000, 8px 8px 0 3px var(--hot)}
+.bar{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none;
+  padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px))}
+.bar>*{pointer-events:auto}
+.back{color:var(--ice);text-decoration:none;font-size:17px;text-shadow:2px 2px 0 #000}
+.card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-1deg);width:min(340px, calc(100% - 32px));background:var(--panel);border:4px solid var(--yolk);
+  border-radius:8px;box-shadow:7px 7px 0 var(--hot), 7px 7px 0 3px #000;padding:16px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.card h1,.card h2{margin:0;font-family:var(--display);font-weight:400;letter-spacing:.03em;color:var(--yolk);-webkit-text-stroke:1.5px #000;text-shadow:3px 3px 0 var(--hot)}
+.card h1{font-size:40px}.card h2{font-size:32px}
+.card p{margin:0;font-size:17px;line-height:1.3;color:var(--mute);text-wrap:balance}
+.card b{color:var(--yolk)}
+.btn{font-family:var(--display);font-size:24px;letter-spacing:.05em;text-transform:uppercase;color:#000;background:var(--yolk);border:3px solid #000;border-radius:8px;
+  min-height:52px;padding:8px 20px;cursor:pointer;box-shadow:5px 5px 0 #000}
+.btn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #000}
+.btn:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
+.big{font-family:var(--display);font-size:46px;color:#fff;letter-spacing:.03em}
+.keys{font-size:14px;color:#a985a0}
+@media (hover:none){.keys{display:none}}
+@media (orientation:landscape) and (max-height:520px){ .card{padding:12px;gap:8px} .card h1{font-size:30px} .card p{font-size:15px} }
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Doomscroll: a fake video feed"></canvas>
+<div class="bar"><a class="back" href="index.html">‹ Mini-games</a></div>
+<div class="card" id="start">
+  <h1>DOOMSCROLL</h1>
+  <p><b>Double-tap</b> the W's. <b>Swipe up</b> past the L's. The clips get shorter. Your attention span will be measured.</p>
+  <p class="keys">Keys: L likes, Space or Up scrolls.</p>
+  <button class="btn" id="go" type="button">Start scrolling</button>
+</div>
+<div class="card" id="end" hidden>
+  <h2 id="endHead">FEED CLEARED</h2>
+  <div class="big" id="endScore">0</div>
+  <p id="endNote">aura</p>
+  <button class="btn" id="again" type="button">Scroll again</button>
+</div>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), g = cv.getContext('2d');
+const DISPLAY = "Anton, Impact, 'Arial Black', sans-serif", GOOF = "'Comic Neue','Comic Sans MS',cursive";
+const CW = 360, CH = 640, ROUND = 20;
+let W = 0, H = 0, DPR = 1, S = 1;
+const G = { mode: 'title', i: 0, t: 0, dur: 2.6, score: 0, streak: 0, right: 0, wrong: 0, slide: 0, judged: false, stamp: null, likes: 0, hearts: [], order: [], time: 0 };
+
+/* ---------- the clips: each one a tiny looping animation, either a W or an L ---------- */
+const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t);
+function ball(x, y, r = 16) { const gr = g.createRadialGradient(x - r * .4, y - r * .4, 1, x, y, r); gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#b9b3cc'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.29); g.fill(); }
+function hotdog(x, y, rot = 0, k = 1) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(k, k);
+  g.fillStyle = '#e8b06a'; rr(-60, -8, 120, 30, 14); g.fill();
+  g.fillStyle = '#c4462f'; rr(-68, -20, 136, 24, 12); g.fill();
+  g.strokeStyle = '#ffd21f'; g.lineWidth = 4; g.beginPath(); for (let i = 0; i <= 10; i++) g.lineTo(-50 + i * 10, -8 + (i % 2 ? -5 : 5)); g.stroke();
+  g.restore();
+}
+function micro(x, y, open = 0, glow = 0) {
+  g.fillStyle = '#e9e6f2'; rr(x - 110, y - 70, 220, 140, 16); g.fill();
+  g.fillStyle = '#2a1f3a'; rr(x - 94, y - 56, 140, 112, 10); g.fill();
+  if (glow) { g.fillStyle = `rgba(255,200,80,${glow})`; rr(x - 94, y - 56, 140, 112, 10); g.fill(); }
+  g.fillStyle = '#c9c4d6'; rr(x + 58, y - 56, 38, 112, 8); g.fill();
+  g.fillStyle = '#39ff14'; g.font = `14px ${DISPLAY}`; g.textAlign = 'center'; g.fillText('0:00', x + 77, y - 34);
+  for (let i = 0; i < 6; i++) { g.fillStyle = '#8c8aa0'; g.beginPath(); g.arc(x + 70 + (i % 2) * 14, y - 8 + (i >> 1) * 16, 4, 0, 6.29); g.fill(); }
+  if (open > 0) { g.save(); g.translate(x - 110, y); g.scale(1 - open * .85, 1); g.fillStyle = 'rgba(233,230,242,.95)'; rr(0, -70, 168, 140, 16); g.fill(); g.restore(); }
+}
+const CLIPS = [
+  { w: true, who: '@first_try_frank', cap: 'first try no cap 🎯', bg: ['#1b6b5a', '#0b2b30'], draw(t) {
+    // a ball rolls in and drops straight into a toilet
+    const p = (t * .75) % 1.2;
+    g.fillStyle = '#f2f2f8'; g.beginPath(); g.ellipse(250, 470, 70, 26, 0, 0, 6.29); g.fill(); g.fillStyle = '#7fd6ff'; g.beginPath(); g.ellipse(250, 470, 52, 17, 0, 0, 6.29); g.fill();
+    g.fillStyle = '#f2f2f8'; rr(300, 360, 40, 110, 10); g.fill(); rr(214, 486, 72, 60, 10); g.fill();
+    if (p < .8) { const k = p / .8, x = 30 + k * 220, y = 300 + Math.sin(k * Math.PI) * -120 + k * 170; ball(x, Math.min(y, 470)); }
+    else { const k = (p - .8) / .4; for (let i = 0; i < 7; i++) { const a = -1.3 - i * .18; g.fillStyle = '#bfefff'; g.beginPath(); g.arc(250 + Math.cos(a) * k * 60, 460 + Math.sin(a) * k * 70 + k * k * 60, 6 * (1 - k), 0, 6.29); g.fill(); } }
+  } },
+  { w: true, who: '@bun_whisperer', cap: 'the fit is fitting 🌭', bg: ['#7a3a12', '#2a0d05'], draw(t) {
+    const k = ease(((t * .8) % 1.1) / .8);
+    g.fillStyle = '#e8b06a'; rr(80, 390, 200, 50, 24); g.fill(); g.fillStyle = '#c98a3a'; rr(90, 380, 180, 14, 7); g.fill();
+    g.save(); g.translate(180, 230 + k * 160); g.fillStyle = '#c4462f'; rr(-100, -14, 200, 28, 14); g.fill();
+    g.strokeStyle = '#ffd21f'; g.lineWidth = 4; g.beginPath(); for (let i = 0; i <= 14; i++) g.lineTo(-70 + i * 10, (i % 2 ? -5 : 5)); g.stroke(); g.restore();
+    if (k > .98) { g.fillStyle = '#ffe100'; g.font = `40px ${DISPLAY}`; g.textAlign = 'center'; g.fillText('*click*', 180, 330); }
+  } },
+  { w: true, who: '@soap_cutter_99', cap: 'asmr for your aura 🧼', bg: ['#5a2a7a', '#1a0a30'], draw(t) {
+    const k = (t * 1.6) % 4, n = Math.floor(k), f = k - n;
+    for (let i = 0; i < 4; i++) {
+      const cut = i < n, x = 80 + i * 52 + (cut ? 6 * i : 0);
+      g.fillStyle = cut ? '#ffa6d6' : '#ff7fc4'; rr(x, 330, 48, 120, 6); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + 4, 336, 6, 108);
+    }
+    const bx = 80 + (n + 1) * 52 - 4, by = 230 + Math.sin(f * Math.PI) * 120;
+    g.fillStyle = '#d9d6e6'; g.beginPath(); g.moveTo(bx - 3, by - 120); g.lineTo(bx + 3, by - 120); g.lineTo(bx + 2, by + 100); g.lineTo(bx - 2, by + 100); g.fill();
+    g.fillStyle = '#3a3948'; rr(bx - 8, by - 160, 16, 44, 4); g.fill();
+  } },
+  { w: true, who: '@microwave_enjoyer', cap: 'perfectly warm. every time. ✨', bg: ['#6a4a00', '#241600'], draw(t) {
+    const k = (t * .7) % 1.3, open = ease((k - .6) / .3), glow = k < .6 ? .25 + Math.sin(t * 20) * .1 : .6 * (1 - ease((k - .6) / .6));
+    micro(180, 380, open, glow);
+    if (k > .55 && k < .75) { g.fillStyle = '#fff'; g.font = `44px ${DISPLAY}`; g.textAlign = 'center'; g.fillText('DING', 180, 260); }
+    if (open > .3) { g.save(); g.globalCompositeOperation = 'lighter'; const gr = g.createRadialGradient(126, 380, 4, 126, 380, 140); gr.addColorStop(0, 'rgba(255,220,100,.8)'); gr.addColorStop(1, 'rgba(255,200,0,0)'); g.fillStyle = gr; g.fillRect(0, 230, 360, 300); g.restore(); }
+  } },
+  { w: false, who: '@flipper_fumbler', cap: 'straight down the middle 💀', bg: ['#4a0a3a', '#160010'], draw(t) {
+    const k = (t * .7) % 1.2;
+    g.fillStyle = '#ffffff'; g.save(); g.translate(100, 470); g.rotate(.45 - Math.max(0, Math.sin(k * 12)) * .2); rr(-8, -10, 90, 20, 10); g.fill(); g.restore();
+    g.save(); g.translate(260, 470); g.rotate(Math.PI - .45 + Math.max(0, Math.sin(k * 12 + 1)) * .2); rr(-8, -10, 90, 20, 10); g.fill(); g.restore();
+    ball(180, 220 + k * 340);
+    g.fillStyle = 'rgba(255,40,80,.7)'; g.fillRect(0, 590, 360, 50);
+  } },
+  { w: false, who: '@five_second_rule', cap: 'it touched the floor for like 2 secs', bg: ['#2a3a4a', '#0a1218'], draw(t) {
+    const k = (t * .8) % 1.25;
+    g.fillStyle = '#e9e6f2'; g.beginPath(); g.ellipse(180, 300, 110, 22, 0, 0, 6.29); g.fill();
+    g.fillStyle = '#5a5a70'; g.fillRect(0, 520, 360, 120);
+    if (k < .3) hotdog(180, 290, 0, .9);
+    else { const f = ease((k - .3) / .5); hotdog(180 + f * 50, 290 + f * 230, f * 2.6, .9); if (k > .8) { g.fillStyle = '#ffd21f'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(200 + Math.cos(i) * 60 * (k - .8) * 4, 520 - Math.abs(Math.sin(i)) * 30, 5, 0, 6.29); g.fill(); } } }
+  } },
+  { w: false, who: '@sparky_kitchen', cap: 'why is it doing that 😭', bg: ['#3a1a5a', '#100020'], draw(t) {
+    micro(180, 380, 0, .15);
+    g.strokeStyle = '#d9d6e6'; g.lineWidth = 6; g.beginPath(); g.moveTo(100, 420); g.lineTo(130, 350); g.stroke();
+    for (let i = 0; i < 3; i++) g.beginPath(), g.moveTo(126 + i * 5, 352), g.lineTo(132 + i * 6, 335), g.stroke();
+    if ((t * 9 | 0) % 2) { g.strokeStyle = '#9ff'; g.lineWidth = 3; for (let i = 0; i < 4; i++) { g.beginPath(); let x = 134, y = 336; g.moveTo(x, y); for (let j = 0; j < 4; j++) { x += (Math.random() - .3) * 26; y += (Math.random() - .7) * 22; g.lineTo(x, y); } g.stroke(); } }
+  } },
+  { w: false, who: '@one_percent_club', cap: 'at the worst possible time', bg: ['#4a0a0a', '#160000'], draw(t) {
+    const k = Math.min(1, ((t * .6) % 1.4));
+    g.strokeStyle = '#fff'; g.lineWidth = 8; rr(90, 260, 170, 90, 14); g.stroke(); g.fillStyle = '#fff'; rr(262, 290, 14, 30, 4); g.fill();
+    const lvl = Math.max(0, 1 - k * 1.2); g.fillStyle = lvl < .2 ? '#ff2a2a' : '#39ff14'; rr(102, 272, 146 * lvl, 66, 6); g.fill();
+    g.fillStyle = '#fff'; g.font = `52px ${DISPLAY}`; g.textAlign = 'center'; g.fillText(Math.max(0, Math.round(lvl * 100)) + '%', 175, 450);
+    if (lvl <= 0) { g.fillStyle = 'rgba(0,0,0,.85)'; g.fillRect(0, 0, 360, 640); }
+  } },
+];
+
+/* ---------- sound ---------- */
+let AC = null;
+function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} } if (AC && AC.state === 'suspended') AC.resume(); }
+function beep(f, d = .08, type = 'square', vol = .06, slide = 0) {
+  if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), a = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+  a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(a).connect(AC.destination); o.start(t); o.stop(t + d + .02);
+}
+const SFX = { good: () => { beep(660, .07); setTimeout(() => beep(990, .09), 60); }, bad: () => beep(200, .25, 'sawtooth', .1, -120), swipe: () => beep(400, .08, 'sine', .06, 500) };
+
+/* ---------- layout ---------- */
+function resize() {
+  DPR = Math.min(3, window.devicePixelRatio || 1);
+  const availH = innerHeight - 70, availW = innerWidth - 32;
+  S = Math.min(availW / CW, availH / CH); W = CW * S; H = CH * S;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.width = W + 'px'; cv.style.height = H + 'px';
+}
+addEventListener('resize', resize); resize();
+
+/* ---------- play ---------- */
+function shuffleOrder() {
+  // 20 clips, about half W's, never the same clip twice in a row
+  const out = []; let prev = -1;
+  while (out.length < ROUND) { let n; do { n = Math.random() * CLIPS.length | 0; } while (n === prev); out.push(n); prev = n; }
+  return out;
+}
+function start() {
+  audio();
+  Object.assign(G, { mode: 'play', i: 0, t: 0, dur: 2.6, score: 0, streak: 0, right: 0, wrong: 0, slide: 0, judged: false, stamp: null, hearts: [], order: shuffleOrder(), time: 0 });
+  G.likes = 1000 + Math.random() * 90000 | 0;
+  $('#start').hidden = true; $('#end').hidden = true;
+}
+function clip() { return CLIPS[G.order[G.i]]; }
+function judge(act) {
+  // act: 'like', 'skip' or 'timeout'
+  if (G.mode !== 'play' || G.judged || G.slide > 0) return;
+  const c = clip(); let pts = 0, text = '', col = '#fff', good = false;
+  if (act === 'like') { if (c.w) { good = true; pts = 300; text = 'W'; col = '#39ff14'; } else { pts = -200; text = 'why did you like that'; col = '#ff1f8f'; } }
+  else if (act === 'skip') { if (!c.w) { good = true; pts = 150; text = 'skipped'; col = '#00e5ff'; } else { text = 'you skipped a banger'; col = '#ff1f8f'; } }
+  else { if (c.w) { text = 'missed it'; col = '#ff1f8f'; } else { pts = 50; text = 'slow scroll'; col = '#c9a6ff'; good = null; } }
+  if (good === true) { G.streak++; G.right++; pts = Math.round(pts * (1 + Math.min(10, G.streak) * .15)); SFX.good(); }
+  else if (good === false) { G.streak = 0; G.wrong++; SFX.bad(); }
+  G.score = Math.max(0, G.score + pts); G.stamp = { text, col, t: .8, pts };
+  if (act === 'like') { G.likes++; for (let i = 0; i < 6; i++) G.hearts.push({ x: CW / 2 + (Math.random() - .5) * 80, y: CH / 2, vy: -120 - Math.random() * 140, vx: (Math.random() - .5) * 120, t: 1 }); }
+  G.judged = true;
+  // like keeps you on the clip for a beat; skipping moves on now
+  setNext(act === 'like' ? .35 : 0);
+}
+let nextIn = -1;
+function setNext(d) { nextIn = d; }
+function advance() {
+  G.i++; G.slide = 1; SFX.swipe();
+  if (G.i >= ROUND) { finish(); return; }
+  G.t = 0; G.judged = false; G.dur = Math.max(1.1, 2.6 - G.i * .08); G.likes = 1000 + Math.random() * 90000 | 0;
+}
+function finish() {
+  G.mode = 'over';
+  const acc = Math.round(G.right / ROUND * 100), span = (G.time / ROUND).toFixed(1);
+  $('#endHead').textContent = acc >= 85 ? 'CERTIFIED SCROLLER' : acc >= 60 ? 'MID SCROLLER' : 'ATTENTION SPAN: GONE';
+  $('#endScore').textContent = G.score.toLocaleString('en-US');
+  $('#endNote').innerHTML = `aura · <b>${acc}%</b> right · attention span <b>${span}s</b> per clip`;
+  $('#end').hidden = false;
+  try { if (parent !== window) parent.postMessage({ bruhballMini: 'feed', aura: G.score, accuracy: acc }, '*'); } catch (_) {}
+}
+function update(dt) {
+  if (G.mode !== 'play') return;
+  G.time += dt; G.slide = Math.max(0, G.slide - dt * 4.5);
+  if (G.stamp) { G.stamp.t -= dt; if (G.stamp.t <= 0) G.stamp = null; }
+  for (const h of G.hearts) { h.x += h.vx * dt; h.y += h.vy * dt; h.t -= dt; }
+  G.hearts = G.hearts.filter(h => h.t > 0);
+  if (nextIn >= 0) { nextIn -= dt; if (nextIn < 0) { nextIn = -1; advance(); } return; }
+  G.t += dt; if (G.t >= G.dur) judge('timeout');
+}
+
+/* ---------- draw ---------- */
+function drawClip(c, t, y) {
+  g.save(); g.translate(0, y);
+  const gr = g.createLinearGradient(0, 0, 0, CH); gr.addColorStop(0, c.bg[0]); gr.addColorStop(1, c.bg[1]); g.fillStyle = gr; g.fillRect(0, 0, CW, CH);
+  g.save(); g.beginPath(); g.rect(0, 0, CW, CH); g.clip(); c.draw(t); g.restore();
+  // feed chrome: handle, caption, side buttons
+  const sh = g.createLinearGradient(0, CH - 200, 0, CH); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.7)'); g.fillStyle = sh; g.fillRect(0, CH - 200, CW, 200);
+  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  g.fillStyle = '#fff'; g.font = `bold 17px ${GOOF}`; g.fillText(c.who, 16, CH - 64);
+  g.font = `16px ${GOOF}`; g.fillText(c.cap, 16, CH - 40);
+  const side = (yy, label, draw) => { g.save(); g.translate(CW - 36, yy); draw(); g.restore(); g.fillStyle = '#fff'; g.font = `13px ${GOOF}`; g.textAlign = 'center'; g.fillText(label, CW - 36, yy + 34); };
+  side(CH - 300, (G.likes / 1000).toFixed(1) + 'K', () => { g.fillStyle = G.judged && G.stamp && G.stamp.text === 'W' ? '#ff1f8f' : '#fff'; heart(0, 0, 18); });
+  side(CH - 230, '' + (G.likes / 37 | 0), () => { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, 0, 18, 15, 0, 0, 6.29); g.fill(); g.beginPath(); g.moveTo(-8, 10); g.lineTo(-14, 22); g.lineTo(2, 13); g.fill(); });
+  side(CH - 160, 'share', () => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-14, 12); g.lineTo(-14, -2); g.quadraticCurveTo(-12, -10, 4, -10); g.lineTo(4, -18); g.lineTo(18, -4); g.lineTo(4, 10); g.lineTo(4, 2); g.quadraticCurveTo(-8, 2, -14, 12); g.fill(); });
+  g.restore();
+}
+function heart(x, y, r) { g.beginPath(); g.moveTo(x, y + r * .8); g.bezierCurveTo(x - r * 1.6, y - r * .2, x - r * .9, y - r * 1.3, x, y - r * .45); g.bezierCurveTo(x + r * .9, y - r * 1.3, x + r * 1.6, y - r * .2, x, y + r * .8); g.fill(); }
+function draw() {
+  g.setTransform(DPR * S, 0, 0, DPR * S, 0, 0);
+  g.fillStyle = '#000'; g.fillRect(0, 0, CW, CH);
+  if (G.mode === 'title') { drawClip(CLIPS[0], performance.now() / 1000, 0); g.fillStyle = 'rgba(13,0,16,.55)'; g.fillRect(0, 0, CW, CH); return; }
+  if (G.i >= ROUND) { g.fillStyle = '#16001a'; g.fillRect(0, 0, CW, CH); return; }
+  const sl = ease(G.slide);
+  if (sl > 0 && G.i > 0) drawClip(CLIPS[G.order[G.i - 1]], 9, -sl * CH + 0 - (1 - sl) * 0 - CH * 0);
+  drawClip(clip(), G.t, sl * CH);
+  // timer bar and rule
+  g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(12, 14, CW - 24, 5);
+  g.fillStyle = G.dur - G.t < .5 ? '#ff1f8f' : '#ffe100'; g.fillRect(12, 14, (CW - 24) * Math.min(1, G.t / G.dur), 5);
+  g.font = `14px ${GOOF}`; g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.9)'; g.fillText(`${G.i + 1} / ${ROUND}   ·   double-tap W's, swipe past L's`, CW / 2, 40);
+  g.font = `24px ${DISPLAY}`; g.textAlign = 'left'; g.lineWidth = 5; g.strokeStyle = '#000'; g.strokeText(G.score.toLocaleString('en-US'), 14, 72); g.fillStyle = '#ffe100'; g.fillText(G.score.toLocaleString('en-US'), 14, 72);
+  if (G.streak > 1) { g.font = `15px ${GOOF}`; g.fillStyle = '#39ff14'; g.fillText('streak x' + G.streak, 14, 94); }
+  for (const h of G.hearts) { g.globalAlpha = Math.min(1, h.t * 1.5); g.fillStyle = '#ff1f8f'; heart(h.x, h.y, 22); }
+  g.globalAlpha = 1;
+  if (G.stamp) {
+    const s = G.stamp, k = Math.min(1, (.8 - s.t) * 8), big = s.text === 'W';
+    g.save(); g.translate(CW / 2, CH * .42); g.rotate(-.08); g.scale(.6 + k * .4, .6 + k * .4); g.globalAlpha = Math.min(1, s.t * 3);
+    g.font = `${big ? 120 : 34}px ${DISPLAY}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = big ? 14 : 8; g.strokeStyle = '#000';
+    g.strokeText(s.text, 0, 0); g.fillStyle = s.col; g.fillText(s.text, 0, 0);
+    if (s.pts) { g.font = `26px ${DISPLAY}`; const p = (s.pts > 0 ? '+' : '') + s.pts; g.lineWidth = 6; g.strokeText(p, 0, big ? 80 : 40); g.fillStyle = '#fff'; g.fillText(p, 0, big ? 80 : 40); }
+    g.restore();
+  }
+}
+
+/* ---------- input ---------- */
+let down = null, lastTap = 0;
+cv.addEventListener('pointerdown', e => { audio(); down = { x: e.clientX, y: e.clientY }; });
+cv.addEventListener('pointerup', e => {
+  if (!down) return; const dx = e.clientX - down.x, dy = e.clientY - down.y; down = null;
+  if (dy < -40 && Math.abs(dy) > Math.abs(dx)) { judge('skip'); return; }
+  const now = performance.now(); if (now - lastTap < 320) { judge('like'); lastTap = 0; } else lastTap = now;
+});
+addEventListener('keydown', e => {
+  if (e.code === 'KeyL') judge('like');
+  else if (e.code === 'Space' || e.code === 'ArrowUp') { if (G.mode === 'play') { e.preventDefault(); judge('skip'); } }
+});
+$('#go').addEventListener('click', start);
+$('#again').addEventListener('click', start);
+
+let last = performance.now();
+function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); draw(); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+window.__FEED = { G, CLIPS, start, judge, update, draw, clip };
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bruhball Mini-Games</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#1a0f2e;--panel:#251842;--line:#3d2b66;--fg:#f4ecff;--mute:#b9a8d9;--hot:#ff5fae;--lime:#b6ff4a;--cyan:#5fe6ff;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 Inter,system-ui,sans-serif;margin:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 40px}
+main{max-width:900px;margin:0 auto;display:grid;gap:24px}
+h1,h2{font-family:Bungee,Impact,sans-serif;font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,6vw,44px);color:var(--hot);text-shadow:3px 3px 0 #000}
+h2{font-size:22px}
+p{margin:0;color:var(--mute);max-width:65ch}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+a.card{display:grid;gap:8px;align-content:start;background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:18px;color:inherit;text-decoration:none;min-width:0;transition:transform .15s,border-color .15s}
+a.card:hover{transform:translateY(-2px);border-color:var(--lime)}
+a.card:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.icon{font-size:40px;line-height:1}
+.trig{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--cyan);font-weight:700}
+.go{color:var(--lime);font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<header style="display:grid;gap:8px">
+<h1>Bruhball mini-games</h1>
+<p>Test pages for the brain rot layer. Each one runs on its own so we can tune it before it goes into the table. Later they pop up when you hit a combo.</p>
+</header>
+<div class="grid">
+<a class="card" href="slots.html"><span class="icon">🎰</span><h2>Aura Slots</h2><p>Tap to stop three reels. Triple 💯 pays big, triple 💀 costs you.</p><span class="trig">Idea: spell B-R-U-H twice</span><span class="go">Play →</span></a>
+<a class="card" href="runner.html"><span class="icon">🌭</span><h2>Hot Dog Dash</h2><p>A hot dog on a skateboard dodges cones and roombas in a strip under the table, 30 seconds a round.</p><span class="trig">Idea: 3 ramps in a row</span><span class="go">Play →</span></a>
+<a class="card" href="feed.html"><span class="icon">📱</span><h2>Doomscroll</h2><p>Double-tap the W's, swipe past the L's. 20 clips that keep getting shorter.</p><span class="trig">Idea: fry level 3</span><span class="go">Play →</span></a>
+</div>
+<p>Keys work too: Space or tap for slots, arrows and Space for the runner, L to like and Space to skip in the feed.</p>
+</main>
+</body>
+</html>

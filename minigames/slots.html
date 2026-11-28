@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aura Slots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Comic+Neue:wght@700&display=swap">
+<style>
+/* Bruhball mini-game test page: a slot machine you stop by tapping. One loud look on purpose, like the game. */
+:root{
+  --ink:#0d0010; --panel:#16001a; --hot:#ff1f8f; --fire:#ff4d00; --yolk:#ffe100; --slime:#39ff14; --ice:#00e5ff; --paper:#fff; --mute:#e6c6dc;
+  --display:'Anton', Impact, 'Arial Black', sans-serif;
+  --goof:'Comic Neue', 'Comic Sans MS', 'Chalkboard SE', cursive;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--ink);color:var(--paper);font-family:var(--goof)}
+body{min-height:100dvh;display:flex;flex-direction:column;align-items:center;gap:12px;
+  padding-block:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 16px);
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));
+  background:radial-gradient(ellipse at 50% 30%, #3a0846 0%, var(--ink) 70%);-webkit-tap-highlight-color:transparent}
+.top{width:100%;max-width:620px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.back{color:var(--ice);text-decoration:none;font-size:17px}
+.aura{font-size:17px;color:var(--mute)} .aura b{font-family:var(--display);font-weight:400;font-size:24px;color:var(--yolk);letter-spacing:.03em;margin-left:6px;font-variant-numeric:tabular-nums}
+#wrap{width:100%;max-width:620px;display:flex;justify-content:center}
+#cv{display:block;touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:pointer}
+.hud{width:100%;max-width:620px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.btn{font-family:var(--display);font-size:26px;letter-spacing:.05em;text-transform:uppercase;color:#000;background:var(--yolk);border:3px solid #000;border-radius:8px;
+  min-height:54px;min-width:180px;padding:8px 24px;cursor:pointer;box-shadow:5px 5px 0 #000}
+.btn:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #000}
+.btn:disabled{background:#4a2a50;color:#c9a6c0}
+.btn:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
+#msg{margin:0;min-height:2.6em;text-align:center;font-size:18px;line-height:1.3;text-wrap:balance;max-width:34ch}
+#msg b{color:var(--yolk)}
+.pay{width:100%;max-width:420px;background:var(--panel);border:3px solid var(--hot);border-radius:8px;padding:10px 14px;font-size:16px}
+.pay summary{cursor:pointer;font-family:var(--display);letter-spacing:.04em;font-size:19px;color:var(--yolk)}
+.pay table{width:100%;border-collapse:collapse;margin-top:8px}
+.pay td{padding:4px 2px;border-top:1px solid #3a1040;vertical-align:top}
+.pay td:first-child{white-space:nowrap;font-size:20px;letter-spacing:.1em;font-family:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif}
+.pay td:nth-child(2){font-family:var(--display);color:var(--yolk);white-space:nowrap;padding-right:8px;letter-spacing:.03em}
+.pay .fx{color:var(--mute)}
+.keys{font-size:14px;color:#a985a0;margin:0}
+@media (hover:none){.keys{display:none}}
+@media (orientation:landscape) and (max-height:520px){
+  body{flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:center}
+  .top{max-width:none}
+  .hud{max-width:300px}
+  .pay{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top"><a class="back" href="index.html">‹ Mini-games</a><div class="aura">Aura<b id="aura">0</b></div></header>
+<div id="wrap"><canvas id="cv" aria-label="Aura Slots machine. Tap to stop each reel."></canvas></div>
+<div class="hud">
+  <button class="btn" id="spin" type="button">Spin</button>
+  <p id="msg">Spin, then tap the machine to stop each reel, left to right.</p>
+  <p class="keys">Space spins and stops reels.</p>
+</div>
+<details class="pay">
+  <summary>Payouts</summary>
+  <table>
+    <tr><td>💯💯💯</td><td>10,000</td><td class="fx">Jackpot. In the pinball: lights both ramps.</td></tr>
+    <tr><td>🔥🔥🔥</td><td>5,000</td><td class="fx">Fry level +1.</td></tr>
+    <tr><td>🌭🌭🌭</td><td>3,000</td><td class="fx">Hot dog multiball.</td></tr>
+    <tr><td>🚽🚽🚽</td><td>2,000</td><td class="fx">Ball save.</td></tr>
+    <tr><td>🧢🧢🧢</td><td>1,000</td><td class="fx">No cap: double aura for 20 seconds.</td></tr>
+    <tr><td>💀💀💀</td><td>−1,000</td><td class="fx">It's so over.</td></tr>
+    <tr><td>any pair</td><td>500</td><td class="fx">Mid.</td></tr>
+  </table>
+</details>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), g = cv.getContext('2d');
+const EMOJI = "'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif";
+const DISPLAY = "Anton, Impact, 'Arial Black', sans-serif";
+const SYM = ['💯', '🔥', '🌭', '🚽', '🧢', '💀'];
+const PAY = { '💯': [10000, 'JACKPOT', '#ffe100'], '🔥': [5000, 'FRY +1', '#ff4d00'], '🌭': [3000, 'HOT DOG MULTIBALL', '#ff9a3c'], '🚽': [2000, 'BALL SAVED', '#00e5ff'], '🧢': [1000, 'NO CAP 2X', '#39ff14'], '💀': [-1000, "IT'S SO OVER", '#ffffff'] };
+// each reel strip: rare jackpots, lots of hot dogs and caps
+const STRIP_BASE = ['💯', '🔥', '🔥', '🌭', '🌭', '🌭', '🚽', '🚽', '🧢', '🧢', '🧢', '💀', '💀'];
+function shuffled(a, seed) { const r = a.slice(); let s = seed; for (let i = r.length - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; const j = Math.floor(s / 233280 * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; }
+const reels = [0, 1, 2].map(i => ({ strip: shuffled(STRIP_BASE, 7 + i * 31), pos: Math.random() * 13, v: 0, state: 'idle', t: 0, from: 0, to: 0, age: 0, bump: 0 }));
+let aura = 0, spinning = false, nextStop = 0, lights = 0, shake = 0, winT = 0, winCol = '#ffe100', winText = '', parts = [], lever = 0, spins = 0;
+
+/* ---------- sound: tiny synth, starts on first tap ---------- */
+let AC = null;
+function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {} } if (AC && AC.state === 'suspended') AC.resume(); }
+function beep(f, d = .06, type = 'square', vol = .06, slide = 0) {
+  if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), a = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+  a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(a).connect(AC.destination); o.start(t); o.stop(t + d + .02);
+}
+const SFX = {
+  tick: () => beep(1400 + Math.random() * 200, .025, 'square', .025),
+  thunk: () => { beep(140, .12, 'triangle', .2, -60); beep(70, .14, 'sine', .25); },
+  win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => beep(f, .12, 'square', .07), i * 70)),
+  lose: () => { beep(300, .35, 'sawtooth', .08, -220); },
+  lever: () => beep(220, .18, 'triangle', .12, 120),
+};
+
+/* ---------- layout ---------- */
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  const land = innerWidth > innerHeight && innerHeight < 520;
+  const maxW = Math.min(560, (land ? innerWidth - 360 : innerWidth) - 32), maxH = land ? innerHeight - 70 : innerHeight - 290;
+  W = Math.max(260, Math.min(maxW, maxH / .8)); H = W * .8;
+  DPR = Math.min(3, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); cv.style.width = W + 'px'; cv.style.height = H + 'px';
+}
+addEventListener('resize', resize); resize();
+
+/* ---------- play ---------- */
+function spin() {
+  if (spinning) return;
+  audio(); spinning = true; nextStop = 0; spins++; lever = 1; winT = 0; SFX.lever();
+  reels.forEach((r, i) => { r.state = 'spin'; r.v = 0; r.age = -i * .12; });
+  $('#spin').disabled = true; $('#spin').textContent = 'Stop';
+  say(spins === 1 ? 'Tap the machine to stop reel 1.' : pickLine(['Lock in.', 'Tap tap tap.', 'Attention span check.', 'Stop the reels before they stop you.']));
+}
+function stopNext(auto = false) {
+  if (!spinning || nextStop > 2) return;
+  const r = reels[nextStop];
+  if (r.state !== 'spin' || r.v < 6) return; // still spinning up
+  // land on the next symbol, with a bit of slip the faster it goes
+  const slip = Math.random() < .35 ? 1 : 0;
+  r.from = r.pos; r.to = Math.ceil(r.pos) + 1 + slip; r.t = 0; r.state = 'stop';
+  nextStop++;
+  if (auto) say('Too slow, it stopped itself 💀');
+}
+function settle() {
+  const mid = reels.map(r => r.strip[((Math.round(r.pos) % 13) + 13) % 13]);
+  let gain = 0, text = '', col = '#fff';
+  if (mid[0] === mid[1] && mid[1] === mid[2]) {
+    const p = PAY[mid[0]]; gain = p[0]; text = p[1]; col = p[2];
+  } else if (mid[0] === mid[1] || mid[1] === mid[2] || mid[0] === mid[2]) { gain = 500; text = 'MID'; col = '#c9a6ff'; }
+  aura = Math.max(0, aura + gain); $('#aura').textContent = aura.toLocaleString('en-US');
+  winText = text; winCol = col; winT = text ? 1.8 : 0;
+  if (gain > 500) { SFX.win(); shake = .5; confetti(gain >= 5000 ? 90 : 50); say(`<b>${text}</b> +${gain.toLocaleString('en-US')} aura. ${pickLine(['W.', 'Aura farming.', 'Huge.', 'We are so back.'])}`); }
+  else if (gain === 500) { SFX.tick(); confetti(14); say('<b>Mid.</b> +500 aura. A pair is a pair.'); }
+  else if (gain < 0) { SFX.lose(); shake = .3; say(`<b>${text}</b> −1,000 aura.`); }
+  else { SFX.lose(); say(pickLine(['Nothing. Skill issue.', 'L spin.', 'The reels said no.', 'Ratio\'d by a slot machine.'])); }
+  spinning = false; $('#spin').disabled = false; $('#spin').textContent = 'Spin again';
+  // seam for the pinball: when this runs inside the game it reports the result
+  try { if (parent !== window) parent.postMessage({ bruhballMini: 'slots', aura: gain, result: mid.join('') }, '*'); } catch (_) {}
+}
+function say(h) { $('#msg').innerHTML = h; }
+function pickLine(a) { return a[Math.random() * a.length | 0]; }
+function confetti(n) { const cols = ['#ffe100', '#ff1f8f', '#39ff14', '#00e5ff', '#fff']; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = 120 + Math.random() * 380; parts.push({ x: W / 2, y: H * .45, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 200, t: 1.2 + Math.random(), c: cols[i % 5], r: Math.random() * 6.28, w: 4 + Math.random() * 5 }); } }
+
+$('#spin').addEventListener('click', () => spinning ? stopNext() : spin());
+cv.addEventListener('pointerdown', e => { e.preventDefault(); audio(); spinning ? stopNext() : spin(); });
+addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') { if (document.activeElement === $('#spin')) return; e.preventDefault(); spinning ? stopNext() : spin(); } });
+
+/* ---------- update ---------- */
+function update(dt) {
+  lights += dt; lever = Math.max(0, lever - dt * 2.5); shake = Math.max(0, shake - dt); winT = Math.max(0, winT - dt);
+  for (const r of reels) {
+    r.bump = Math.max(0, r.bump - dt * 4);
+    if (r.state === 'spin') {
+      r.age += dt; if (r.age < 0) continue;
+      r.v = Math.min(16, r.v + dt * 40);
+      const before = Math.floor(r.pos); r.pos += r.v * dt; if (Math.floor(r.pos) !== before && Math.random() < .5) SFX.tick();
+      if (r.age > 3.6 && reels.indexOf(r) === nextStop) stopNext(true);
+    } else if (r.state === 'stop') {
+      r.t += dt / .42; const t = Math.min(1, r.t);
+      const e = 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2); // ease out with a little overshoot
+      r.pos = r.from + (r.to - r.from) * e;
+      if (t >= 1) { r.pos = r.to; r.state = 'idle'; r.v = 0; r.bump = 1; SFX.thunk(); if (reels.every(q => q.state === 'idle')) settle(); }
+    }
+  }
+  for (const p of parts) { p.vy += 700 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.t -= dt; p.r += dt * 8; }
+  parts = parts.filter(p => p.t > 0);
+}
+
+/* ---------- draw ---------- */
+function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function draw() {
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
+  const s = W / 560; // design units
+  g.save();
+  if (shake > 0) g.translate((Math.random() - .5) * 10 * shake, (Math.random() - .5) * 10 * shake);
+  g.scale(s, s);
+  // cabinet
+  const cx = 34, cy = 40, cw = 430, ch = 380;
+  g.fillStyle = 'rgba(0,0,0,.45)'; rr(cx + 12, cy + 16, cw, ch, 34); g.fill();
+  let gr = g.createLinearGradient(0, cy, 0, cy + ch); gr.addColorStop(0, '#ff5fb6'); gr.addColorStop(.55, '#d4157a'); gr.addColorStop(1, '#8a0a52');
+  g.fillStyle = gr; rr(cx, cy, cw, ch, 34); g.fill();
+  g.lineWidth = 6; g.strokeStyle = '#ffd1ea'; rr(cx + 3, cy + 3, cw - 6, ch - 6, 31); g.stroke();
+  // soft top highlight
+  gr = g.createLinearGradient(0, cy, 0, cy + 90); gr.addColorStop(0, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; rr(cx + 14, cy + 10, cw - 28, 80, 24); g.fill();
+  // marquee
+  g.fillStyle = '#1a0024'; rr(cx + 40, cy + 22, cw - 80, 70, 18); g.fill();
+  g.font = `52px ${DISPLAY}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = '#000'; g.strokeText('AURA SLOTS', cx + cw / 2, cy + 59);
+  g.fillStyle = winT > 0 && (lights * 8 | 0) % 2 ? winCol : '#ffe100'; g.fillText('AURA SLOTS', cx + cw / 2, cy + 59);
+  // chase lights round the marquee
+  for (let i = 0; i < 18; i++) {
+    const t = i / 18, x = cx + 46 + t * (cw - 92), on = ((i + (lights * (spinning ? 14 : 4) | 0)) % 3 === 0) || winT > 0 && (lights * 10 | 0) % 2;
+    for (const y of [cy + 16, cy + 98]) { g.beginPath(); g.arc(x, y, 5, 0, 6.29); g.fillStyle = on ? '#fff6a8' : '#7a2058'; g.fill(); if (on) { g.fillStyle = 'rgba(255,240,120,.35)'; g.beginPath(); g.arc(x, y, 11, 0, 6.29); g.fill(); } }
+  }
+  // reel window
+  const wx = cx + 30, wy = cy + 118, ww = cw - 60, wh = 170, rw = (ww - 20) / 3;
+  g.fillStyle = '#2a0030'; rr(wx - 8, wy - 8, ww + 16, wh + 16, 22); g.fill();
+  reels.forEach((r, i) => {
+    const x = wx + i * (rw + 10);
+    g.save(); rr(x, wy, rw, wh, 14); g.clip();
+    gr = g.createLinearGradient(0, wy, 0, wy + wh); gr.addColorStop(0, '#d9d2e6'); gr.addColorStop(.5, '#ffffff'); gr.addColorStop(1, '#d9d2e6');
+    g.fillStyle = gr; g.fillRect(x, wy, rw, wh);
+    const cell = 78, fast = r.state === 'spin' && r.v > 8, base = Math.floor(r.pos), frac = r.pos - base;
+    g.font = `56px ${EMOJI}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let k = -2; k <= 2; k++) {
+      const sym = r.strip[(((base + k) % 13) + 13) % 13];
+      const y = wy + wh / 2 + (k - frac) * cell;
+      g.save(); g.translate(x + rw / 2, y);
+      if (fast) { g.globalAlpha = .55; g.scale(.92, 1.35); }
+      else if (r.bump > 0 && k === 0) { const b = Math.sin(r.bump * 3.14) * .12; g.scale(1 + b, 1 - b); }
+      g.fillText(sym, 0, 2); g.restore();
+    }
+    // curved glass shading
+    gr = g.createLinearGradient(0, wy, 0, wy + wh); gr.addColorStop(0, 'rgba(40,0,50,.55)'); gr.addColorStop(.22, 'rgba(40,0,50,0)'); gr.addColorStop(.78, 'rgba(40,0,50,0)'); gr.addColorStop(1, 'rgba(40,0,50,.55)');
+    g.fillStyle = gr; g.fillRect(x, wy, rw, wh);
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + 8, wy + 6, rw - 16, 10);
+    g.restore();
+    // which reel stops next
+    if (spinning && i === nextStop && r.state === 'spin') { g.lineWidth = 5; g.strokeStyle = (lights * 6 | 0) % 2 ? '#39ff14' : '#ffffff'; rr(x - 2, wy - 2, rw + 4, wh + 4, 15); g.stroke(); }
+  });
+  // payline
+  g.strokeStyle = winT > 0 ? winCol : 'rgba(255,31,143,.8)'; g.lineWidth = 4; g.setLineDash([12, 8]);
+  g.beginPath(); g.moveTo(wx - 14, wy + wh / 2); g.lineTo(wx + ww + 14, wy + wh / 2); g.stroke(); g.setLineDash([]);
+  // tray and coin slot
+  g.fillStyle = '#5a0636'; rr(cx + 60, cy + ch - 50, cw - 120, 32, 14); g.fill();
+  g.fillStyle = '#2a0018'; rr(cx + cw / 2 - 30, cy + ch - 39, 60, 10, 5); g.fill();
+  g.font = `20px ${DISPLAY}`; g.fillStyle = '#ffd1ea'; g.fillText(spinning ? 'LOCK IN' : 'INSERT AURA', cx + cw / 2, cy + ch - 70);
+  // lever
+  const lx = cx + cw + 22, ly0 = cy + 150, a = -.35 + lever * 1.1;
+  g.fillStyle = '#c9c4d6'; rr(lx - 14, ly0 - 10, 28, 70, 10); g.fill();
+  g.save(); g.translate(lx, ly0 + 26); g.rotate(a);
+  g.strokeStyle = '#e8e4f0'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -110); g.stroke();
+  gr = g.createRadialGradient(-6, -118, 2, 0, -112, 22); gr.addColorStop(0, '#ff9ad0'); gr.addColorStop(1, '#d4157a');
+  g.fillStyle = gr; g.beginPath(); g.arc(0, -112, 20, 0, 6.29); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.arc(-7, -119, 6, 0, 6.29); g.fill();
+  g.restore();
+  // big win text
+  if (winT > 0 && winText) {
+    const k = Math.min(1, (1.8 - winT) * 5), sc = .6 + k * .4 + Math.sin(lights * 14) * .03;
+    g.save(); g.translate(cx + cw / 2, wy + wh / 2); g.rotate(-.06); g.scale(sc, sc);
+    g.font = `${winText.length > 12 ? 44 : 62}px ${DISPLAY}`; g.lineWidth = 12; g.strokeStyle = '#000'; g.strokeText(winText, 0, 0);
+    g.fillStyle = winCol; g.fillText(winText, 0, 0); g.restore();
+  }
+  for (const p of parts) { g.save(); g.translate(p.x / s, p.y / s); g.rotate(p.r); g.globalAlpha = Math.min(1, p.t); g.fillStyle = p.c; g.fillRect(-p.w / 2, -p.w / 4, p.w, p.w / 2); g.restore(); }
+  g.restore();
+}
+
+let last = performance.now();
+function frame(now) { const dt = Math.min(.05, (now - last) / 1000); last = now; update(dt); draw(); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+window.__SLOTS = { reels, spin, stopNext, update, draw, get aura() { return aura; } };
+</script>
+</body>
+</html>
