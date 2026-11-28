@@ -283,67 +283,126 @@ def chicken_legs_chad():
     o.append(rbox(0, 5, 14.2, 12, 4, .6, 'band', .5)); o += text('PECS', 0, 5, 14.6, 3.2, 'white', depth=.2)
     return o
 
-# ---------------- the table ----------------
+# ---------------- the table: an "aesthetic" vaporwave gym poster ----------------
+def floor_vapor(n, L, sx, b):
+    """The playfield is one big vaporwave poster: a night sky with stars above the horizon, a glowing grid floor below it
+    whose lines get further apart toward the player, like a floor in perspective."""
+    H = GEOM['POSTER']['horizon']
+    X, Y = sx.outputs[0], sx.outputs[1]; wy = mth(n, L, 'MULTIPLY', Y, -1); tc = n.new('ShaderNodeTexCoord')
+    d = mth(n, L, 'SUBTRACT', wy, H); below = mth(n, L, 'GREATER_THAN', d, 0); dp = mth(n, L, 'MAXIMUM', d, 0)
+    t = mth(n, L, 'MINIMUM', mth(n, L, 'MAXIMUM', mth(n, L, 'DIVIDE', mth(n, L, 'SUBTRACT', wy, 30), H - 30), 0), 1)
+    sky = mix(n, L, t, '#120726', '#3a1258'); sky = mix(n, L, sstep(n, L, t, .55, 1), sky, '#a8307e')
+    vo = n.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = .16; L.new(tc.outputs['Object'], vo.inputs['Vector'])
+    star = mth(n, L, 'MULTIPLY', mth(n, L, 'LESS_THAN', vo.outputs['Distance'], .045), mth(n, L, 'SUBTRACT', 1, below))
+    grain = noise_of(n, L, tc.outputs['Object'], .7, 4, .6)
+    ground = mix(n, L, grain, '#0c0820', '#170d32')
+    hl = mth(n, L, 'MULTIPLY', stripes(n, L, mth(n, L, 'ADD', mth(n, L, 'POWER', dp, .5), 1.5), 1.9, .045), below)
+    u = mth(n, L, 'DIVIDE', mth(n, L, 'SUBTRACT', X, 218), mth(n, L, 'ADD', dp, 36))
+    vl = mth(n, L, 'MULTIPLY', stripes(n, L, mth(n, L, 'ADD', u, 50.01), .32, .018), below)
+    col = mix(n, L, below, sky, ground)
+    col = mix(n, L, star, col, '#ffffff'); col = mix(n, L, hl, col, '#ff4fd0'); col = mix(n, L, vl, col, '#43e6ff')
+    em = mix(n, L, below, mix(n, L, t, '#05020c', '#3a0e34'), '#000000')
+    em = mix(n, L, star, em, '#ffffff'); em = mix(n, L, hl, em, '#ff3dc8'); em = mix(n, L, vl, em, '#2fd8ff')
+    L.new(col, b.inputs['Base Color']); L.new(em, b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.0
+    b.inputs['Roughness'].default_value = .4; b.inputs['Coat Weight'].default_value = .8; b.inputs['Coat Roughness'].default_value = .05
+    bump_into(n, L, b, mth(n, L, 'MULTIPLY', grain, .4), .2, .3)
+def track_mat(n, L, sx, b):
+    """CARDIO: a red running track with white lane lines along it."""
+    X, Y = sx.outputs[0], sx.outputs[1]; tc = n.new('ShaderNodeTexCoord')
+    gr = noise_of(n, L, tc.outputs['Object'], 2.6, 4, .7)
+    col = mix(n, L, gr, '#9a2a1e', '#c8402a')
+    ln = stripes(n, L, mth(n, L, 'SUBTRACT', X, GEOM['XL'] + .5), 11.8, .07)
+    col = mix(n, L, ln, col, '#f2f0ea')
+    L.new(col, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .8; b.inputs['Coat Weight'].default_value = .3
+    bump_into(n, L, b, gr, .5, .3)
+def box_vapor(n, L, sx, b):
+    """CRUSHFIT: a chalky box floor washed purple by the neon."""
+    tc = n.new('ShaderNodeTexCoord')
+    c1 = noise_of(n, L, tc.outputs['Object'], .08, 6, .6); c2 = noise_of(n, L, tc.outputs['Object'], .5, 4, .6)
+    col = mix(n, L, c2, '#2a1f3e', '#40325a'); col = mix(n, L, mth(n, L, 'MULTIPLY', sstep(n, L, c1, .58, .7), .6), col, '#e6dcf0')
+    L.new(col, b.inputs['Base Color']); b.inputs['Roughness'].default_value = .7; b.inputs['Coat Weight'].default_value = .4
+    bump_into(n, L, b, c2, .4, .4)
+PAL.update({'sun0': ('#ffb02a', .3, 0, .6, .45), 'sun1': ('#ff8a2a', .3, 0, .6, .45), 'sun2': ('#ff5a3a', .3, 0, .6, .45), 'sun3': ('#ff3a6a', .3, 0, .6, .45),
+            'sun4': ('#f02a90', .3, 0, .6, .45), 'sun5': ('#c41aa8', .3, 0, .6, .45),
+            'palm': ('#1a0b2a', .5, 0, .3, 0), 'plateY': ('#ffc21a', .35, 0, .6, .35), 'plinth': ('#e8e0f2', .3, 0, .7, .02), 'collar': ('#ff3dc8', .35, .2, .6, .3)})
+def vapor_sun(cx, cy, r):
+    """A striped synthwave sun sitting on the horizon: slices of the top half, the gaps growing toward the horizon."""
+    bands = [(0, .30), (.34, .52), (.56, .68), (.73, .82), (.87, .93), (.96, 1.0)]
+    for k, (a, b) in enumerate(bands):
+        ya, yb = cy - r + a*r, cy - r + b*r; pts = []
+        for i in range(17):
+            y = ya + (yb - ya)*i/16; pts.append((cx + math.sqrt(max(r*r - (cy - y)**2, 0)), y))
+        pts += [(2*cx - x, y) for x, y in reversed(pts)]
+        prism(pts, .02, .3, 'sun%d' % k, .1)
+def palm(x, y, s=1, lean=0):
+    """A palm tree silhouette: a curved trunk and drooping fronds."""
+    tr = [(x + s*(lean*i*i*.03), y - s*i*5.2, .3) for i in range(9)]; tube(tr, 1.6*s, 'palm', taper=[1 - i*.07 for i in range(9)])
+    tx, ty = tr[-1][0], tr[-1][1]
+    for k in range(7):
+        a = -math.pi/2 + (k - 3)*.52; pts = []
+        for j in range(8):
+            r_ = j*3.4*s; droop = j*j*.16*s
+            pts.append((tx + math.cos(a)*r_, ty + math.sin(a)*r_ + droop, .5))
+        tube(pts, 1.5*s, 'palm', taper=[1, 1.15, 1.1, .95, .8, .6, .4, .2])
 def build_table_gym():
-    g = GEOM; X0, X1, Y0, Y1 = g['X_MIN'], g['X_MAX'], g['Y_MIN'], g['Y_MAX']
+    g = GEOM; X0, X1, Y0, Y1 = g['X_MIN'], g['X_MAX'], g['Y_MIN'], g['Y_MAX']; P = g['POSTER']; H = P['horizon']
     rbox((X0 + X1)/2, (Y0 + Y1)/2, -4, X1 - X0 + 40, Y1 - Y0 + 40, 3, node_mat('cab', tread_mat), 0)
     me = bpy.data.meshes.new('floor'); bm = bmesh.new(); vs = [bm.verts.new(V(x, y, 0)) for x, y in g['PF']]
     f = bm.faces.new(vs); bmesh.ops.triangulate(bm, faces=[f], quad_method='BEAUTY', ngon_method='EAR_CLIP')
-    bm.to_mesh(me); bm.free(); link(bpy.data.objects.new('floor', me), node_mat('floor', floor_gym))
+    bm.to_mesh(me); bm.free(); link(bpy.data.objects.new('floor', me), node_mat('floor', floor_vapor))
     O, OR = g['ORBIT'], g['ORBIT_R']
-    # CARDIO: the left orbit lane is a strip of sled turf with yard lines
-    prism([(g['XL'] + .5, 100), (O['x'] - .5, 100), (O['x'] - .5, 470), (g['XL'] + .5, 470)], 0, .08, node_mat('turf', turf_mat), 0)
-    for i, yy in enumerate(range(130, 460, 60)): text(str((i + 1)*10), 22, yy + 15, .2, 5, 'white', rot=-math.pi/2, depth=.1)
-    label('CARDIO', 40, 300, 9.5, 'white', rot=-math.pi/2, z=.2)
-    text('never heard of her', 44, 192, .2, 3.6, 'white', rot=-math.pi/2, italic=True, depth=.1)
-    # CRUSHFIT: the right orbit lane is a chalky box floor
-    prism([(OR['x'] + .5, 150), (g['XLANE'] - .5, 150), (g['XLANE'] - .5, 480), (OR['x'] + .5, 480)], 0, .08, node_mat('box', box_mat), 0)
-    label('CRUSHFIT', 408, 330, 9, 'yel', rot=-math.pi/2, z=.2, italic=True)
-    text("they'll tell you", 401, 226, .2, 3.4, 'white', rot=-math.pi/2, italic=True, depth=.1)
-    for yy in (430, 445, 460): rbox(408, yy, .1, 22, 4.5, .2, 'yel', .2)
-    # lifting platform: an oak centre with rubber sides in a steel frame
-    px0, px1, py0, py1 = 120, 264, 170, 288
-    prism([(150, py0), (226, py0), (226, py1), (150, py1)], 0, .4, node_mat('wood', wood_mat), .2)
-    for a0, a1 in ((px0, 150), (226, px1)): rbox((a0 + a1)/2, (py0 + py1)/2, 0, a1 - a0, py1 - py0, .35, 'rubberblk', .2)
-    tube([(px0, py0, .6), (px1, py0, .6), (px1, py1, .6), (px0, py1, .6)], .7, 'steelD', cyclic=True, res=3)
-    text('BRUH BARBELL CLUB', 188, 278, .5, 4, 'ink', depth=.1)
-    text('no curls in the squat rack', 160, 180, .5, 3.1, 'white', italic=True, depth=.1)
+    # the poster: the sun on the horizon behind the kettlebells, palms either side, the horizon line in neon
+    vapor_sun(*P['sun']); tube([(O['x'] + 1, H, .4), (OR['x'] - 1, H, .4)], .7, 'neonpink', res=3)
+    palm(100, H - 2, 1.05, -1); palm(374, H - 2, .95, 1)
+    label('A E S T H E T I C', 218, 112, 5.2, 'neoncy', italic=True, z=.2, ol=.1)
+    # CARDIO: the left orbit lane is a running track
+    prism([(g['XL'] + .5, 100), (O['x'] - .5, 100), (O['x'] - .5, 470), (g['XL'] + .5, 470)], 0, .08, node_mat('track', track_mat), 0)
+    label('CARDIO', 42, 300, 9.5, 'white', rot=-math.pi/2, z=.2)
+    text('never heard of her', 42, 192, .2, 3.6, 'white', rot=-math.pi/2, italic=True, depth=.1)
+    for yy in (410, 425, 440): prism([(42 + x*.55, yy + y*.55) for x, y in ARROW], .2, .4, 'neonyel', .1)
+    # CRUSHFIT: the right orbit lane is a purple-washed box floor
+    prism([(OR['x'] + .5, 150), (g['XLANE'] - .5, 150), (g['XLANE'] - .5, 480), (OR['x'] + .5, 480)], 0, .08, node_mat('box', box_vapor), 0)
+    label('CRUSHFIT', 402, 330, 9, 'yel', rot=-math.pi/2, z=.2, italic=True)
+    text("they'll tell you", 402, 226, .2, 3.4, 'white', rot=-math.pi/2, italic=True, depth=.1)
+    for yy in (430, 445, 460): rbox(402, yy, .1, 14, 4.5, .2, 'yel', .2)
+    # the statue on his plinth, the two bros on theirs
+    sx_, sy_ = P['statue']; grp(aesthetic_prince(), sx_, sy_ - 6, 0, .62, .42)
+    label('u mirin brah?', sx_, sy_ + 38, 4.4, 'neoncy', italic=True, z=.2)
+    for (cx, cy), fn, sc_, cap_, mat_ in ((P['chad'], chicken_legs_chad, .58, 'CHICKEN LEGS CHAD', 'white'), (P['knight'], sir_lightweight, .5, 'LIGHT WEIGHT BABY!', 'yel')):
+        rbox(cx, cy + 22, 0, 40, 7, 3, 'plinth', 1); tube([(cx - 20, cy + 26, 1.6), (cx + 20, cy + 26, 1.6)], .5, 'neonpink', res=3)
+        grp(fn(), cx, cy - 6, 0, sc_, .42); text(cap_, cx, cy + 22, 3.1, 3, 'ink', depth=.1)
     # squat rack behind the L-E-G standups: two uprights, J-hooks and a loaded bar
-    for ux in (126, 198):
-        rbox(ux, 194, 0, 6, 6, 22, 'blk', .8)
-        for hy in range(4): sphere(ux, 194, 2 + hy*5, .9, 'steelD', (1, 1, 1), 10)
-    tube([(110, 194, 17), (214, 194, 17)], 1.2, knurl_steel(), res=6)
-    for sxn, cx in ((-1, 118), (1, 206)):
+    sy = g['SUS'][0]['y'] + 10; xa, xb = g['SUS'][0]['x'] - 20, g['SUS'][-1]['x'] + 20
+    for ux in (xa, xb):
+        rbox(ux, sy, 0, 6, 6, 22, 'blk', .8)
+        for hy in range(4): sphere(ux, sy, 2 + hy*5, .9, 'steelD', (1, 1, 1), 10)
+    tube([(xa - 16, sy, 17), (xb + 16, sy, 17)], 1.2, knurl_steel(), res=6)
+    for sxn, cx in ((-1, xa - 8), (1, xb + 8)):
         for k, (r, mat) in enumerate(((10, 'pBlue'), (8.2, 'pYel'))):
-            lathe(plate_prof(r, 2.6), cx + sxn*k*2.8, 194, 17, mat, 48, rot=(0, math.pi/2, 0))
-    text('RERACK YOUR WEIGHTS', 156, 164, .3, 3.4, 'white', depth=.1, outline='ink')
-    # the pre-workout tub lying on its side, open toward the player: the scoop
-    mw = g['MW']; bx0, bx1, by0, by1 = mw['bx0'], mw['bx1'], mw['by0'], mw['by1']; cx = (bx0 + bx1)/2; r = (bx1 - bx0)/2
-    tub = lathe([(0, 0), (r - 1, 0), (r, 1), (r, by1 - by0 - 1), (r - 1.4, by1 - by0), (r - 3, by1 - by0), (r - 3, 2), (0, 2)], cx, by0, 0, 'tubB', 64, rot=(math.pi/2, 0, 0))
-    tub.location = V(cx, by0, r*.55); tub.scale = (1, .55, 1)
-    bd = lathe([(r + .25, 7), (r + .25, 19)], cx, by0, 0, 'tubP', 64, rot=(math.pi/2, 0, 0)); bd.location = V(cx, by0, r*.55); bd.scale = (1, .55, 1)
-    label('PRE', cx, by0 + 13, 8, 'white', z=r*1.1, depth=.4)
-    text('MAX PUMP', cx, by0 + 20, r*1.1, 3.4, 'ink', depth=.2)
-    disc(mw['x'], mw['y'] + 4, -.4, 9, .5, 'hole', .2)
-    lathe([(0, 0), (9, 0), (10, .8), (8, 1.6), (0, 1.8)], mw['x'] - 3, by1 + 9, 0, 'powder', 32, 1.3, .8)   # spilled powder
-    tube([(mw['x'] + 2, by1 + 7, 2.5), (mw['x'] + 14, by1 + 15, 3.5)], .9, 'white')                       # the scoop
-    lathe([(0, 0), (3.4, 0), (3.8, 2.2), (0, 2.6)], mw['x'] + 16, by1 + 16.5, 2, 'white', 32)
-    label('DRY SCOOP AT YOUR OWN RISK', cx, by1 + 26, 3.2, 'neonpink', italic=True, z=.2, ol=.16)
-    # gym TV under the scoop: the game scrolls the announcements across it; the lunk siren next to it
-    T = g['TV']; rbox(T['x'], T['y'], 0, T['w'] + 10, 20, 3, 'tvframe', 1.4); rbox(T['x'], T['y'], 2.8, T['w'] + 2, 13.5, .5, 'glassblk', .2)
-    text('GYM TV', T['x'] - T['w']/2 + 10, T['y'] - 13.5, .1, 3.4, 'white', depth=.1)
-    text('judgement free zone*', T['x'] + 8, T['y'] + 15, .1, 3.4, 'white', italic=True, depth=.1)
-    sx_ = T['x'] + T['w']/2 + 16; disc(sx_, T['y'], 0, 6.5, 2.4, 'chromeP', .8); lathe([(0, 0), (5, 0), (5, 3), (3.6, 6), (0, 7)], sx_, T['y'], 2.4, 'siren', 48)
-    text('LUNK SIREN', sx_, T['y'] + 11, .1, 2.8, 'neonred', depth=.1)
-    # treadmill: aluminium side rails, rollers, the belt and a console showing the speed
+            lathe(plate_prof(r, 2.6), cx + sxn*k*2.8, sy, 17, mat, 48, rot=(0, math.pi/2, 0))
+    # the pre-workout tub lying on its side against the cardio wall, open to the right: the scoop
+    mw = g['MW']; bx0, bx1, by0, by1 = mw['bx0'], mw['bx1'], mw['by0'], mw['by1']; cy = (by0 + by1)/2; r = (by1 - by0)/2; Lt = bx1 - bx0
+    tub = lathe([(0, 0), (r - 1, 0), (r, 1), (r, Lt - 1), (r - 1.4, Lt), (r - 3, Lt), (r - 3, 2), (0, 2)], bx0, cy, 0, 'tubB', 64, rot=(0, math.pi/2, 0))
+    tub.location = V(bx0, cy, r*.55); tub.scale = (.55, 1, 1)
+    bd = lathe([(r + .25, 6), (r + .25, 17)], bx0, cy, 0, 'tubP', 64, rot=(0, math.pi/2, 0)); bd.location = V(bx0, cy, r*.55); bd.scale = (.55, 1, 1)
+    label('PRE', bx0 + 11.5, cy, 6.4, 'white', z=r*1.05, depth=.4, rot=-math.pi/2)
+    disc(mw['x'], mw['y'], -.4, 9, .5, 'hole', .2)
+    lathe([(0, 0), (8, 0), (9, .8), (7, 1.6), (0, 1.8)], mw['x'] + 8, by1 + 8, 0, 'powder', 32, 1.2, .8)   # spilled powder
+    label('DRY SCOOP', mw['x'] + 6, by0 - 9, 3.6, 'neonpink', italic=True, z=.2, ol=.16)
+    # treadmill: aluminium rails, rollers, the belt, and its console at the right end
     TR = g['TREAD']; tx0, tx1, ty0, ty1 = TR['x0'], TR['x1'], TR['y0'], TR['y1']
     rbox((tx0 + tx1)/2, (ty0 + ty1)/2, 0, tx1 - tx0, ty1 - ty0, .3, node_mat('belt', belt_mat), .1)
     for yy in (ty0 - 3, ty1 + 3): rbox((tx0 + tx1)/2, yy, 0, tx1 - tx0 + 10, 5, 1.6, 'alu', .7)
     for xx in (tx0 - 1.5, tx1 + 1.5): tube([(xx, ty0, 1), (xx, ty1, 1)], 1.6, 'chromeP', res=5)
-    rbox(tx0 - 13, (ty0 + ty1)/2, 0, 16, ty1 - ty0 + 14, 3, 'console', 1.4); rbox(tx0 - 13, (ty0 + ty1)/2 - 4, 3, 12, 7, .3, 'glassblk', .2)
-    text('6.0', tx0 - 13, (ty0 + ty1)/2 - 4, 3.4, 4.4, 'ledred', depth=.1); disc(tx0 - 13, (ty0 + ty1)/2 + 7, 3, 2.6, .8, 'neonred', .3)
-    for xx in range(int(tx0) + 18, int(tx1) - 8, 34): prism([(xx + 5, ty1 + 3 - 2), (xx - 3, ty1 + 3), (xx + 5, ty1 + 3 + 2)], 1.6, .4, 'neoncy', .1)
-    # rails: chrome bars with a knurled grip and collar caps
+    rbox(tx1 + 12, (ty0 + ty1)/2, 0, 14, ty1 - ty0 + 10, 3, 'console', 1.4); rbox(tx1 + 12, (ty0 + ty1)/2 - 4, 3, 10, 7, .3, 'glassblk', .2)
+    text('6.0', tx1 + 12, (ty0 + ty1)/2 - 4, 3.4, 4, 'ledred', depth=.1); disc(tx1 + 12, (ty0 + ty1)/2 + 7, 3, 2.4, .8, 'neonred', .3)
+    for xx in range(int(tx0) + 18, int(tx1) - 8, 30): prism([(xx - 5, ty0 - 3 - 2), (xx + 3, ty0 - 3), (xx - 5, ty0 - 3 + 2)], 1.6, .4, 'neoncy', .1)
+    label("WE'RE ALL GONNA", 218, 392, 8, 'white', italic=True, z=.2); label('MAKE IT BRUH', 218, 409, 10, 'neonyel', italic=True, z=.2)
+    # gym TV: the game scrolls the announcements across it; a neon frame around it
+    T = g['TV']; rbox(T['x'], T['y'], 0, T['w'] + 8, T['h'] + 8, 2.4, 'tvframe', 1.2); rbox(T['x'], T['y'], 2.2, T['w'], T['h'], .4, 'glassblk', .2)
+    tube([(T['x'] - T['w']/2 - 4, T['y'] - T['h']/2 - 4, 2.8), (T['x'] + T['w']/2 + 4, T['y'] - T['h']/2 - 4, 2.8), (T['x'] + T['w']/2 + 4, T['y'] + T['h']/2 + 4, 2.8), (T['x'] - T['w']/2 - 4, T['y'] + T['h']/2 + 4, 2.8)], .8, 'neonpink', cyclic=True, res=3)
+    text('judgement free zone*', T['x'], T['y'] + T['h']/2 + 9, .1, 3.2, 'white', italic=True, depth=.1)
+    # rails: chrome bars with a knurled grip and pink collars
     sl = set()
     for s in g['SLING']:
         for a, b in ((s['A'], s['B']), (s['B'], s['C']), (s['C'], s['A'])): sl.add((tuple(a), tuple(b))); sl.add((tuple(b), tuple(a)))
@@ -366,38 +425,29 @@ def build_table_gym():
         if s['kind'] == 'post':
             tube([(s['ax'], s['ay'] + 4, 3.4), (s['bx'], s['by'] - 4, 3.4)], 1.9, km, res=6)
             for yy in (s['ay'] + 2, s['by'] - 2): prism([(s['ax'] + x, yy + y*.55) for x, y in hexagon(5)], 0, 7, 'rubberblk', 1.6, 4); disc(s['ax'], yy, 7, 2, .5, 'chromeP', .2, 24)
-    # W A G M I lane inserts: bumper plates in competition colours
-    for i, ch in enumerate('WAGMI'):
+    # G A I N S lane inserts: bumper plates in competition colours
+    for i, ch in enumerate('GAINS'):
         x = g['LANE_X'][i]; mat = ['pRed', 'pBlue', 'pYel', 'pGrn', 'pWht'][i]
         lathe(plate_prof(11.5, 1.4), x, g['LANE_Y'], 0, mat, 64)
         text(ch, x, g['LANE_Y'] + .5, 1.6, 9.5, 'white' if mat != 'pWht' else 'ink', depth=.2)
     label('we go jim', g['LANE_X'][2], 30, 4.2, 'white', italic=True, z=.1)
-    # aprons: diamond tread plate with chrome-edged name plates
+    # aprons: diamond tread plate with a pink neon edge and chrome-edged name plates
     AL = [(X0, 560), (g['XL'], 560), (158, 634), (166, 646), (166, Y1 + 5), (X0, Y1 + 5)]
     AR = [(g['XLANE'], 560), (278, 634), (270, 646), (270, Y1 + 5), (X1 + 5, Y1 + 5), (X1 + 5, 560)]
     am = node_mat('apron', tread_mat)
-    for A in (AL, AR): prism(A, 0, 9, am, 2.2, 4); tube([(x, y, 9.4) for x, y in A[1:4]], .9, 'collar', res=4)
+    for A in (AL, AR): prism(A, 0, 9, am, 2.2, 4); tube([(x, y, 9.6) for x, y in A[1:4]], .9, 'neonpink', res=4)
     for x0 in (30, 298):
         rbox(x0 + 54, 645, 9, 112, 34, 3, 'chromeP', 1.2); rbox(x0 + 54, 645, 11, 106, 28, 2.4, 'board', 1)
-    text('BRUHBALL', 84, 645, 13.4, 17, 'neonred', depth=.6, outline='ink', ol=.1)
+    text('BRUHBALL', 84, 645, 13.4, 17, 'neonpink', depth=.6, outline='ink', ol=.1)
     text('gym edition', 352, 645, 13.4, 11, 'neoncy', italic=True, depth=.4)
     # plunger lane: the warm-up set
     rbox((g['XLANE'] + g['XR'])/2, 420, .02, g['XR'] - g['XLANE'] - 2, 560, .1, 'board', 0)
     text('WARM UP SET', 436, 470, .12, 8.5, 'neonyel', rot=-math.pi/2, depth=.2, outline='ink')
     prism([(436 + x*.8, 380 + y*.8) for x, y in ARROW], .1, .5, 'neongreen', .2)
-    # the characters and the slogans
-    grp(aesthetic_prince(), 156, 98, 0, .85, .42)
-    label('u mirin brah?', 150, 54, 5, 'neoncy', italic=True, z=.2)
-    grp(chicken_legs_chad(), 116, 444, 0, .92, .42)
-    grp(sir_lightweight(), 322, 450, 0, .78, .42)
-    label('LIGHT WEIGHT BABY!', 322, 403, 4.6, 'yel', italic=True, z=.2)
-    label("WE'RE ALL", 218, 424, 9.5, 'white', italic=True, z=.2); label('GONNA MAKE IT', 218, 440, 9.5, 'white', italic=True, z=.2)
-    label('NEVER SKIP', 218, 500, 11.5, 'neongreen', z=.2); label('LEG DAY', 218, 524, 18, 'neongreen', z=.2)
+    # slogans between the slings
+    label('NEVER SKIP', 218, 504, 11, 'neongreen', z=.2); label('LEG DAY', 218, 527, 17, 'neongreen', z=.2)
     text('DO YOU EVEN LIFT?', 218, 604, .1, 6.4, 'yel', depth=.25, outline='ink', ol=.12)
     prism([(211, 613), (225, 613), (218, 622)], .1, .5, 'neonyel', .3)
-    label('eyes up here bro', 360, 300, 3.6, 'white', italic=True, z=.2, rot=-math.pi/2)
-    label('u mirin?', 362, 386, 3.6, 'white', italic=True, z=.2, rot=-math.pi/2)
-    label('45', 78, 380, 6, 'white', z=.2, rot=-math.pi/2)
     # the drain: a protein shaker seen from above, chocolate shake and a whisk ball, the flip lid open behind it
     tx, ty = g['TOILET']['x'], g['TOILET']['y']
     disc(tx, ty + 2, -.6, 45, 2, 'shaker', .8, 72, 1, 19/45)
@@ -411,8 +461,8 @@ def build_table_gym():
     # ramp mouths: steel lip, arrow insert and the shot's name
     for Rr in g.get('RAMPS', []):
         cx = (Rr['mx0'] + Rr['mx1'])/2; rbox(cx, Rr['my'], 0, Rr['mx1'] - Rr['mx0'] - 2, 3, 1.2, 'chromeP', .5)
-        prism([(cx + x, Rr['my'] + 44 + y) for x, y in ARROW], 0, .5, 'insert', .2); tube(ellipse_pts(cx, Rr['my'] + 44, 11.5, 11.5, .4, 40), .55, 'collar', cyclic=True)
-        label(Rr['name'], cx, Rr['my'] + 62, 7.2, 'white', z=.1)
+        prism([(cx + x, Rr['my'] + 40 + y) for x, y in ARROW], 0, .5, 'insert', .2); tube(ellipse_pts(cx, Rr['my'] + 40, 11.5, 11.5, .4, 40), .55, 'collar', cyclic=True)
+        label(Rr['name'], cx, Rr['my'] + 58, 6.6, 'white', z=.1)
     for q in g.get('INLANES', []): prism(star_pts(q['x'], q['y'], 6.5, 2.8), 0, .5, 'insert', .2); tube(ellipse_pts(q['x'], q['y'], 8.5, 8.5, .4, 32), .45, 'collar', cyclic=True)
 
 # ---------------- ramps: barbell wireforms ----------------
@@ -495,7 +545,7 @@ def s_mirror():
     o.append(tube([(cx - 4, 6, 3.4), (cx - 1, 1, 3.4), (cx + 3, 3.5, 3.4)], 1.1, 'skin')); o.append(sphere(cx - 1, 1.6, 3.6, 1.8, 'skin', (1, 1, .4), 12))
     o.append(rbox(cx + 4, -5, 3.3, 3.2, 5.4, .6, 'phone', .4))
     return o
-for _i, _ch in enumerate('WAGMI'):
+for _i, _ch in enumerate('GAINS'):
     def _mkl(ch=_ch, mat=['pRedH', 'pBlueH', 'pYelH', 'pGrnH', 'pWhtH'][_i]):
         def build(): return [lathe(plate_prof(11.5, 1.6), 0, 0, 0, mat, 64)] + text(ch, 0, .5, 1.8, 10, 'ink', depth=.25)
         SPR.append(('lane' + ch, 28, 28, 14, 14, build))
@@ -508,6 +558,32 @@ for _ch in 'LEG':
                 return o + text(ch, 0, .2, 6.8, 7.6, 'ink' if hot else 'white', depth=.4)
             SPR.append(('sus' + ch + ('Hot' if hot else ''), 22, 12, 11, 6, build))
         _mki()
+def leg_flipper(sign):
+    """A leg as a flipper, pivot at the hip (0,0), pointing along +x or -x: shorts, a thick quad, a knee, a calf, a sock and a sneaker at the tip."""
+    sx = lambda x: sign*x
+    E = [('c', sx(-1), 0, sx(17), 0, 4, 6.6), ('e', sx(9), -.5, 5, 8, 6.6, 4.6, 0),          # thigh and the quad
+         ('b', sx(19), 0, 4, 4.6),                                                          # knee
+         ('e', sx(26), -.6, 4, 6.4, 5.2, 4, 0), ('c', sx(19), 0, sx(35), 0, 3.6, 3.4)]        # calf and shin
+    o = [meta('mbLeg', 'skin', E, .35)]
+    o.append(rbox(sx(-1), 0, 1, 13, 15.5, 8.6, 'tank', 2.4)); o.append(rbox(sx(5.6), 0, 1.6, 1.4, 15.8, 8.4, 'band', .5))   # shorts with a pink hem
+    o.append(tube([(sx(33), 0, 3.6), (sx(37.5), 0, 3.6)], 3.7, 'white', res=6))                                          # sock
+    o.append(tube([(sx(34.4), 0, 3.6), (sx(35.4), 0, 3.6)], 3.85, 'band', res=6))
+    o.append(sphere(sx(42.5), 0, 3.4, 5.6, 'kbody', (1.05, .82, .62), 32)); o.append(sphere(sx(43), 0, 1.4, 5.8, 'white', (1.02, .84, .32), 32))   # sneaker and sole
+    o.append(tube([(sx(39), -2.2, 6.4), (sx(41), 2.2, 6.4)], .45, 'white')); o.append(tube([(sx(41), -2.2, 6.6), (sx(43), 2.2, 6.6)], .45, 'white'))  # laces
+    o.append(disc(0, 0, 9.4, 2.3, 1.2, 'chromeP', .4, 24))
+    return o
+@sprite('flipLegL', 66, 26, 12, 13)
+def s_legL(): return leg_flipper(1)
+@sprite('flipLegR', 66, 26, 54, 13)
+def s_legR(): return leg_flipper(-1)
+@sprite('ballPlate', 40, 40, 20, 20)
+def s_ball_plate():
+    """The ball as a 45 lb plate seen face on, modelled at radius 16 like the other balls: a yellow rubber rim, a chrome face and hub."""
+    o = [lathe(plate_prof(15.2, 7, .2, .16), 0, 0, 0, 'plateY', 64)]
+    o.append(lathe([(10.4, 0), (12.4, 0), (12.4, .6), (10.4, .6)], 0, 0, 6.2, 'chromeP', 64))
+    o.append(lathe([(0, 0), (4.4, 0), (4.4, 1.4), (0, 1.4)], 0, 0, 6, 'chromeP', 48)); o.append(disc(0, 0, 7.2, 1.8, .4, 'hole', .1, 24))
+    o += text('45', 0, -7.6, 6.4, 6.4, 'ink', depth=.4); o += text('LB', 0, 7.6, 6.4, 4.4, 'ink', depth=.4)
+    return o
 @sprite('plunger', 26, 12, 13, 4)
 def s_plunger(): return [rbox(0, 2.5, 0, 20, 5, 6, 'plunger', 2), disc(0, 2.5, 5.6, 3, 1, 'chromeP', .3, 24)]
 

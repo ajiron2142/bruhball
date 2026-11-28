@@ -79,22 +79,22 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow
   <div class="brand">
     <div class="eyebrow">Gym Edition · do you even lift?</div>
     <h1>BRUHBALL</h1>
-    <p>Spell W-A-G-M-I, chase the pump at the pre-workout scoop, and whatever you do, never skip leg day.</p>
+    <p>Spell G-A-I-N-S, chase the pump at the pre-workout scoop, and whatever you do, never skip leg day.</p>
     <div class="emo" aria-hidden="true">💪🏋️🦵🥤</div>
   </div>
   <div class="card">
     <ul class="help">
       <li><b>Tap left or right</b> to flip that side.</li>
       <li><b>Hold anywhere</b> to pull the plunger, let go to yeet.</li>
-      <li class="more"><b>Pre-workout scoop</b> (middle): every scoop raises the pump. More pump, more aura.</li>
+      <li class="more"><b>Pre-workout scoop</b> (left, at the end of the BULK ramp): every scoop raises the pump. More pump, more aura.</li>
       <li class="more"><b>LEG DAY ramp</b> (left): hit it every ball, or the table counts it as a skipped leg day. Light L-E-G for Never Skip Leg Day mode.</li>
-      <li class="more"><b>Knock down all three plates</b> (left) for Sir Lightweight. Cardio is the left orbit, CrushFit is the right orbit, and the treadmill in the middle drags you left.</li>
-      <li class="more"><b>Spell W-A-G-M-I</b> up top to raise your multiplier. We're all gonna make it.</li>
+      <li class="more"><b>Knock down all three plates</b> (right) for Sir Lightweight. Cardio is the left orbit, CrushFit is the right orbit, and the treadmill in the middle drags you left.</li>
+      <li class="more"><b>Spell G-A-I-N-S</b> up top to raise your multiplier. We're all gonna make it, bruh.</li>
       <li class="more"><b>Random chaos</b> happens. Not a bug, it's the vibe.</li>
     </ul>
     <div class="stat"><span>Best aura</span><span id="bestTitle">0</span></div>
-    <div class="row skins"><button class="btn dim" id="flipSkin" type="button">Flippers: Clean</button>
-    <button class="btn dim" id="ballSkin" type="button">Ball: Pearl</button></div>
+    <div class="row skins"><button class="btn dim" id="flipSkin" type="button">Flippers: Legs</button>
+    <button class="btn dim" id="ballSkin" type="button">Ball: 45 plate</button></div>
     <div class="row"><a class="btn dim tableLink" href="../index.html">Classic table</a><a class="btn dim tableLink" href="../gas/index.html">Gas station table</a><a class="btn dim tableLink" href="../stonks/index.html">Stonks table</a></div>
     <p class="note" id="lockNote"></p>
     <p class="turn">Turn your phone sideways for max chaos.</p>
@@ -145,17 +145,19 @@ function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
 /* ================= skins: clean parts by default, goofy ones unlock as you play ================= */
 const SKINS = {
   flip: [
+    { id: 'legs', name: 'Legs', L: 'flipLegL', R: 'flipLegR' },
     { id: 'clean', name: 'Clean', L: 'flipCleanL', R: 'flipCleanR' },
     { id: 'hotdog', name: 'Hot dogs', L: 'flipL', R: 'flipR', need: 'Hot dog flippers: hit 3 ramps in one game' },
   ],
   ball: [
+    { id: 'plate', name: '45 plate', spr: 'ballPlate', face: false, spin: true },
     { id: 'pearl', name: 'Pearl', spr: 'ballPearl', face: false },
     { id: 'googly', name: 'Googly', spr: 'ball', face: true, need: 'Googly ball: microwave the ball up to fry level 3' },
   ],
 };
 let unlocked = []; try { unlocked = JSON.parse(lsGet('bruhball3d-unlocks') || '[]'); } catch (_) {} if (!Array.isArray(unlocked)) unlocked = [];
 const isOpen = sk => !sk.need || unlocked.includes(sk.id);
-const skinPick = { flip: lsGet('bruhball3d-skin-flip') || 'clean', ball: lsGet('bruhball3d-skin-ball') || 'pearl' };
+const skinPick = { flip: lsGet('bruhgym-skin-flip') || 'legs', ball: lsGet('bruhgym-skin-ball') || 'plate' };
 function skin(kind) { const list = SKINS[kind], sk = list.find(q => q.id === skinPick[kind]); return sk && isOpen(sk) ? sk : list[0]; }
 function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -192,37 +194,42 @@ const GATE = seg(XLANE, 140, XR, 126, { oneway: true, kind: 'gate', t: 1, e: 0.2
 const plSeg = seg(XLANE, 664, XR, 664, { kind: 'plunger', e: 0.05, t: 2, draw: false });
 chain([[XL, 560], [158, 634]], { t: 3 });                      // inlane slopes down to the flippers
 chain([[XLANE, 560], [278, 634]], { t: 3 });
-// left orbit (CARDIO) and right orbit (CRUSHFIT): guide walls split a lane off each side and curve into the top arch
+// bridge from each inlane onto the top of its flipper pivot, so a slow ball can't sit in the crease between them
+seg(158, 634, 169.8, 636.4, { t: 3 }); seg(278, 634, 266.2, 636.4, { t: 3 });
+// left orbit (CARDIO): a running track split off the left wall; right orbit (CRUSHFIT): a box floor split off the right
 const ORBIT = { x: 54, y0: 430, cy: 110, r: 48, a1: 1.32 * Math.PI, sense: [214, 300] };
 chain([[ORBIT.x, ORBIT.y0], [ORBIT.x, ORBIT.cy], ...arcPts(102, ORBIT.cy, ORBIT.r, Math.PI, ORBIT.a1, 10).slice(1)], { t: 2.5, e: .4 });
 const ORBIT_R = { x: 392, y0: 456, cy: 150, r: 34, sense: [236, 300] };
 chain([[ORBIT_R.x, ORBIT_R.y0], [ORBIT_R.x, ORBIT_R.cy], ...arcPts(358, ORBIT_R.cy, ORBIT_R.r, 0, -.45 * Math.PI, 8).slice(1)], { t: 2.5, e: .4 });
-// top lanes: W A G M I, offset right so they feed the kettlebells
-const LANE_X = [210, 246, 282, 318, 354], LANE_Y = 62, LETTERS = 'WAGMI';
-for (const x of [192, 228, 264, 300, 336, 372]) seg(x, 48, x, 76, { t: 2.5, e: 0.5, kind: 'post' });
+// top lanes: G A I N S, centred over the kettlebells
+const LANE_X = [150, 184, 218, 252, 286], LANE_Y = 62, LETTERS = 'GAINS';
+for (const x of [133, 167, 201, 235, 269, 303]) seg(x, 48, x, 76, { t: 2.5, e: 0.5, kind: 'post' });
 // slingshots (kick edge last): foam pads
 const SLING = [
   { A: [54, 488], B: [54, 552], C: [118, 585] },
   { A: [382, 488], B: [382, 552], C: [318, 585] },
 ];
 SLING.forEach((s, i) => { seg(...s.A, ...s.B, { e: .4 }); seg(...s.B, ...s.C, { e: .4 }); s.kick = seg(...s.C, ...s.A, { kind: 'sling', id: i, e: 0.5 }); s.flash = 0; s.cool = 0; });
-// kettlebell pop bumpers: one nest under the lanes, up and right
-const BUMPERS = [{ x: 252, y: 132, r: 17 }, { x: 322, y: 128, r: 17 }, { x: 288, y: 186, r: 17 }];
+// kettlebell pop bumpers: one nest under the top lanes, in front of the sunset
+const BUMPERS = [{ x: 180, y: 140, r: 17 }, { x: 256, y: 140, r: 17 }, { x: 218, y: 198, r: 17 }];
 BUMPERS.forEach((b, i) => { b.flash = 0; b.cool = 0; b.ring = 0; b.blink = Math.random() * 4; circs.push({ x: b.x, y: b.y, r: b.r, e: 0.5, kind: 'bumper', id: i }); });
-// pre-workout scoop in the middle: a tub open at the bottom, the saucer inside
-const MW = { x: 218, y: 240, bx0: 198, bx1: 238, by0: 220, by1: 250 };
-chain([[MW.bx0, MW.by1], [MW.bx0, MW.by0], [MW.bx1, MW.by0], [MW.bx1, MW.by1]], { t: 2, kind: 'mwbox', e: .3 });
-// 45 plate drop targets on the cardio wall
-const NPCS = [356, 380, 404].map((y, i) => ({ y, fall: 0, s: seg(59, y - 10, 59, y + 10, { kind: 'drop', id: i, t: 2, e: .35, draw: false }) }));
-// standups on the CrushFit wall: the guy staring, and the mirror
+// pre-workout scoop: the tub lies on its side against the cardio wall, open to the right, the saucer at its mouth
+const MW = { x: 92, y: 330, bx0: 57, bx1: 80, by0: 314, by1: 346 };
+chain([[MW.bx0, MW.by0], [MW.bx1, MW.by0], [MW.bx1, MW.by1 - 20]], { t: 2, kind: 'mwbox', e: .3 });
+chain([[MW.bx1, MW.by1 - 4], [MW.bx1, MW.by1], [MW.bx0, MW.by1]], { t: 2, kind: 'mwbox', e: .3 });
+// 45 plate drop targets on the inside of the CrushFit wall
+const NPCS = [292, 316, 340].map((y, i) => ({ y, fall: 0, s: seg(387, y - 10, 387, y + 10, { kind: 'drop', id: i, t: 2, e: .35, draw: false }) }));
+// standups: the guy staring on the cardio wall, the mirror on the CrushFit wall
 const STANDS = [
-  { x: 388, y: 300, k: 'STARE' }, { x: 388, y: 384, k: 'MIRROR' },
+  { x: 59, y: 398, k: 'STARE' }, { x: 387, y: 404, k: 'MIRROR' },
 ].map((st, i) => Object.assign(st, { cool: 0, flash: 0, s: seg(st.x, st.y - 8, st.x, st.y + 8, { kind: 'stand', id: i, t: 2, e: .45, draw: false }) }));
 // no spinner on this table (the treadmill takes the middle)
 const SPIN = { x: -999, y: -999, a: 0, w: 0, base: 0, len: 27, t: 4.5, hub: 9, cool: 0 };
-// treadmill belt: drags the ball to the left; the gym TV scrolls under the scoop
-const TREAD = { x0: 156, x1: 280, y0: 372, y1: 400, push: -650 };
-const TV = { x: 218, y: 300, w: 92 };
+// treadmill belt across the middle: drags the ball left, toward the LEG DAY ramp; the gym TV below it
+const TREAD = { x0: 160, x1: 276, y0: 346, y1: 372, push: -650 };
+const TV = { x: 218, y: 452, w: 150, h: 40 };
+// the poster: horizon line and sun behind the kettlebells, the statue on the right, the two bros on their plinths
+const POSTER = { horizon: 250, sun: [218, 250, 92], statue: [346, 186], chad: [94, 466], knight: [334, 466] };
 // flippers
 const FLIP = [
   { px: 168, py: 640, L0: 42, len: 42, r1: 7, r2: 4, rest: 0.5, up: -0.5, a: 0.5, w: 0, side: 0 },
@@ -253,22 +260,22 @@ function mkRamp(o) {
   return Object.assign(o, { pts, s, L, crest: 100, lit: 0 });
 }
 const RAMPS = [
-  // LEG DAY (high): up the left, a hairpin over the cardio lane, down onto the left inlane
-  mkRamp({ name: 'LEG DAY', mx0: 92, mx1: 128, my: 300, h: 50, zEnd: 3, drop: 170, out: 'inlaneL', layer: 'hi',
-    ctrl: [[110, 300], [110, 252], [111, 204], [113, 166], [114, 136], [106, 112], [88, 100], [66, 100], [48, 112], [39, 134], [37, 170], [37, 240], [37, 340], [37, 440], [38, 500], [42, 540], [52, 564]] }),
-  // BULK (low): up the right, curling left over into the pre-workout scoop
-  mkRamp({ name: 'BULK', mx0: 300, mx1: 336, my: 320, h: 22, zEnd: 14, drop: 70, out: 'mw', layer: 'lo',
-    ctrl: [[318, 320], [319, 292], [316, 266], [304, 248], [284, 238], [262, 235], [244, 237], [230, 240]] }),
+  // LEG DAY (high): up the left, over the top lanes and down the right side onto the right inlane
+  mkRamp({ name: 'LEG DAY', mx0: 118, mx1: 154, my: 300, h: 50, zEnd: 3, drop: 170, out: 'inlane', layer: 'hi',
+    ctrl: [[136, 300], [136, 252], [137, 204], [139, 160], [146, 126], [162, 102], [196, 90], [270, 88], [330, 90], [366, 100], [390, 124], [399, 160], [399, 240], [399, 340], [399, 440], [398, 500], [394, 540], [384, 564]] }),
+  // BULK (low): under the kettlebells and down into the pre-workout scoop
+  mkRamp({ name: 'BULK', mx0: 300, mx1: 336, my: 276, h: 22, zEnd: 14, drop: 110, out: 'mw', layer: 'lo',
+    ctrl: [[318, 276], [320, 254], [312, 238], [290, 234], [240, 235], [170, 236], [132, 240], [110, 254], [98, 276], [94, 300], [92, 318]] }),
 ];
 for (const R of RAMPS) { seg(R.mx0, R.my, R.mx0 - 6, R.my + 26, { t: 2 }); seg(R.mx1, R.my, R.mx1 + 6, R.my + 26, { t: 2 }); }
 // inlane rollovers: rolling one lights the ramp on the other side
 const INLANES = [{ x: 97, y: 591, ramp: 1, flash: 0 }, { x: 339, y: 591, ramp: 0, flash: 0 }];
-// L E G standups beside the scoop (the squat rack)
-const SUS = [142, 164, 186].map((x, i) => ({ x, y: 206, ch: 'LEG'[i], on: 0, flash: 0, cool: 0, s: seg(x - 8, 206, x + 8, 206, { kind: 'sus', id: i, t: 3, e: .45, draw: false }) }));
+// L E G standups under the kettlebells (the squat rack)
+const SUS = [190, 218, 246].map((x, i) => ({ x, y: 258, ch: 'LEG'[i], on: 0, flash: 0, cool: 0, s: seg(x - 8, 258, x + 8, 258, { kind: 'sus', id: i, t: 3, e: .45, draw: false }) }));
 const DRAIN_Y = 684, TOILET = { x: 218, y: 676 };
 const X_MIN = -10, X_MAX = 470, Y_MIN = -40, Y_MAX = 720, VIEW_W = X_MAX - X_MIN;
 const PF = [[158, 634], [XL, 560], [XL, 110], ...ARC, [XR, 110], [XR, 700], [XLANE, 700], [XLANE, 560], [278, 634], [268, 716], [168, 716]];
-const GEOX = { TABLE: 'gym', ORBIT, ORBIT_R, TREAD, TV, RAMPS: RAMPS.map(R => ({ name: R.name, mx0: R.mx0, mx1: R.mx1, my: R.my, h: R.h, out: R.out, layer: R.layer, pts: R.pts })), INLANES: INLANES.map(q => ({ x: q.x, y: q.y })), SUS: SUS.map(q => ({ x: q.x, y: q.y, ch: q.ch })) };
+const GEOX = { TABLE: 'gym', ORBIT, ORBIT_R, TREAD, TV, POSTER, NPCS: NPCS.map(n => n.y), STANDS: STANDS.map(st => ({ x: st.x, y: st.y, k: st.k })), RAMPS: RAMPS.map(R => ({ name: R.name, mx0: R.mx0, mx1: R.mx1, my: R.my, h: R.h, out: R.out, layer: R.layer, pts: R.pts })), INLANES: INLANES.map(q => ({ x: q.x, y: q.y })), SUS: SUS.map(q => ({ x: q.x, y: q.y, ch: q.ch })) };
 
 /* ================= game state ================= */
 const G = {
@@ -738,8 +745,9 @@ function stepBall(b, dt) {
   }
   const mv = ev.zoomies ? 2300 : MAXV0, sp2 = b.vx * b.vx + b.vy * b.vy;
   if (sp2 > mv * mv) { const k = mv / Math.sqrt(sp2); b.vx *= k; b.vy *= k; }
-  // ball size follows the current chaos (not in the plunger lane, it would get stuck)
-  const tr = b.x > XLANE - 4 && b.y > 120 ? BR0 : BR0 * ev.rScale; b.r += (tr - b.r) * Math.min(1, dt * 5);
+  // ball size follows the current chaos (not in the plunger lane, and not in the channels behind the slingshots: a big ball would get stuck)
+  const mx = b.x > 218 ? 436 - b.x : b.x, behindSling = b.y > 470 && mx < 160 && (mx < 60 || b.y > 546 + (mx - 54) * .52);
+  const tr = (b.x > XLANE - 4 && b.y > 120) || behindSling ? Math.min(BR0, BR0 * ev.rScale) : BR0 * ev.rScale; b.r += (tr - b.r) * Math.min(1, dt * (behindSling ? 10 : 5));
   // sensors
   for (let i = 0; i < 5; i++) { const inside = Math.abs(b.x - LANE_X[i]) < 12 && Math.abs(b.y - LANE_Y) < 9; if (inside && !b.laneIn[i]) laneHit(i); b.laneIn[i] = inside; }
   if (!G.held && G.mwCool <= 0 && G.mode === 'play' && Math.hypot(b.x - MW.x, b.y - MW.y) < 8 && sp2 < 720 * 720) mwCatch(b);
@@ -790,13 +798,13 @@ function rampDone(b) {
     SFX.lane(); vibrate(14);
   }
   R.lit = 0;
-  if (R.out === 'inlaneL') { const sp = 360; b.x = 52; b.y = 567; b.vx = .892 * sp; b.vy = .452 * sp; }
+  if (R.out === 'inlane') { const sp = 360; b.x = 382; b.y = 566; b.vx = -.892 * sp; b.vy = .452 * sp; }
   else if (!G.held && G.mode === 'play') mwCatch(b);
-  else { b.x = MW.x; b.y = MW.y + 16; b.vx = 0; b.vy = 60; }
+  else { b.x = MW.x; b.y = MW.y - 14; b.vx = 0; b.vy = 40; }
 }
 // ================= gym table rules (injected by tools/make-gym.py) =================
 // A parody of internet gym culture. Every character is original: Sir Lightweight (the screaming mega champ),
-// the Aesthetic Prince (arms out, shuffling), Chicken Legs Chad (never trains legs). No real people.
+// the Aesthetic Prince (the marble statue in front of the sunset), Chicken Legs Chad (never trains legs). No real people.
 const GYM_TV = [
   'RERACK YOUR WEIGHTS', 'WIPE DOWN THE BENCH', 'NO CURLS IN THE SQUAT RACK', 'MONDAY IS INTERNATIONAL CHEST DAY',
   'PLANET CHILLNESS: LUNK SIREN ARMED', 'ANABOLIC WINDOW CLOSES IN 29:59', 'BROSCIENCE CERTIFIED', 'MEAL PREP SUNDAY: 21 CONTAINERS',
@@ -805,7 +813,7 @@ const GYM_TV = [
   'BENCH 3: PHONE GUY, 20 MIN', 'SHAKER SMELL REPORTED IN LOT B', 'ACTUALLY BRO, YOUR FORM...', 'DO I HAVE POTENTIAL? 18 Y/O 140 LB',
   'CURLS FOR THE GIRLS', 'QUARTER SQUAT PR (SURE)', 'WE GO JIM', '5AM CLUB: NOBODY TALKS', 'NEW YEAR NEW ME (EMPTY BY FEB)',
   'FILLING THE SLEEVES', 'FULL GEAR FOR A 10 LB CURL', 'ONE MORE REP (x5)', 'CARDIO KILLS GAINS (IT DOES NOT)', 'NEVER SKIP LEG DAY',
-  "WE'RE ALL GONNA MAKE IT", 'U MIRIN BRAH?', 'CHECK YOUR EGO', 'SLEEPER BUILD SEASON', 'DIRTY BULK: PIZZA IS CARBS',
+  "WE'RE ALL GONNA MAKE IT BRUH", 'U MIRIN BRAH?', 'CHECK YOUR EGO', 'SLEEPER BUILD SEASON', 'DIRTY BULK: PIZZA IS CARBS',
 ];
 const LEG_EXCUSES = ['legs are tomorrow', 'my knee is acting up', 'running is leg day', 'I play soccer, legs are fine', 'leg day? I do cardio', 'jeans won\'t fit', 'legs are genetic bro', 'saving legs for summer'];
 function gymReset() {
@@ -837,36 +845,36 @@ function crushfit(b) {
 }
 function legDayDone(R, lit) {
   G.legDay = true; G.legDays++;
-  const x3 = G.neverT > 0 ? 3 : 1; addScore(4000 * x3, 54, 540);
+  const x3 = G.neverT > 0 ? 3 : 1; addScore(4000 * x3, 384, 540);
   if (G.neverT > 0) cap('LEG DAY x3', '🦵', '#39ff14', 1.1, 1.4);
   else cap(pick(['LEG DAY COMPLETE', 'NEVER SKIP LEG DAY', 'FRIENDS DON\'T SKIP LEGS', 'BELOW PARALLEL']), '🦵', lit ? '#ffe100' : '#39ff14', 1, 1.5);
   if (G.legDays % 3 === 0) { cap('POST LEG DAY WADDLE', '🐧', '#fff', .95, 1.6); G.jellyT = Math.max(G.jellyT, 6); }
 }
 function bulkDone(R, lit) {
-  addScore(1500, 230, 250);
-  float(260, 250, pick(['dirty bulk', 'see food diet', 'eat big lift big', 'pizza is carbs', 'bulking szn']), '#ffb84a');
+  addScore(1500, 110, 300);
+  float(120, 290, pick(['dirty bulk', 'see food diet', 'eat big lift big', 'pizza is carbs', 'bulking szn']), '#ffb84a');
 }
 function neverSkip() {
-  G.neverT = 20; RAMPS[0].lit = 20; addScore(7500, 164, 190);
+  G.neverT = 20; RAMPS[0].lit = 20; addScore(7500, 218, 240);
   cap('NEVER SKIP LEG DAY MODE', '🦵🔥', '#39ff14', 1.1, 2); SFX.airhorn(); say('never skip leg day', .5, .9); shake(5); chromaT = .25;
 }
 function plateHit(n, b) {
   const down = NPCS.filter(q => !q.s.on).length;
-  addScore(750, 70, n.y); SFX.clank(); shake(3); vibrate(14);
-  burst(64, n.y, 8, ['#2a2a30', '#d8d8e0', '#fff'], 60, 160, .5);
-  float(84, n.y - 12, ['one plate', 'two plates', 'three plates'][down - 1] || 'plate', '#ddd');
+  addScore(750, 370, n.y); SFX.clank(); shake(3); vibrate(14);
+  burst(380, n.y, 8, ['#2a2a30', '#d8d8e0', '#fff'], 60, 160, .5);
+  float(352, n.y - 12, ['one plate', 'two plates', 'three plates'][down - 1] || 'plate', '#ddd');
   if (down === 3) {
-    G.plates++; G.npcReset = 2.2; addScore(7500 * Math.min(4, G.plates), 90, 380); flash(.25); SFX.airhorn();
+    G.plates++; G.npcReset = 2.2; addScore(7500 * Math.min(4, G.plates), 340, 320); flash(.25); SFX.airhorn();
     cap(G.plates % 2 ? 'LIGHT WEIGHT BABY!' : 'JUST A PEANUT!', '🏋️', '#ffe100', 1.15, 1.6);
     setTimeout(() => cap('YEAH BUDDY!', '💪', '#ff5a3c', 1.1, 1.4), 650);
     say(G.plates % 2 ? 'light weight baby' : 'yeah buddy', .4, .95);
-    if (G.plates >= 3) float(110, 360, 'ego lift: PR or ER', '#ff8a8a');
+    if (G.plates >= 3) float(330, 360, 'ego lift: PR or ER', '#ff8a8a');
   }
 }
 function stareHit(st) {
-  G.stares++; addScore(1500, 360, st.y); SFX.lane();
+  G.stares++; addScore(1500, 90, st.y); SFX.lane();
   if (G.stares % 3 === 0) cap('STARED FOR TOO LONG', '👀', '#ff8fd0', 1, 1.5);
-  else float(340, st.y - 14, pick(['is he mirin?', 'locked eyes in the mirror', 'awkward', 'gym crush spotted', 'he thinks you\'re mirin', '👀']), '#ffb3e0');
+  else float(100, st.y - 14, pick(['is he mirin?', 'locked eyes in the mirror', 'awkward', 'gym crush spotted', 'he thinks you\'re mirin', '👀']), '#ffb3e0');
 }
 function mirrorHit(st) {
   G.selfies++; addScore(2000, 360, st.y); SFX.shutter(); flash(.25);
@@ -875,8 +883,9 @@ function mirrorHit(st) {
 }
 function wagmi() {
   G.wagmi++; G.shuffleT = 8; SFX.shuffle();
-  cap("WE'RE ALL GONNA MAKE IT BRAH x" + G.mult, '🙌', '#ffe100', 1.15, 2.2); say("we're all gonna make it", .45, .9);
-  setTimeout(() => cap('U MIRIN?', '😤', '#7fe8ff', 1, 1.3), 1200);
+  cap("WE'RE ALL GONNA MAKE IT BRUH", '🙌', '#ffe100', 1.15, 2.2); say("we're all gonna make it bruh", .45, .9);
+  setTimeout(() => cap('GAINS x' + G.mult, '💪', '#ff4fd8', 1, 1.3), 1100);
+  setTimeout(() => cap('U MIRIN?', '😤', '#7fe8ff', 1, 1.3), 2400);
 }
 function nattyOrNot(x, y) {
   cap('NATTY OR NOT?', '🧐', '#fff', 1, 1.3);
@@ -888,14 +897,17 @@ function gruntCheck(b, vn) {
 }
 function gymTick(dt) {
   if (G.neverT > 0) { G.neverT -= dt; RAMPS[0].lit = Math.max(RAMPS[0].lit, .5); if (G.neverT <= 0 && G.mode === 'play') { G.jellyT = 8; cap('LEGS ARE JELLY', '🦵', '#fff', 1, 1.5); } }
-  if (G.jellyT > 0) G.jellyT -= dt;
+  if (G.jellyT > 0) {   // jelly legs: the flippers wobble on purpose, and say so
+    G.jellyT -= dt; G.jellyF = (G.jellyF || 0) - dt;
+    if (G.jellyF <= 0 && G.mode === 'play') { G.jellyF = 1.4; float(FLIP[0].px + 22, FLIP[0].py - 22, 'jelly legs 🦵', '#ffd0f0'); float(FLIP[1].px - 22, FLIP[1].py - 22, 'jelly legs 🦵', '#ffd0f0'); }
+  }
   if (G.shuffleT > 0) G.shuffleT -= dt;
   if (G.windowT > 0) G.windowT -= dt;
   if (G.treadMsg > 0) G.treadMsg -= dt;
   if (G.gruntCool > 0) G.gruntCool -= dt;
   G.tvT = (G.tvT || 0) + dt; if (G.tvT > 4.2) { G.tvT = 0; G.tvI = ((G.tvI | 0) + 1) % GYM_TV.length; }
 }
-function jelly(f) { return G.jellyT > 0 ? Math.sin(G.time * 28 + f.side * 2) * .09 * Math.min(1, G.jellyT / 2) : 0; }
+function jelly(f) { return G.jellyT > 0 ? Math.sin(G.time * 13 + f.side * 2) * .2 * Math.min(1, G.jellyT / 2) : 0; }
 function drawGym() {
   // treadmill belt: slats sliding left
   const T = TREAD, w = T.x1 - T.x0, h = T.y1 - T.y0;
@@ -907,12 +919,12 @@ function drawGym() {
   g.restore();
   // gym TV: one announcement at a time, scrolling
   const tv = GYM_TV[G.tvI | 0] || GYM_TV[0], k = (G.tvT || 0) / 4.2, cx = TV.x, cy = TV.y;
-  g.save(); g.beginPath(); g.rect(cx - TV.w / 2, cy - 6, TV.w, 12); g.clip();
-  g.font = `7px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
-  const tw = g.measureText(tv).width, x = cx + TV.w / 2 - k * (TV.w + tw);
-  g.fillStyle = '#ff4d3a'; g.shadowColor = 'rgba(255,60,40,.8)'; g.shadowBlur = 4; g.fillText(tv, x, cy + .5);
+  g.save(); g.beginPath(); g.rect(cx - TV.w / 2, cy - TV.h / 2, TV.w, TV.h); g.clip();
+  g.font = `${TV.h * .5}px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  const tw = g.measureText(tv).width, x = cx + TV.w / 2 - k * (TV.w + tw) * 1.15;
+  g.fillStyle = '#ff5ad8'; g.shadowColor = 'rgba(255,60,200,.9)'; g.shadowBlur = 5; g.fillText(tv, x, cy + 1);
   g.restore();
-  // shuffle rave lights after W-A-G-M-I
+  // shuffle rave lights after G-A-I-N-S
   if (G.shuffleT > 0 && !chill) {
     const a = Math.min(1, G.shuffleT / 2);
     ['rgba(255,60,200,.22)', 'rgba(60,230,255,.22)', 'rgba(255,230,60,.2)'].forEach((c, i) => {
@@ -920,7 +932,7 @@ function drawGym() {
       glow(bx, by, 90, c, a);
     });
   }
-  if (G.neverT > 0 && Math.sin(G.time * 10) > 0) glow(110, 330, 30, 'rgba(80,255,80,.5)');
+  if (G.neverT > 0 && Math.sin(G.time * 10) > 0) glow(136, 322, 30, 'rgba(80,255,80,.5)');
 }
 function drawGymHud(L, T) {
   if (G.skipped > 0) outlined(cg, 'LEG DAYS SKIPPED: ' + G.skipped, L, T + 46 * u, 13 * u, '#ff6b6b', 'left', FONT, .25);
@@ -1028,7 +1040,7 @@ function mwRelease() {
   } else {
     addScore(25000, MW.x + 60, MW.y); cap('SKIN SPLITTING PUMP', '💪🔥', '#ff4fd8', 1.2, 2.2); SFX.boom(); SFX.airhorn(); say('sheesh', .3, .8); shake(8); flash(.35); chromaT = .4; glitch(.4);
   }
-  const a = Math.PI / 2 + rnd(-.35, .35), s = rnd(300, 360); b.x = MW.x; b.y = MW.y + 4; b.vx = Math.cos(a) * s; b.vy = Math.sin(a) * s; G.windowT = 6; float(MW.x, MW.y + 30, 'anabolic window: 6 s', '#ffe100');
+  const a = Math.atan2(250, 170) + rnd(-.15, .15), s = rnd(320, 380); b.x = MW.x; b.y = MW.y + 4; b.vx = Math.cos(a) * s; b.vy = Math.sin(a) * s; G.windowT = 6; float(MW.x, MW.y + 30, 'anabolic window: 6 s', '#ffe100');
   SFX.eject(); burst(MW.x, MW.y, 14, ['#ff4fd8', '#7fe8ff', '#fff'], 90, 120, .6); emojiPuff(MW.x, MW.y + 10, '💪', 2, 60);
 }
 function glitch(t) { if (!chill) glitchT = Math.max(glitchT, t); }
@@ -1294,7 +1306,7 @@ function drawWorld() {
 }
 
 /* ================= Blender art: one table image plus a sprite sheet for moving parts ================= */
-const MAN = {"ppu":4.0,"w":300,"h":348,"sprites":{"flipL":{"x":0,"y":0,"w":66,"h":26,"ax":12,"ay":13},"flipR":{"x":68,"y":0,"w":66,"h":26,"ax":54,"ay":13},"ball":{"x":136,"y":0,"w":40,"h":40,"ax":20,"ay":20},"eye":{"x":178,"y":0,"w":20,"h":20,"ax":10,"ay":10},"arrowLit":{"x":200,"y":0,"w":22,"h":24,"ax":11,"ay":12},"starLit":{"x":224,"y":0,"w":18,"h":18,"ax":9,"ay":9},"flipCleanL":{"x":0,"y":42,"w":66,"h":26,"ax":12,"ay":13},"flipCleanR":{"x":68,"y":42,"w":66,"h":26,"ax":54,"ay":13},"ballPearl":{"x":136,"y":42,"w":40,"h":40,"ax":20,"ay":20},"bumper":{"x":178,"y":42,"w":50,"h":50,"ax":25,"ay":25},"bumperHot":{"x":230,"y":42,"w":50,"h":50,"ax":25,"ay":25},"sling0":{"x":0,"y":94,"w":78,"h":111,"ax":-47,"ay":-481},"sling0Hot":{"x":80,"y":94,"w":78,"h":111,"ax":-47,"ay":-481},"sling1":{"x":160,"y":94,"w":78,"h":111,"ax":-311,"ay":-481},"sling1Hot":{"x":0,"y":207,"w":78,"h":111,"ax":-311,"ay":-481},"npc":{"x":80,"y":207,"w":16,"h":28,"ax":8,"ay":14},"standSTARE":{"x":98,"y":207,"w":30,"h":26,"ax":22,"ay":13},"standMIRROR":{"x":130,"y":207,"w":30,"h":26,"ax":22,"ay":13},"laneW":{"x":162,"y":207,"w":28,"h":28,"ax":14,"ay":14},"laneA":{"x":192,"y":207,"w":28,"h":28,"ax":14,"ay":14},"laneG":{"x":222,"y":207,"w":28,"h":28,"ax":14,"ay":14},"laneM":{"x":252,"y":207,"w":28,"h":28,"ax":14,"ay":14},"laneI":{"x":0,"y":320,"w":28,"h":28,"ax":14,"ay":14},"susL":{"x":30,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susLHot":{"x":54,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susE":{"x":78,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susEHot":{"x":102,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susG":{"x":126,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susGHot":{"x":150,"y":320,"w":22,"h":12,"ax":11,"ay":6},"plunger":{"x":174,"y":320,"w":26,"h":12,"ax":13,"ay":4}}};
+const MAN = {"ppu":4.0,"w":300,"h":390,"sprites":{"flipL":{"x":0,"y":0,"w":66,"h":26,"ax":12,"ay":13},"flipR":{"x":68,"y":0,"w":66,"h":26,"ax":54,"ay":13},"ball":{"x":136,"y":0,"w":40,"h":40,"ax":20,"ay":20},"eye":{"x":178,"y":0,"w":20,"h":20,"ax":10,"ay":10},"arrowLit":{"x":200,"y":0,"w":22,"h":24,"ax":11,"ay":12},"starLit":{"x":224,"y":0,"w":18,"h":18,"ax":9,"ay":9},"flipCleanL":{"x":0,"y":42,"w":66,"h":26,"ax":12,"ay":13},"flipCleanR":{"x":68,"y":42,"w":66,"h":26,"ax":54,"ay":13},"ballPearl":{"x":136,"y":42,"w":40,"h":40,"ax":20,"ay":20},"bumper":{"x":178,"y":42,"w":50,"h":50,"ax":25,"ay":25},"bumperHot":{"x":230,"y":42,"w":50,"h":50,"ax":25,"ay":25},"sling0":{"x":0,"y":94,"w":78,"h":111,"ax":-47,"ay":-481},"sling0Hot":{"x":80,"y":94,"w":78,"h":111,"ax":-47,"ay":-481},"sling1":{"x":160,"y":94,"w":78,"h":111,"ax":-311,"ay":-481},"sling1Hot":{"x":0,"y":207,"w":78,"h":111,"ax":-311,"ay":-481},"npc":{"x":80,"y":207,"w":16,"h":28,"ax":8,"ay":14},"standSTARE":{"x":98,"y":207,"w":30,"h":26,"ax":22,"ay":13},"standMIRROR":{"x":130,"y":207,"w":30,"h":26,"ax":22,"ay":13},"laneG":{"x":162,"y":207,"w":28,"h":28,"ax":14,"ay":14},"laneA":{"x":192,"y":207,"w":28,"h":28,"ax":14,"ay":14},"laneI":{"x":222,"y":207,"w":28,"h":28,"ax":14,"ay":14},"laneN":{"x":252,"y":207,"w":28,"h":28,"ax":14,"ay":14},"laneS":{"x":0,"y":320,"w":28,"h":28,"ax":14,"ay":14},"susL":{"x":30,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susLHot":{"x":54,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susE":{"x":78,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susEHot":{"x":102,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susG":{"x":126,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susGHot":{"x":150,"y":320,"w":22,"h":12,"ax":11,"ay":6},"flipLegL":{"x":174,"y":320,"w":66,"h":26,"ax":12,"ay":13},"flipLegR":{"x":0,"y":350,"w":66,"h":26,"ax":54,"ay":13},"ballPlate":{"x":68,"y":350,"w":40,"h":40,"ax":20,"ay":20},"plunger":{"x":110,"y":350,"w":26,"h":12,"ax":13,"ay":4}}};
 const ART = { ok: false, n: 0 };
 const ART_FILES = { table: 'table', atlas: 'atlas', shadow: 'shadow', rampsLo: 'ramps-lo', rampsHi: 'ramps-hi' };
 for (const k in ART_FILES) {
@@ -1325,7 +1337,7 @@ function drawBall3D(b) {
   if (b.sq > .02) { const a = Math.atan2(b.sqy, b.sqx); g.rotate(a); g.scale(1 - b.sq * .9, 1 + b.sq * .5); g.rotate(-a); }
   // dark edge and a thin white ring so the ball pops on any part of the table
   g.beginPath(); g.arc(0, 0, r + 1.5, 0, 6.29); g.fillStyle = 'rgba(20,0,30,.85)'; g.fill();
-  spr(bs.spr, 0, 0, 0, k, k);
+  if (bs.spin) b.rot = (b.rot || 0) + (b.vx * .0007 + b.vy * .0002); spr(bs.spr, 0, 0, bs.spin ? b.rot : 0, k, k);
   g.beginPath(); g.arc(0, 0, r + .55, 0, 6.29); g.lineWidth = .9; g.strokeStyle = 'rgba(255,255,255,.9)'; g.stroke();
   if (bs.face) drawFace(b, r);
   g.restore();
@@ -1392,13 +1404,13 @@ function drawWorld3D() {
   }
   for (const n of NPCS) {
     const f = n.fall;
-    g.save(); g.globalAlpha = 1 - f * .5; g.translate(57, n.y + 10); g.rotate(-f * Math.PI / 2);
-    if (f < .05) sprS('npc', 4, -10, 0, 1, 1, .5);
-    spr('npc', 4, -10); g.restore();
+    g.save(); g.globalAlpha = 1 - f * .5; g.translate(390, n.y + 10); g.rotate(f * Math.PI / 2);
+    if (f < .05) sprS('npc', -4, -10, 0, 1, 1, .5);
+    spr('npc', -4, -10); g.restore();
   }
   for (const st of STANDS) {
-    const n = 'stand' + st.k, x = st.x - 2;
-    sprS(n, x, st.y, 0, 1, 1, .5); spr(n, x, st.y);
+    const n = 'stand' + st.k, fl = st.x < 218 ? -1 : 1, x = st.x - 2 * fl;
+    sprS(n, x, st.y, 0, fl, 1, .5); spr(n, x, st.y, 0, fl);
     if (st.flash > 0) glow(x, st.y, 22, st.k === 'STARE' ? 'rgba(255,120,220,.7)' : 'rgba(200,240,255,.8)');
   }
   // fidget spinner, with a ghost copy when it's really going
@@ -1567,7 +1579,7 @@ function updateSkins() {
 }
 function cycleSkin(kind) {
   const open = SKINS[kind].filter(isOpen), i = open.indexOf(skin(kind));
-  skinPick[kind] = open[(i + 1) % open.length].id; lsSet('bruhball3d-skin-' + kind, skinPick[kind]); updateSkins();
+  skinPick[kind] = open[(i + 1) % open.length].id; lsSet('bruhgym-skin-' + kind, skinPick[kind]); updateSkins();
 }
 $('#flipSkin').addEventListener('click', () => cycleSkin('flip'));
 $('#ballSkin').addEventListener('click', () => cycleSkin('ball'));

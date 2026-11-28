@@ -250,6 +250,7 @@ function drawWheel() {
   }
 }
 function stonksTick(dt) {
+  if (!G.ph) stonksReset();   // the title screen runs the tick before the first game starts
   stocksTick(dt);
   if (G.wheelT > 0) { G.wheelT -= dt; if (G.wheelT <= 0) wheelLand(); }
   if (G.wheelGlow > 0) G.wheelGlow -= dt;

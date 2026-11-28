@@ -19,6 +19,7 @@ Play: open `index.html` in a browser, or serve the folder (for example with GitH
 - **Inlanes:** rolling over one lights the opposite ramp for double points.
 - **SUS targets:** light all three letters for a bonus and a chaos event.
 - **Skins:** clean white flippers and a pearl ball by default. Hit 3 ramps in one game to unlock hot dog flippers, and reach fry level 3 to unlock the googly-eyed ball. Swap them on the title screen.
+- **Inlanes:** each inlane wall ends in a short bridge onto the top of its flipper, so a slow ball rolls onto the flipper instead of resting in the crease between them. All four tables have it.
 - **Pop bumpers:** ring lights with a phone clamped in the middle. They glow softly and flash bright when hit, with a camera shutter sound.
 - **Deep fry:** each fry level multiplies score (x1, x2, x4, x7, x12). The table gets harder to see and the sound gets crunchier as it fries, with a limiter so it never gets too loud.
 - Plus the original toys: YEET slings, BRUH lanes, NPC drop targets, the fidget spinner, W/L and camera standups, and the toilet drain.
@@ -53,18 +54,18 @@ A third table: a parody of finance meme culture with a more finished look (gold,
 
 ## The gym table
 
-A fourth table with its own layout: a parody of internet gym culture. Every character and brand on it is original (Sir Lightweight, the Aesthetic Prince, Chicken Legs Chad, CrushFit, Planet Chillness, Gymshork); no real people, logos or likenesses. Pearl ball, no deep fry look: the pre-workout scoop raises the pump instead (the same x1 to x12 aura multiplier).
+A fourth table with its own layout: a parody of internet gym culture. Every character and brand on it is original (Sir Lightweight, the Aesthetic Prince, Chicken Legs Chad, CrushFit, Planet Chillness, Gymshork); no real people, logos or likenesses. It plays with leg flippers and a 45 lb plate for a ball by default (the classic flippers, hot dogs, pearl and googly balls are on the title screen too), and has no deep fry look: the pre-workout scoop raises the pump instead (the same x1 to x12 aura multiplier).
 
-- **Layout:** two orbits (CARDIO on the left over sled turf, CRUSHFIT on the right over a chalky box floor), five top lanes, three kettlebell pop bumpers up and to the right, the pre-workout tub scoop in the middle on a lifting platform, a squat rack with L-E-G standups, a treadmill belt across the middle that drags the ball left, a gym TV that scrolls announcements, three 45 plate drop targets on the cardio wall, and two standups on the CrushFit wall (the guy staring, and the mirror). The drain is a protein shaker.
-- **LEG DAY** (high ramp) runs up the left, over the cardio lane and down onto the left inlane. Miss it for a whole ball and the drain counts it as a skipped leg day (the HUD keeps count, and the game over screen says so). Every third leg day gives the post leg day waddle: the flippers wobble.
+- **Layout:** the playfield is an "aesthetic" vaporwave poster: a striped sunset on the horizon behind a nest of three kettlebell pop bumpers, palms, a glowing grid floor, the Aesthetic Prince statue on the right and the two bros on plinths above the slings. Two orbits (CARDIO on the left over a running track, CRUSHFIT on the right over a box floor), five G-A-I-N-S top lanes, a squat rack with L-E-G standups under the bumpers, the pre-workout tub scoop on its side against the cardio wall, three 45 plate drop targets on the CrushFit wall, two standups (the guy staring on the left, the mirror on the right), a treadmill belt across the middle that drags the ball left, and a gym TV that scrolls announcements. The drain is a protein shaker.
+- **LEG DAY** (high ramp) runs up the left, over the top lanes and down the right side onto the right inlane. Miss it for a whole ball and the drain counts it as a skipped leg day (the HUD keeps count, and the game over screen says so). Every third leg day gives the post leg day waddle: the flippers wobble.
 - **L-E-G** standups start **Never Skip Leg Day** mode: LEG DAY scores three times for 20 seconds.
-- **BULK** (low ramp) curls over into the **pre-workout scoop**: +5 g creatine per scoop (saturated at 25 g), the pump goes up, and the anabolic window doubles your next ramp for 6 seconds.
-- **W-A-G-M-I** lanes raise the multiplier and start the shuffle: rave lights and "we're all gonna make it" for 8 seconds.
+- **BULK** (low ramp) runs from the right under the bumpers into the **pre-workout scoop**: +5 g creatine per scoop (saturated at 25 g), the pump goes up, and the anabolic window doubles your next ramp for 6 seconds.
+- **G-A-I-N-S** lanes raise the multiplier and start the shuffle: rave lights and "we're all gonna make it bruh" for 8 seconds.
 - **Plates:** knock down all three for Sir Lightweight ("light weight baby", "yeah buddy").
 - **Orbits:** every third CARDIO is "cardio? never heard of her"; every third CRUSHFIT joins the cult and turns ball save on.
 - Gym memes all over: do you even lift, u mirin brah, we go jim, rerack your weights, no curls in the squat rack, the lunk siren, judgement free zone*, protein farts, dry scooping, tren hard (jk, natty), natty or not, sleeper build, international chest day, it's all you bro, spot me bro, and the chaos events have gym names (deload week, dirty bulk, cutting season, box jumps).
 - Made by `tools/make-gym.py` with `tools/gym.js` (rules) and `tools/gymgame.py` (the art). Re-render with `sh tools/render-gym.sh`.
-- The art pipeline is upgraded for this table: turned parts (kettlebells, plates, the shaker and the tub are revolved from a profile), metaball characters so the muscles blend like a sculpt, bump-mapped surfaces (knurled bars, flecked rubber flooring, diamond tread plate, oak, turf), and new lighting (softbox reflections, overhead gym lights, AgX colour).
+- The art pipeline is upgraded for this table: turned parts (kettlebells, plates, the shaker and the tub are revolved from a profile), metaball characters so the muscles blend like a sculpt, bump-mapped surfaces (knurled bars, diamond tread plate, the track, the box floor), a glowing grid floor shader, and new lighting (softbox reflections, overhead gym lights, AgX colour).
 
 ## Tools
 

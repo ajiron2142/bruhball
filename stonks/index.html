@@ -200,6 +200,8 @@ chain([[ORBIT.x, ORBIT.y0], [ORBIT.x, ORBIT.cy], ...arcPts(102, ORBIT.cy, ORBIT.
 const SCREEN = { x: 218, y: 452, w: 150, h: 62 };
 const GRAN = { x: 106, y: 440, eyes: [[-4.6, -2.6], [4.6, -2.6]], er: 2.4, full: 50000 };
 const STORE = { x: 330, y: 410 };
+// bridge from each inlane onto the top of its flipper pivot, so a slow ball can't sit in the crease between them
+seg(158, 634, 169.8, 636.4, { t: 3 }); seg(278, 634, 266.2, 636.4, { t: 3 });
 // top lanes: H O D L
 const LANE_X = [160, 200, 240, 280], LANE_Y = 62, LETTERS = 'HODL';
 for (const x of [140, 180, 220, 260, 300]) seg(x, 48, x, 76, { t: 2.5, e: 0.5, kind: 'post' });
@@ -740,8 +742,9 @@ function stepBall(b, dt) {
   }
   const mv = ev.zoomies ? 2300 : MAXV0, sp2 = b.vx * b.vx + b.vy * b.vy;
   if (sp2 > mv * mv) { const k = mv / Math.sqrt(sp2); b.vx *= k; b.vy *= k; }
-  // ball size follows the current chaos (not in the plunger lane, it would get stuck)
-  const tr = b.x > XLANE - 4 && b.y > 120 ? BR0 : BR0 * ev.rScale; b.r += (tr - b.r) * Math.min(1, dt * 5);
+  // ball size follows the current chaos (not in the plunger lane, and not in the channels behind the slingshots: a big ball would get stuck)
+  const mx = b.x > 218 ? 436 - b.x : b.x, behindSling = b.y > 470 && mx < 160 && (mx < 60 || b.y > 546 + (mx - 54) * .52);
+  const tr = (b.x > XLANE - 4 && b.y > 120) || behindSling ? Math.min(BR0, BR0 * ev.rScale) : BR0 * ev.rScale; b.r += (tr - b.r) * Math.min(1, dt * (behindSling ? 10 : 5));
   // sensors
   for (let i = 0; i < 4; i++) { const inside = Math.abs(b.x - LANE_X[i]) < 12 && Math.abs(b.y - LANE_Y) < 9; if (inside && !b.laneIn[i]) laneHit(i); b.laneIn[i] = inside; }
   if (!G.held && G.mwCool <= 0 && G.mode === 'play' && Math.hypot(b.x - MW.x, b.y - MW.y) < 8 && sp2 < 720 * 720) mwCatch(b);
@@ -1045,6 +1048,7 @@ function drawWheel() {
   }
 }
 function stonksTick(dt) {
+  if (!G.ph) stonksReset();   // the title screen runs the tick before the first game starts
   stocksTick(dt);
   if (G.wheelT > 0) { G.wheelT -= dt; if (G.wheelT <= 0) wheelLand(); }
   if (G.wheelGlow > 0) G.wheelGlow -= dt;

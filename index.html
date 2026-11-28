@@ -182,6 +182,8 @@ const GATE = seg(XLANE, 140, XR, 126, { oneway: true, kind: 'gate', t: 1, e: 0.2
 const plSeg = seg(XLANE, 664, XR, 664, { kind: 'plunger', e: 0.05, t: 2, draw: false });
 chain([[XL, 560], [158, 634]], { t: 3 });                      // inlane slopes down to the flippers
 chain([[XLANE, 560], [278, 634]], { t: 3 });
+// bridge from each inlane onto the top of its flipper pivot, so a slow ball can't sit in the crease between them
+seg(158, 634, 169.8, 636.4, { t: 3 }); seg(278, 634, 266.2, 636.4, { t: 3 });
 // top lanes: B R U H
 const LANE_X = [160, 200, 240, 280], LANE_Y = 62, LETTERS = 'BRUH';
 for (const x of [140, 180, 220, 260, 300]) seg(x, 48, x, 76, { t: 2.5, e: 0.5, kind: 'post' });
@@ -713,8 +715,9 @@ function stepBall(b, dt) {
   }
   const mv = ev.zoomies ? 2300 : MAXV0, sp2 = b.vx * b.vx + b.vy * b.vy;
   if (sp2 > mv * mv) { const k = mv / Math.sqrt(sp2); b.vx *= k; b.vy *= k; }
-  // ball size follows the current chaos (not in the plunger lane, it would get stuck)
-  const tr = b.x > XLANE - 4 && b.y > 120 ? BR0 : BR0 * ev.rScale; b.r += (tr - b.r) * Math.min(1, dt * 5);
+  // ball size follows the current chaos (not in the plunger lane, and not in the channels behind the slingshots: a big ball would get stuck)
+  const mx = b.x > 218 ? 436 - b.x : b.x, behindSling = b.y > 470 && mx < 160 && (mx < 60 || b.y > 546 + (mx - 54) * .52);
+  const tr = (b.x > XLANE - 4 && b.y > 120) || behindSling ? Math.min(BR0, BR0 * ev.rScale) : BR0 * ev.rScale; b.r += (tr - b.r) * Math.min(1, dt * (behindSling ? 10 : 5));
   // sensors
   for (let i = 0; i < 4; i++) { const inside = Math.abs(b.x - LANE_X[i]) < 12 && Math.abs(b.y - LANE_Y) < 9; if (inside && !b.laneIn[i]) laneHit(i); b.laneIn[i] = inside; }
   if (!G.held && G.mwCool <= 0 && G.mode === 'play' && Math.hypot(b.x - MW.x, b.y - MW.y) < 8 && sp2 < 720 * 720) mwCatch(b);
