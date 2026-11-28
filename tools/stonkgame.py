@@ -23,7 +23,7 @@ PAL.update({
  'moon': ('#e9e4d4', .55, 0, .2, .18), 'moond': ('#b9b29e', .7, 0, 0, .05), 'rocketW': ('#f3f4f8', .2, 0, 1, .05), 'rocketR': ('#e8283c', .25, 0, 1, .05),
  'flameO': ('#ff7a1a', .3, 0, 0, 2.2), 'flameY': ('#ffe14a', .3, 0, 0, 2.8), 'window': ('#3fc8ff', .05, 0, 1, .5),
  'skin': ('#f1c6a6', .55, 0, .2, .05), 'hairgrey': ('#d9d9e2', .6, 0, .2, .04), 'cardigan': ('#a98bd8', .6, 0, .2, .03), 'pearlW': ('#fbf8f2', .1, .2, 1, .06),
- 'rose': ('#f4c7cc', .6, 0, .3, 0), 'blush': ('#ff8fa3', .5, 0, .2, 0), 'mouth': ('#8a2a3a', .4, 0, .4, 0), 'glassesF': ('#6b4a2a', .3, .4, .6, 0), 'eyewhite': ('#ffffff', .2, 0, .8, .05),
+ 'rose': ('#f4c7cc', .6, 0, .3, 0), 'blush': ('#ff8fa3', .5, 0, .2, 0), 'mouth': ('#8a2a3a', .4, 0, .4, 0), 'cupsleeve': ('#8a5a34', .6, 0, .3, 0), 'cuplid': ('#2a2a30', .4, 0, .5, 0), 'cuppaper': ('#f3ede2', .55, 0, .4, 0), 'callsG': ('#18a35a', .3, 0, .6, .12), 'glassesF': ('#6b4a2a', .3, .4, .6, 0), 'eyewhite': ('#ffffff', .2, 0, .8, .05),
  'storeP': ('#3a1a6e', .35, 0, .8, 0), 'storeT': ('#1ec8b8', .3, 0, .8, .05), 'awnW': ('#f4f1ea', .4, 0, .6, 0), 'caseA': ('#ff5a8a', .3, 0, .8, .1), 'caseB': ('#4fb2ff', .3, 0, .8, .1), 'caseC': ('#ffd23a', .3, 0, .8, .1),
  'printer': ('#183a2c', .35, .2, .8, 0), 'bill': ('#9fe0a8', .6, 0, .2, .05), 'billd': ('#2f7a45', .5, 0, .2, 0), 'ledg': ('#39ff88', .3, 0, 0, 2.2),
  'porcelain': ('#f7f5f0', .12, 0, 1, 0), 'water': ('#2aa8e0', .05, 0, 1, .35), 'hole': ('#030305', .9, 0, 0, 0), 'plunger': ('#e2a93c', .25, 1, 0, 0),
@@ -197,7 +197,7 @@ def grandma():
         o.append(tube(ellipse_pts(s*4.6, -2.6, 3.4, 3.4, 9.2, 32), .55, 'glassesF', cyclic=True))
         o.append(disc(s*6.2, 2.8, 7.6, 2, .3, 'blush', .1, 20))
     o.append(tube([(-1.3, -2.6, 9.2), (1.3, -2.6, 9.2)], .45, 'glassesF'))
-    o.append(tube([(-3, 4.6, 8.4), (-1.5, 5.8, 8.6), (1.5, 5.8, 8.6), (3, 4.6, 8.4)], .55, 'mouth'))
+    # no printed mouth or brows: the game draws them so she can smile, worry and cry
     o.append(sphere(0, 1.2, 8.6, 1.3, 'skin', (1, 1.2, .7), 16))
     return o
 def money_printer(w, h):
@@ -310,8 +310,7 @@ def build_table_stonks():
     # ticker tape band
     tb = 388; rbox((g['XL'] + g['XLANE'])/2, tb, .05, g['XLANE'] - g['XL'], 13, .4, 'board', .2)
     for yy in (tb - 6.8, tb + 6.8): tube([(g['XL'], yy, .5), (g['XLANE'], yy, .5)], .55, 'goldpol', res=3)
-    for i, (s, up) in enumerate([('$RUG +420%', 1), ('$COPE -69%', 0), ('$HODL +1337%', 1), ('$BAGS -99%', 0), ('$GSTK +2000%', 1), ('$NGMI -100%', 0)]):
-        text(s, 50 + i*64, tb + .3, .5, 6, 'tickG' if up else 'tickR', depth=.15)
+    # (the game scrolls the sponsor tape across this band)
     # the chart screen: a dark glass display in a gold bezel (the game draws the live candles in it)
     S = g['SCREEN']; sx0, sy0, sw, sh = S['x'], S['y'], S['w'], S['h']
     rbox(sx0, sy0, 0, sw + 10, sh + 10, 4, 'goldbr', 1.8); rbox(sx0, sy0, 3.6, sw, sh, .6, 'glassblk', .3)
@@ -372,7 +371,7 @@ def build_table_stonks():
     tube(ellipse_pts(g['SPIN']['x'], g['SPIN']['y'], 38, 38, .2), .35, 'neongold', cyclic=True)
 
 # ---------------- moving parts ----------------
-DROP = {'bumper', 'bumperHot', 'spinner', 'sling0', 'sling1', 'sling0Hot', 'sling1Hot', 'npc', 'standW', 'standL', 'ballPearl', 'plunger'}
+DROP = {'bumper', 'bumperHot', 'spinner', 'sling0', 'sling1', 'sling0Hot', 'sling1Hot', 'npc', 'standW', 'standL', 'standCAM', 'ballPearl', 'plunger'}
 SPR[:] = [s for s in SPR if s[0] not in DROP and not s[0].startswith('lane') and not s[0].startswith('sus')]
 def diamond_bumper(hot):
     o = [disc(0, 0, 0, 17.4, 3, 'board', 1, 64)]
@@ -387,14 +386,16 @@ def s_bumper(): return diamond_bumper(False)
 def s_bumper_hot(): return diamond_bumper(True)
 @sprite('spinner', 84, 84, 42, 42)
 def s_spinner():
+    """The wheel of options: three paddles (CALLS, PUTS, YOLO) round a gold coin hub, with a gold tip on each."""
     o = []
-    for k in range(3):
-        a = k*2*math.pi/3; ux, uy = math.cos(a), math.sin(a)
-        o.append(tube([(ux*6, uy*6, 3.2), (ux*22, uy*22, 3.2)], 3.4, 'chromeP', res=6))
-        cx, cy = ux*27, uy*27
-        o.append(disc(cx, cy, 0, 8, 4.2, 'goldpol', 1.4, 48)); o.append(tube(ellipse_pts(cx, cy, 6.4, 6.4, 4.3, 40), .6, 'goldbr', cyclic=True))
-        o += text('$', cx, cy, 4.1, 9, 'goldbr', rot=-a - math.pi/2, depth=.5)
-    o.append(disc(0, 0, 0, 10, 7, 'board', 2, 48)); o.append(disc(0, 0, 6.6, 4.2, 1.6, 'goldpol', .6, 32))
+    for k, (lab, mat, tmat) in enumerate((('CALLS', 'callsG', 'white'), ('PUTS', 'shortred', 'white'), ('YOLO', 'goldpol', 'ink'))):
+        a = k*2*math.pi/3; ux, uy = math.cos(a), math.sin(a); vx, vy = -uy, ux
+        P = lambda r, w: (ux*r + vx*w, uy*r + vy*w)
+        o.append(prism([P(7, -4.6), P(27, -4.6), P(27, 4.6), P(7, 4.6)], 0, 4.4, mat, 1.3, 4))
+        o.append(prism([P(26.6, -4.8), P(32, 0), P(26.6, 4.8)], 0, 4.8, 'goldbr', .8, 3))
+        o += text(lab, ux*17, uy*17, 4.4, 5.6, tmat, rot=a, depth=.35)
+    o.append(disc(0, 0, 0, 10.5, 6.2, 'goldpol', 1.8, 64)); o.append(tube(ellipse_pts(0, 0, 8.4, 8.4, 6.3, 48), .55, 'goldbr', cyclic=True))
+    o += text('$', 0, 0, 6.1, 9, 'goldbr', depth=.6)
     return o
 for _i in range(2):
     for _hot in (False, True):
@@ -442,6 +443,17 @@ for _ch in 'APE':
                 return o + text(ch, 0, .2, 6.8, 7.6, 'ink', depth=.4)
             SPR.append(('sus' + ch + ('Hot' if hot else ''), 22, 12, 11, 6, build))
         _mki()
+@sprite('standGURU', 30, 26, 22, 13)
+def s_guru():
+    """The money guru's target: a latte with a red no sign (stop buying lattes)."""
+    o = [rbox(0, 0, 0, 7, 17, 7, 'goldpol', 1.6)]
+    cx = -13
+    o.append(prism([(cx - 4.6, -5), (cx + 4.6, -5), (cx + 3.4, 8), (cx - 3.4, 8)], 2, 2.4, 'cuppaper', .5))
+    o.append(rbox(cx, -6.4, 2.6, 10.6, 2.8, 2.2, 'cuplid', .6))
+    o.append(prism([(cx - 4.2, -.5), (cx + 4.2, -.5), (cx + 3.8, 4), (cx - 3.8, 4)], 4.3, .5, 'cupsleeve', .2))
+    o.append(tube(ellipse_pts(cx, 0, 8.6, 8.6, 6, 40), .95, 'shortred', cyclic=True))
+    o.append(tube([(cx - 6.1, -6.1, 6), (cx + 6.1, 6.1, 6)], .95, 'shortred'))
+    return o
 @sprite('hood', 40, 44, 20, 24)
 def s_hood(): return hood_face(1)
 @sprite('ballSteel', 40, 40, 20, 20)

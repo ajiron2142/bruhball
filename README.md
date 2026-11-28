@@ -37,14 +37,17 @@ A second table, laid out from scratch like a real machine, at a gas station at m
 
 ## The stonks table
 
-A third table: a parody of finance meme culture with a more finished look (gold, chrome, gem bumpers, a studio light setup, a space to trading floor to marble playfield). Everything on it is made up: $RUG, GameStock, RobbingHood and Grandma's Inheritance are original names and art. Steel ball, same physics and deep fry.
+A third table: a parody of finance meme culture with a more finished look (gold, chrome, gem bumpers, a studio light setup, a space to trading floor to marble playfield). Everything on it is made up: $RUG, GameStock, RobbingHood and Grandma's Inheritance are original names and art. Steel ball and the same physics, but no deep fry look: the picture and sound stay clean, and the money printer runs QE rounds instead (the same x1 to x12 aura multiplier).
 
 - **The price of $RUG** shows live on a candle chart in the middle of the table and under your score. Ramps, bumpers, the BUY sling, the money printer and buying the dip pump it; the SELL sling dumps it.
-- **TO THE MOON** (high ramp) pumps the price the most; **PUMP** (low ramp) drops into the **money printer**, which deep fries the table.
-- **Ring the bell** (left, on the orbit wall) to sell. You score the price, and selling at $4 or more cashes out **Grandma's Inheritance** (50,000). Grandma's eyes follow the ball. Drain before you sell and her money is gone: sorry grandma.
+- **TO THE MOON** (high ramp) pumps the price the most; **PUMP** (low ramp) drops into the **money printer**, which starts the next QE round and sprays cash.
+- **Ring the bell** (left, on the orbit wall) to sell. You score the price, and selling at $4 or more cashes out **Grandma's Inheritance** (50,000). Grandma's eyes follow the ball, and her face follows the price: she smiles when it goes up, worries when it dips and cries at a rug pull or a drain. The plate under her portrait shows what's left of her money, SHE IS PROUD once you cash it out, or SORRY GRANDMA if you lose it.
 - **Rug pulls:** past $40 the devs might sell, the price crashes and grandma's money halves.
 - **Shorts:** knock down the three hedge fund drop targets for the **GameStock short squeeze**. Ramps pump three times harder for 20 seconds, until the **RobbingHood** app switches buying off: the BUY sling goes dead and grey, its smug mascot sits on it, and the left flipper sticks for a moment.
-- **H O D L** lanes raise the multiplier, **A P E** gold bars start APE MODE and a chaos event, the left orbit is **buy the dip**, and the chaos events have finance names (flash crash, dead cat bounce, stock split).
+- **YOLO:** lighting **A P E** bets a fifth of your aura (at least 5,000) on 0DTE calls. Each ramp then doubles it (70%, or 85% during a squeeze) or liquidates it, gem bumpers add 3%, and the bell cashes it out. A drain, a rug pull or the 30 second timer loses the lot. It runs on its own from your shots; there is nothing extra to press.
+- **The sponsor tape** scrolls across the band above the flippers: live $RUG, made-up tickers, fake sponsor reads (NerdVPN, HelloFrash, BetterHelpless, Raid: Shadow Loans, AG-Zero, Lambo Academy and more) and money guru tips.
+- **The money guru** standup on the right wall is a latte with a no sign. Each hit is +1 rental property; five is the LANDLORD ARC bonus.
+- **H O D L** lanes raise the multiplier, **A P E** gold bars start APE MODE, a chaos event and a YOLO, the left orbit is **buy the dip**, and the chaos events have finance names (flash crash, dead cat bounce, stock split).
 - Made by `tools/make-stonks.py` with `tools/stonks.js` (rules) and `tools/stonkgame.py` (the art). Re-render with `sh tools/render-stonks.sh`.
 
 ## Tools

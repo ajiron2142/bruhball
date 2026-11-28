@@ -88,7 +88,8 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow
       <li><b>Hold anywhere</b> to pull the plunger, let go to yeet.</li>
       <li class="more"><b>Ramps pump the price.</b> Ring the bell (left) to sell. Sell high enough and you keep grandma's inheritance.</li>
       <li class="more"><b>Knock down the 3 shorts</b> for a GameStock short squeeze. Watch out for rug pulls.</li>
-      <li class="more"><b>Spell H-O-D-L</b> up top to raise your multiplier. The money printer deep fries the table.</li>
+      <li class="more"><b>Spell H-O-D-L</b> up top to raise your multiplier. The money printer prints more aura.</li>
+      <li class="more"><b>Light A-P-E</b> to YOLO a fifth of your aura. Ramps double it or wipe it. Ring the bell to cash out.</li>
       <li class="more"><b>Random chaos</b> happens. Not a bug, it's the vibe.</li>
     </ul>
     <div class="stat"><span>Best aura</span><span id="bestTitle">0</span></div>
@@ -127,7 +128,7 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow
     <h2 id="overHead">GG GO NEXT</h2>
     <div class="stat"><span>Aura</span><span id="finalScore">0</span></div>
     <div class="stat"><span>Best aura</span><span id="finalBest">0</span></div>
-    <div class="stat"><span>Fry level reached</span><span id="finalFry">1</span></div>
+    <div class="stat"><span>QE rounds reached</span><span id="finalFry">1</span></div>
     <div class="row"><button class="btn" id="againBtn" type="button">Run it back</button>
     <button class="btn alt" id="menuBtn" type="button">Menu</button></div>
   </div>
@@ -216,11 +217,11 @@ chain([[MW.bx0, MW.by0], [MW.bx1, MW.by0], [MW.bx1, MW.by1 - 20]], { t: 2, kind:
 chain([[MW.bx1, MW.by1 - 4], [MW.bx1, MW.by1], [MW.bx0, MW.by1]], { t: 2, kind: 'mwbox', e: .3 });
 // hedge fund SHORT drop targets on the right wall
 const NPCS = [272, 298, 324].map((y, i) => ({ y, fall: 0, s: seg(414, y - 10, 414, y + 10, { kind: 'drop', id: i, t: 2, e: .35, draw: false }) }));
-// standups: the bell (ring it to sell) on the orbit wall, the camera on the right
+// standups: the bell (ring it to sell) on the orbit wall, the money guru's latte on the right
 const STANDS = [
-  { x: 58, y: 398, k: 'BELL' }, { x: 421, y: 412, k: 'CAM' },
+  { x: 58, y: 398, k: 'BELL' }, { x: 421, y: 412, k: 'GURU' },
 ].map((st, i) => Object.assign(st, { cool: 0, flash: 0, s: seg(st.x, st.y - 8, st.x, st.y + 8, { kind: 'stand', id: i, t: 2, e: .45, draw: false }) }));
-// coin spinner in the middle
+// the wheel of options in the middle (CALLS, PUTS, YOLO paddles round a gold coin)
 const SPIN = { x: 218, y: 340, a: 0, w: 2.4, base: 2.4, len: 27, t: 4.5, hub: 9, cool: 0 };
 // flippers
 const FLIP = [
@@ -324,11 +325,11 @@ const FRY_SND = [
 ];
 function setDrive() {
   if (!shaper) return;
-  const P = FRY_SND[G.fry - 1], n = 2048, c = new Float32Array(n), q = new Float32Array(n), t = AC.currentTime;
+  const P = FRY_SND[0], n = 2048, c = new Float32Array(n), q = new Float32Array(n), t = AC.currentTime;
   for (let i = 0; i < n; i++) { const x = i * 2 / (n - 1) - 1; c[i] = (1 + P.k) * x / (1 + P.k * Math.abs(x)); q[i] = P.steps ? Math.round(x * P.steps) / P.steps : x; }
   shaper.curve = c; crush.curve = q;
   loCut.frequency.setTargetAtTime(P.lo, t, .05); hiCut.frequency.setTargetAtTime(P.hi, t, .05); honk.gain.setTargetAtTime(P.honk, t, .05);
-  bass.gain.value = 8 + G.fry * 1.6;
+  bass.gain.value = 9.6;
   sndComp.threshold.value = P.thr; sndComp.ratio.value = P.ratio; sndComp.attack.value = .003; sndComp.release.value = .12; sndComp.knee.value = 6;
   makeup.gain.setTargetAtTime(P.mk, t, .05);
 }
@@ -408,7 +409,7 @@ function vibrate(ms) {
 const cv = $('#cv'), cg = cv.getContext('2d', { alpha: false });
 const wc = document.createElement('canvas'), wg = wc.getContext('2d', { alpha: false });
 let dpr = 1, devW = 1, devH = 1, S = 1, u = 1, viewH = 200, ppu = 2, safeTop = 0, safeL = 0, safeR = 0;
-const PPU_BY_FRY = [4, 2.6, 1.9, 1.4, 1.05];
+const PPU_BY_FRY = [4, 4, 4, 4, 4];
 // risk and reward: every fry level makes the table harder to see and pays a lot more
 const FRY_MULT = [1, 2, 4, 7, 12];
 const fryX = () => FRY_MULT[G.fry - 1];
@@ -448,13 +449,13 @@ const vigC = makeCanvas(320, 180);
 function buildVignette() {
   const v = vigC.getContext('2d'); v.clearRect(0, 0, 320, 180);
   const gr = v.createRadialGradient(160, 90, 40, 160, 90, 200);
-  gr.addColorStop(0, 'rgba(255,120,0,0)'); gr.addColorStop(.55, 'rgba(255,80,0,.12)'); gr.addColorStop(.85, 'rgba(150,20,0,.55)'); gr.addColorStop(1, 'rgba(60,0,0,.85)');
+  gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.6, 'rgba(0,0,8,.06)'); gr.addColorStop(.88, 'rgba(0,0,12,.3)'); gr.addColorStop(1, 'rgba(0,0,12,.5)');
   v.fillStyle = gr; v.fillRect(0, 0, 320, 180);
 }
 function patT(p, s, ox, oy) { if (p && p.setTransform && typeof DOMMatrix !== 'undefined') p.setTransform(new DOMMatrix([s, 0, 0, s, ox, oy])); }
 function applyFry() {
   const f = G.fry, k = chill ? .5 : 1;
-  const d = f - 1;   // fry 1 is the clean 3D look; every level after adds the deep fry back
+  const d = 0 * f;   // the stonks table stays clean at every QE round
   cv.style.filter = d ? `saturate(${(1 + d * .5 * k).toFixed(2)}) contrast(${(1.05 + d * .1 * k).toFixed(2)})${d >= 2 ? ` hue-rotate(${(-(d - 1) * 7 * k).toFixed(0)}deg)` : ''}` : 'none';
   setPPU(); setDrive();
 }
@@ -586,8 +587,8 @@ function drainBall(b) {
   }
   G.mode = 'drain'; G.drainT = 1.8; G.flushT = 1.4; G.saveT = 0; endEvent(true);
   SFX.flush(); say('bruh', .2, .7); vibrate(70); shake(6); glitch(.35); chromaT = .3;
-  cap(pick(['MARGIN CALL', 'RUGGED', 'LOSS PORN POSTED', 'BAGHOLDER', 'LIQUIDATED', 'PORTFOLIO FLUSHED']), pick(['📉', '💸', '🚽', '😭']), '#fff', 1.2, 1.8);
-  if (G.inh > 0) { G.inh = 0; cap('SORRY GRANDMA', '👵💸', '#d9b8ff', 1, 2); }
+  cap(pick(['MARGIN CALL', 'RUGGED', 'L POSTED', 'BAGHOLDER', 'LIQUIDATED', 'PORTFOLIO FLUSHED']), pick(['📉', '💸', '🚽', '😭']), '#fff', 1.2, 1.8);
+  if (G.inh > 0) G.inh = 0; moodKick(-2); yoloLose('LIQUIDATED');
   setPrice(1); G.squeezeT = 0; G.buyOffT = 0; G.lockT = 0; G.hoodT = 0;
   burst(TOILET.x, TOILET.y, 26, ['#00e5ff', '#fff', '#7fdcff'], 110, 160, .9);
   if (G.fry > 1) { G.fry--; applyFry(); }
@@ -781,7 +782,7 @@ function rampDone(b) {
     G.combo = G.comboT > 0 ? Math.min(9, G.combo + 1) : 1; G.comboT = 4.5; G.rampsHit++;
     if (G.rampsHit >= 3) unlock('hotdog');
     const end = R.pts[R.pts.length - 1];
-    addScore(2500 * (lit ? 2 : 1) * G.combo, end[0], end[1] - 20); pump(R.layer === 'hi' ? 1.8 : 1.4, end[0], end[1]);
+    addScore(2500 * (lit ? 2 : 1) * G.combo, end[0], end[1] - 20); pump(R.layer === 'hi' ? 1.8 : 1.4, end[0], end[1]); yoloRoll(end[0], end[1]);
     if (G.combo > 1) { cap('COMBO x' + G.combo, '🔥', '#39ff14', 1 + G.combo * .04, 1.4); SFX.airhorn(); shake(4); chromaT = .2; }
     else cap(R.name + (lit ? ' (LIT)' : ''), R.out === 'mw' ? '📈' : '🚀', lit ? '#ffe100' : '#00e5ff', .95, 1.2);
     SFX.lane(); vibrate(14);
@@ -795,7 +796,10 @@ function rampDone(b) {
 function stonksReset() {
   G.price = 1; G.hist = []; G.candle = { o: 1, h: 1, l: 1, c: 1 }; G.candleT = 0; G.inh = GRAN.full; G.inhShow = GRAN.full; G.inhDone = false;
   G.squeezeT = 0; G.buyOffT = 0; G.lockT = 0; G.hoodT = 0; G.dips = 0;
+  G.yolo = 0; G.yoloT = 0; G.mood = 0; G.moodK = 0; G.ph = []; G.phT = 0; G.rentals = 0;
 }
+// grandma's mood: a kick from big moments, on top of where the price went over the last few seconds
+function moodKick(k) { G.moodK = clamp((G.moodK || 0) + k, -2, 2); }
 function setPrice(p, x, y) {
   const before = G.price; G.price = clamp(p, .01, 99999); const c = G.candle; c.c = G.price; c.h = Math.max(c.h, G.price); c.l = Math.min(c.l, G.price);
   if (x !== undefined && Math.abs(G.price / before - 1) > .05) float(x, y - 22, (G.price >= before ? '▲ $' : '▼ $') + G.price.toFixed(2), G.price >= before ? '#39ff88' : '#ff4d6a');
@@ -811,31 +815,159 @@ function pump(k, x, y) {
 function rugPull() {
   setPrice(G.price * .05); SFX.flush(); shake(7); glitch(.3); chromaT = .3; vibrate(60);
   cap('RUG PULL', '🧶', '#ff4d6a', 1.2, 2); float(SCREEN.x, SCREEN.y - 40, 'the devs sold. lol.', '#ff4d6a');
-  if (G.inh > 0 && !G.inhDone) { G.inh = Math.floor(G.inh / 2); cap('SORRY GRANDMA', '👵💸', '#d9b8ff', 1, 1.8); }
+  if (G.inh > 0 && !G.inhDone) G.inh = Math.floor(G.inh / 2);
+  moodKick(-1.8); if (G.yolo) yoloLose('RUGGED WHILE LEVERAGED');
 }
 // the bell sells: profit is the price, and selling at 4 or more keeps grandma's money
 function ringBell(st) {
+  if (G.yolo) yoloCash(st);
   if (G.price < 2) { addScore(500, st.x + 20, st.y); SFX.bell(); float(st.x + 34, st.y - 10, pick(['sell for what?', 'HODL', 'paper hands?', 'not yet']), '#ffcf3a'); return; }
   const gain = Math.round(G.price * 800); addScore(gain, st.x + 40, st.y); SFX.bell(); SFX.cash(); shake(4); flash(.2); vibrate(24);
   cap('TOOK PROFITS AT $' + G.price.toFixed(2), '🔔', '#ffcf3a', 1.05, 1.8); emojiPuff(st.x + 20, st.y, '💵', 5, 80);
-  if (G.price >= 4 && G.inh > 0 && !G.inhDone) { addScore(G.inh, GRAN.x, GRAN.y); cap('GRANDMA IS PROUD', '👵💖', '#ffcf3a', 1.1, 2.2); G.inhDone = true; G.inh = 0; SFX.airhorn(); }
+  moodKick(.8);
+  if (G.price >= 4 && G.inh > 0 && !G.inhDone) { addScore(G.inh, st.x + 40, st.y - 16); G.inhDone = true; G.inh = 0; SFX.airhorn(); moodKick(2); emojiPuff(GRAN.x, GRAN.y, '💖', 3, 50); }
   setPrice(1); G.candle = { o: 1, h: 1, l: 1, c: 1 };
 }
 function buyDip(b) {
-  G.dips = (G.dips || 0) + 1; const big = G.dips % 3 === 0; addScore(big ? 6000 : 1500, 60, 180); pump(1.1, 60, 200); SFX.cash(); vibrate(12);
+  moodKick(.3); G.dips = (G.dips || 0) + 1; const big = G.dips % 3 === 0; addScore(big ? 6000 : 1500, 60, 180); pump(1.1, 60, 200); SFX.cash(); vibrate(12);
   burst(33, 200, 12, ['#39ff88', '#ffcf3a', '#fff'], 70, -40, .8); emojiPuff(40, 190, '📉', 1, 50);
   if (big) { cap('DIP BOUGHT. WEN LAMBO?', '🏎️', '#39ff88', 1, 1.6); SFX.airhorn(); } else float(70, 170, pick(['buy the dip', 'dip bought', 'averaging down', 'this is fine']), '#39ff88');
 }
 function startSqueeze() {
   G.squeezeT = 20; G.hoodT = 6.5; addScore(15000, STORE.x, STORE.y); cap('SHORT SQUEEZE', '🩳🚀', '#39ff88', 1.15, 2.2); cap('GAMESTOCK TO THE MOON', '🎮', '#ffcf3a', 1, 2);
-  SFX.airhorn(); say('to the moon', .4, .9); shake(6); flash(.3); chromaT = .3; RAMPS.forEach(R => { R.lit = 20; }); emojiPuff(STORE.x, STORE.y, '🚀', 4, 120);
+  SFX.airhorn(); say('to the moon', .4, .9); moodKick(1.2); shake(6); flash(.3); chromaT = .3; RAMPS.forEach(R => { R.lit = 20; }); emojiPuff(STORE.x, STORE.y, '🚀', 4, 120);
 }
 // partway into the squeeze the trading app switches buying off: the BUY sling goes dead and the left flipper sticks for a moment
 function hoodStrikes() {
-  G.buyOffT = 4.5; G.lockT = .9; setPrice(G.price * .6); SFX.lose(); shake(5); glitch(.3); vibrate(40);
+  G.buyOffT = 4.5; G.lockT = .9; setPrice(G.price * .6); moodKick(-1); SFX.lose(); shake(5); glitch(.3); vibrate(40);
   cap('BUY BUTTON DISABLED', '🏹🚫', '#cfd3db', 1.1, 2.2); float(110, 470, 'for your protection 😏', '#cfd3db'); float(SCREEN.x, SCREEN.y - 40, 'RobbingHood paused buying', '#cfd3db');
 }
+// YOLO: finishing A-P-E bets a fifth of your aura on 0DTE calls. Every ramp is double or nothing, gem bumpers add a little,
+// the bell cashes out, and a drain, a rug pull or the timer running out loses the lot. Points only.
+function yoloStart() {
+  if (G.mode !== 'play') return;
+  const add = Math.max(5000, Math.floor(G.score * .2 / 1000) * 1000); G.score -= Math.min(G.score, add);
+  const again = G.yolo > 0; G.yolo += add; G.yoloT = again ? Math.max(G.yoloT, 20) : 30;
+  cap(again ? 'AVERAGING UP · ' + fmtK(G.yolo) : 'YOLO · ' + fmtK(add) + ' ON 0DTE CALLS', '🎰', '#ffcf3a', 1.05, 2);
+  SFX.cash(); emojiPuff(218, 250, '💸', 3, 70); moodKick(-.5);
+}
+function yoloRoll(x, y) {
+  if (!G.yolo) return;
+  const odds = G.squeezeT > 0 ? .85 : .7;
+  if (Math.random() < odds) {
+    G.yolo *= 2; G.yoloT = Math.min(30, G.yoloT + 4); SFX.cash(); moodKick(.7); emojiPuff(x, y, '💵', 3, 90);
+    burst(x, y, 14, ['#39ff88', '#ffcf3a', '#fff'], 110, -60, .7); cap('DOUBLED · ' + fmtK(G.yolo), '📈', '#39ff88', 1, 1.5);
+  } else yoloLose('LIQUIDATED');
+}
+function yoloBump() { if (G.yolo) G.yolo = Math.round(G.yolo * 1.03); }
+function yoloCash(st) {
+  const v = G.yolo; G.yolo = 0; G.yoloT = 0; G.score += v; float(st.x + 40, st.y - 30, '+' + v.toLocaleString('en-US') + ' aura', '#ffcf3a');
+  cap('CASHED OUT · ' + fmtK(v), '🤑', '#ffcf3a', 1.15, 2.2); SFX.win(); SFX.airhorn(); flash(.25); moodKick(1.6);
+  emojiPuff(st.x + 20, st.y, '💵', 8, 120); burst(st.x + 20, st.y, 24, ['#39ff88', '#ffcf3a', '#fff'], 140, -80, .9);
+}
+function yoloLose(why) {
+  if (!G.yolo) return;
+  const v = G.yolo; G.yolo = 0; G.yoloT = 0; cap(why + ' · -' + fmtK(v), '💸', '#ff4d6a', 1.1, 2); SFX.lose(); shake(5); moodKick(-1.4);
+  emojiPuff(SCREEN.x, SCREEN.y, '💸', 4, 90);
+}
+function fmtK(v) { return v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'K' : String(v); }
+// the money guru standup: skip a latte, buy a rental. Five rentals is the landlord arc
+const GURU_LINES = ['skip the latte, buy a duplex', '110% mortgaged', 'passive income', 'my course is $997', 'rent is a subscription', 'I wake up at 4am', 'your 9-5 is a scam', 'tenants pay it off', 'the bank owns it but', 'avocado toast is why'];
+function guruHit(st) {
+  G.rentals = (G.rentals || 0) + 1; addScore(1500 * G.rentals, st.x - 30, st.y); SFX.cash(); vibrate(14);
+  emojiPuff(st.x - 16, st.y, G.rentals % 2 ? '☕' : '🏠', 1, 60);
+  float(st.x - 46, st.y - 18, G.rentals < 5 ? '+1 RENTAL (' + G.rentals + '/5)' : '+1 RENTAL', '#ffcf3a'); float(st.x - 46, st.y - 4, pick(GURU_LINES), '#e8e2d0');
+  if (G.rentals === 1) cap('STOP BUYING LATTES', '☕🚫', '#e8e2d0', 1, 1.5);
+  if (G.rentals >= 5) { G.rentals = 0; addScore(25000, st.x - 30, st.y - 30); cap('LANDLORD ARC UNLOCKED', '🏘️', '#ffcf3a', 1.1, 2); cap('NOW SELLING A COURSE', '🎓', '#e8e2d0', .9, 2); SFX.airhorn(); }
+}
+// the rolling sponsor tape: tickers, fake sponsor reads and guru tips (all made up)
+const TAPE = [
+  ['$RUG', 0], ['$COPE -69%', -1], ['SPONSORED BY NerdVPN', 2, 'hide your trades from your family'], ['$HODL +1337%', 1],
+  ['GURU TIP', 3, 'skip one latte, buy 12 rental properties'], ['$BAGS -99%', -1], ['SPONSORED BY HelloFrash', 2, 'ramen kits for bagholders'],
+  ['$GSTK +2000%', 1], ['SPONSORED BY BetterHelpless', 2, 'therapy for paper hands'], ['$NGMI -100%', -1],
+  ['GURU TIP', 3, 'I was broke at 19. now I sell a course about it'], ['SPONSORED BY Raid: Shadow Loans', 2, 'download now, repay forever'],
+  ['$LATTE -4.50', -1], ['SPONSORED BY AG-Zero', 2, 'one scoop of pure copium'], ['SPONSORED BY SquareSpaced', 2, 'a website for your coin in 5 minutes'],
+  ['GURU TIP', 3, 'rent is a tenant-funded subscription'], ['$WAGMI +0.01%', 1], ['SPONSORED BY Skillshareholder', 2, 'learn day trading in 1 hour, lose it in 1 minute'],
+  ['SPONSORED BY Lambo Academy', 2, 'only $997, lambo not included'], ['GURU TIP', 3, 'stop buying coffee. start buying apartment blocks'],
+  ['SPONSORED BY Passive Income University', 2, 'tuition is passive, the income is not'], ['$MOON +∞%', 1],
+];
+let tapeW = 0;
+function drawTape() {
+  const y = 388, x0 = XL, x1 = XLANE, sp = 9, f1 = `6.4px ${FONT}`;
+  g.save(); g.beginPath(); g.rect(x0, y - 6, x1 - x0, 12); g.clip(); g.font = f1; g.textBaseline = 'middle'; g.textAlign = 'left';
+  const parts = TAPE.map(([a, k, b]) => {
+    if (k === 0) { const last = G.hist && G.hist.length ? G.hist[G.hist.length - 1].c : 1; return [['$RUG ' + G.price.toFixed(2) + (G.price >= last ? ' ▲' : ' ▼'), G.price >= last ? '#39ff88' : '#ff4d6a']]; }
+    if (k === 1 || k === -1) return [[a + (k > 0 ? ' ▲' : ' ▼'), k > 0 ? '#39ff88' : '#ff4d6a']];
+    return [[a, k === 2 ? '#ffcf3a' : '#8fe3ff'], [' · ' + b, '#e8e2d0']];
+  });
+  if (G.yolo) parts.unshift([['YOLO POSITION ' + fmtK(G.yolo), '#ffcf3a'], [' · ring the bell to cash out', '#e8e2d0']]);
+  const ws = parts.map(p => p.reduce((s, [t]) => s + g.measureText(t).width, 0) + sp * 2);
+  const W = ws.reduce((a, b) => a + b, 0); tapeW = W;
+  let x = x0 - (G.time * 26) % W;
+  for (let rep = 0; rep < 3 && x < x1; rep++) parts.forEach((p, i) => {
+    if (x < x1 && x + ws[i] > x0) { let xx = x; for (const [t, c] of p) { g.fillStyle = c; g.fillText(t, xx, y + .3); xx += g.measureText(t).width; } g.fillStyle = '#d9a23a'; g.fillText('◆', xx + sp * .55, y + .3); }
+    x += ws[i];
+  });
+  g.restore();
+}
+// grandma's face: brows, mouth, tears and hearts follow her mood
+function drawGranFace() {
+  const m = clamp(G.mood || 0, -1, 1), X = GRAN.x, Y = GRAN.y;
+  g.save(); g.lineCap = 'round'; g.strokeStyle = '#8c8a94'; g.lineWidth = .8;
+  for (const s of [-1, 1]) {   // brows: worried tilts the inner ends up
+    const xi = X + s * 2.6, xo = X + s * 6.6, by = Y - 7.4;
+    const yi = by + (m < 0 ? m * 1.5 : -m * .5), yo = by + (m < 0 ? -m * .5 : -m * .3);
+    g.beginPath(); g.moveTo(xi, yi); g.quadraticCurveTo((xi + xo) / 2, Math.min(yi, yo) - .7 - Math.max(0, m) * .5, xo, yo); g.stroke();
+  }
+  const my = Y + 5.2;
+  if (m > .55) {   // big open smile
+    g.fillStyle = '#6b1f2e'; g.beginPath(); g.moveTo(X - 3.3, my - .6); g.quadraticCurveTo(X, my + .2, X + 3.3, my - .6); g.quadraticCurveTo(X, my + 4.2 * m, X - 3.3, my - .6); g.fill();
+    g.fillStyle = '#ff8fa3'; g.beginPath(); g.ellipse(X, my + 2.2 * m, 1.3, .7, 0, 0, 6.29); g.fill();
+  } else {
+    g.strokeStyle = '#6b1f2e'; g.lineWidth = .8; g.beginPath(); g.moveTo(X - 3, my - m * 1.2); g.quadraticCurveTo(X, my + m * 3, X + 3, my - m * 1.2); g.stroke();
+    if (m < -.6) { g.lineWidth = .5; g.beginPath(); g.moveTo(X - 1, my + 1.3); g.lineTo(X + 1, my + 1.3); g.stroke(); }   // wobbly lip
+  }
+  if (m < -.35) {   // tears
+    g.fillStyle = 'rgba(130,210,255,.9)';
+    const n = m < -.75 ? 2 : 1;
+    for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
+      const t = (G.time * .9 + i * .5 + (s > 0 ? .25 : 0)) % 1, tx = X + s * (6.6 + t * .8), ty = Y + .6 + t * 9;
+      g.globalAlpha = 1 - t * .7; g.beginPath(); g.moveTo(tx, ty - 1.3); g.quadraticCurveTo(tx + .9, ty + .2, tx, ty + .8); g.quadraticCurveTo(tx - .9, ty + .2, tx, ty - 1.3); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  if (m > .6) {   // hearts drift up around her
+    g.font = `5px ${EMOJI}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let i = 0; i < 3; i++) { const t = (G.time * .5 + i / 3) % 1; g.globalAlpha = Math.sin(t * Math.PI) * (m - .5) * 2; g.fillText('💖', X + [-15, 15, 0][i] + Math.sin(G.time * 2 + i) * 2, Y - 6 - t * 18); }
+    g.globalAlpha = 1;
+  }
+  g.restore();
+}
+// the wheel of options (it replaces the fidget spinner): a hard hit sets it going, and when it settles the paddle under the
+// pointer pays out. CALLS pumps the price, PUTS dumps it, YOLO doubles a running YOLO (or opens a small one)
+const WHEEL = ['CALLS', 'PUTS', 'YOLO'];
+function wheelArm() { if (G.mode === 'play' && !(G.wheelT > 0)) G.wheelT = 1.3; }
+function wheelLand() {
+  let k = 0, best = 9;
+  for (let i = 0; i < 3; i++) { const d = Math.abs(Math.atan2(Math.sin(SPIN.a + i * 2.0944 + Math.PI / 2), Math.cos(SPIN.a + i * 2.0944 + Math.PI / 2))); if (d < best) { best = d; k = i; } }
+  G.wheelHit = k; G.wheelGlow = .8; const x = SPIN.x, y = SPIN.y - 40;
+  if (k === 0) { pump(1.12, x, y + 10); float(x, y, 'CALLS PRINTED', '#39ff88'); SFX.cash(); addScore(1500, x, y + 10); emojiPuff(x, y + 10, '📈', 1, 50); }
+  else if (k === 1) { if (G.mode === 'play') setPrice(G.price * .88, x, y + 10); float(x, y, 'PUTS PRINTED', '#ff4d6a'); addScore(1500, x, y + 10); SFX.lose(); emojiPuff(x, y + 10, '📉', 1, 50); }
+  else if (G.yolo) yoloRoll(x, y + 10);
+  else { float(x, y, 'LOTTO TICKET', '#ffcf3a'); addScore(5000, x, y + 10); SFX.cash(); emojiPuff(x, y + 10, '🎰', 1, 50); }
+}
+function drawWheel() {
+  // the pointer above the wheel, and a glow on the paddle that just paid
+  const px = SPIN.x, py = SPIN.y - SPIN.len - 9;
+  g.fillStyle = '#ffcf3a'; g.strokeStyle = '#5a3a10'; g.lineWidth = .7; g.beginPath(); g.moveTo(px - 3.6, py - 3); g.lineTo(px + 3.6, py - 3); g.lineTo(px, py + 3.2); g.closePath(); g.fill(); g.stroke();
+  if (G.wheelGlow > 0) {
+    const a = SPIN.a + G.wheelHit * 2.0944, gx = SPIN.x + Math.cos(a) * 19, gy = SPIN.y + Math.sin(a) * 19;
+    glow(gx, gy, 22, ['rgba(60,255,140,', 'rgba(255,70,100,', 'rgba(255,200,60,'][G.wheelHit] + (.7 * G.wheelGlow).toFixed(2) + ')');
+  }
+}
 function stonksTick(dt) {
+  if (G.wheelT > 0) { G.wheelT -= dt; if (G.wheelT <= 0) wheelLand(); }
+  if (G.wheelGlow > 0) G.wheelGlow -= dt;
   if (G.lockT > 0) G.lockT -= dt;
   if (G.buyOffT > 0) { G.buyOffT -= dt; if (G.buyOffT <= 0) float(110, 470, 'buying is back (kinda)', '#39ff88'); }
   if (G.squeezeT > 0) {
@@ -844,6 +976,12 @@ function stonksTick(dt) {
     if (G.mode === 'play' && G.buyOffT <= 0) setPrice(G.price * (1 + dt * .06));
     if (G.squeezeT <= 0) { addScore(Math.round(G.price * 400), STORE.x, STORE.y); cap('SHORTS COVERED', '🩳', '#39ff88', 1, 1.8); SFX.win(); }
   }
+  if (G.yolo && G.mode === 'play') { G.yoloT -= dt; if (G.yoloT <= 0) yoloLose('OPTIONS EXPIRED WORTHLESS'); }
+  // grandma's mood follows the last three seconds of price action, plus any big moment
+  G.phT += dt; if (G.phT > .25) { G.phT = 0; G.ph.push(G.price); if (G.ph.length > 12) G.ph.shift(); }
+  const trend = G.ph.length ? Math.log(G.price / G.ph[0]) : 0, base = G.inhDone ? .55 : G.inh <= 0 ? -.55 : 0;
+  G.moodK *= Math.exp(-dt * .5); const want = clamp(base + clamp(trend * 1.8, -.9, .9) + G.moodK, -1, 1);
+  G.mood += (want - G.mood) * Math.min(1, dt * 3);
   // the inheritance readout counts to what's left
   G.inhShow += (G.inh - G.inhShow) * Math.min(1, dt * 2.5); if (Math.abs(G.inh - G.inhShow) < 1) G.inhShow = G.inh;
   if (G.mode === 'play') {
@@ -872,6 +1010,10 @@ function drawStonks() {
   g.font = `8px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = off ? '#9aa0aa' : up ? '#39ff88' : '#ff4d6a';
   g.fillText('$RUG ' + G.price.toFixed(2) + (up ? ' ▲' : ' ▼'), L0 + 5, T0 + 6.5);
   if (G.squeezeT > 0) { g.textAlign = 'right'; g.fillStyle = '#ffcf3a'; g.fillText('SQUEEZE ' + Math.ceil(G.squeezeT) + 's', L0 + S.w - 5, T0 + 6.5); }
+  if (G.yolo) {
+    g.textAlign = 'left'; g.fillStyle = 'rgba(14,16,22,.7)'; g.fillRect(L0 + 3, T0 + S.h - 12, 86, 10);
+    g.fillStyle = G.yoloT < 6 && Math.sin(G.time * 14) > 0 ? '#ff4d6a' : '#ffcf3a'; g.fillText('🎰 YOLO ' + fmtK(G.yolo) + ' · ' + Math.ceil(G.yoloT) + 's', L0 + 5, T0 + S.h - 7);
+  }
   if (off) { g.fillStyle = 'rgba(14,16,22,.62)'; g.fillRect(L0, T0, S.w, S.h); g.textAlign = 'center'; g.fillStyle = '#d6dae2'; g.font = `11px ${FONT}`; g.fillText('BUYING DISABLED', S.x, S.y + 3); }
   g.restore();
   glow(S.x, S.y, S.w * .5, off ? 'rgba(150,150,160,.08)' : up ? 'rgba(60,255,150,.09)' : 'rgba(255,60,90,.09)');
@@ -882,10 +1024,13 @@ function drawStonks() {
     g.fillStyle = '#2a1f2e'; g.beginPath(); g.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, GRAN.er * .56, 0, 6.29); g.fill();
     g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(cx + Math.cos(a) * d - .45, cy + Math.sin(a) * d - .5, .42, 0, 6.29); g.fill();
   }
+  drawGranFace();
+  // the plate under her portrait: what's left, or how it went
   g.font = `8px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = G.inhDone ? '#39ff88' : G.inh > 0 ? '#ffcf3a' : '#ff4d6a';
-  g.fillText(G.inhDone ? 'SHE IS PROUD' : '$' + Math.round(G.inhShow).toLocaleString('en-US'), GRAN.x, GRAN.y + 45.5);
-  if (G.inh <= 0 && !G.inhDone) glow(GRAN.x, GRAN.y, 30, 'rgba(120,140,255,.12)');
+  g.fillStyle = G.inhDone ? '#39ff88' : G.inh > 0 ? '#ffcf3a' : '#d9b8ff';
+  g.fillText(G.inhDone ? 'SHE IS PROUD' : G.inh > 0 ? '$' + Math.round(G.inhShow).toLocaleString('en-US') : 'SORRY GRANDMA', GRAN.x, GRAN.y + 45.5);
+  if (G.inhDone) glow(GRAN.x, GRAN.y, 30, 'rgba(255,200,80,.12)'); else if (G.inh <= 0) glow(GRAN.x, GRAN.y, 30, 'rgba(120,140,255,.12)');
+  drawTape();
 }
 // the trading app's smug mascot sits on the dead BUY sling while buying is off
 function drawHood() {
@@ -908,7 +1053,7 @@ function spinHit(b, vn, cx, cy, dvx, dvy) {
   // the hit spins it back (torque from the ball's change in velocity)
   SPIN.w = clamp(SPIN.w - (cx * dvy - cy * dvx) * .00028, -16, 16);
   if (vn < -60 && SPIN.cool <= 0) {
-    SPIN.cool = .18; SFX.whir(); addScore(250, b.x, b.y); vibrate(8);
+    SPIN.cool = .18; SFX.whir(); addScore(250, b.x, b.y); vibrate(8); if (vn < -110) wheelArm();
     if (Math.random() < .3) float(b.x, b.y - 20, pick(['sir, this is a casino', 'calls', 'puts', 'YOLO', 'theta gang', 'spin to win']), '#39ff14');
   }
 }
@@ -947,7 +1092,7 @@ function onSeg(b, s, vn, nx, ny) {
     if (vn < -30 && q.cool <= 0) {
       q.cool = .3; q.flash = .3; vibrate(12); SFX.tick(.8); addScore(q.on ? 250 : 1000, q.x, q.y + 16); q.on = 1;
       if (SUS.every(t => t.on)) {
-        SUS.forEach(t => { t.on = 0; t.flash = .6; }); addScore(7500, 218, 240); cap('APE MODE', '🦍', '#ffcf3a', 1.1, 1.8); pump(1.25, 218, 250); SFX.airhorn(); shake(5); chromaT = .25;
+        SUS.forEach(t => { t.on = 0; t.flash = .6; }); addScore(7500, 218, 240); cap('APE MODE', '🦍', '#ffcf3a', 1.1, 1.8); pump(1.25, 218, 250); yoloStart(); SFX.airhorn(); shake(5); chromaT = .25;
         if (!G.ev && !G.held) { startEvent(); G.evT = rnd(13, 21); }
       }
     }
@@ -956,7 +1101,7 @@ function onSeg(b, s, vn, nx, ny) {
     if (vn < -40 && st.cool <= 0) {
       st.cool = .35; st.flash = .3; vibrate(12);
       if (st.k === 'BELL') ringBell(st);
-      else { addScore(2000, 390, st.y); SFX.shutter(); cap('INSIDER TRADING DETECTED', '👀', '#fff', .9, 1.4); flash(.3); }
+      else guruHit(st);
     }
   } else if (s.kind === 'wall' || s.kind === 'post' || s.kind === 'mwbox' || s.kind === 'gate') {
     if (vn < -320 && Math.random() < .05 && G.mode === 'play') {
@@ -976,7 +1121,7 @@ function onBumper(b, i, vn, nx, ny) {
   B.cool = .07; B.flash = .24; B.ring = 1; hitStop = Math.max(hitStop, .03); vibrate(18);
   if (fizzle) { SFX.fizzle(); float(B.x, B.y - 22, "it's not giving 😐", '#fff'); addScore(10, B.x, B.y, false); return; }
   shake(4.5); addScore(100, B.x, B.y); SFX.gem(); if (Math.random() < .2) SFX.fart(); emojiPuff(B.x + nx * 14, B.y + ny * 14, Math.random() < .5 ? '💎' : '📈', 1, 70);
-  burst(B.x + nx * 14, B.y + ny * 14, 8, ['#c8f3ff', '#5fc8ee', '#fff'], 90, 0, .4); pump(1.02);
+  burst(B.x + nx * 14, B.y + ny * 14, 8, ['#c8f3ff', '#5fc8ee', '#fff'], 90, 0, .4); pump(1.02); yoloBump();
   if (Math.random() < .22) float(B.x, B.y - 26, pick(['diamond hands', 'HODL', 'stonks', 'number go up', 'wen lambo', 'buy the dip', 'ser', 'gm', 'up only']), '#c8f3ff');
 }
 function laneHit(i) {
@@ -999,12 +1144,12 @@ function mwRelease() {
   if (G.fry < 5) {
     G.fry++; G.maxFry = Math.max(G.maxFry, G.fry); applyFry(); addScore(2500, MW.x + 40, MW.y);
     if (G.fry >= 3) unlock('googly');
-    cap('DEEP FRY LV ' + G.fry + ' · x' + fryX() + ' AURA', '🔥', '#ff4d00', 1.1, 1.8); shake(5); chromaT = .3; glitch(.25);
+    cap('QE ROUND ' + G.fry + ' · x' + fryX() + ' AURA', '🖨️', '#39ff88', 1.1, 1.8); shake(5); chromaT = .3; glitch(.25);
   } else {
-    addScore(25000, MW.x + 60, MW.y); cap('MAXIMUM FRY', '💀🔥', '#ff4d00', 1.2, 2.2); SFX.boom(); SFX.airhorn(); say('sheesh', .3, .8); shake(8); flash(.35); chromaT = .4; glitch(.4);
+    addScore(25000, MW.x + 60, MW.y); cap('INFINITE MONEY GLITCH', '🖨️💵', '#39ff88', 1.2, 2.2); SFX.boom(); SFX.airhorn(); say('sheesh', .3, .8); shake(8); flash(.35); chromaT = .4; glitch(.4);
   }
   const a = Math.atan2(250, 170) + rnd(-.15, .15), s = rnd(320, 380); b.vx = Math.cos(a) * s; b.vy = Math.sin(a) * s;
-  SFX.eject(); burst(MW.x, MW.y, 14, ['#ff9a00', '#ffe100', '#fff'], 90, 120, .6); emojiPuff(MW.x, MW.y, '🔥', 2, 60);
+  SFX.eject(); burst(MW.x, MW.y, 14, ['#39ff88', '#ffcf3a', '#fff'], 90, 120, .6); emojiPuff(MW.x, MW.y, '💵', 4, 70);
 }
 function glitch(t) { if (!chill) glitchT = Math.max(glitchT, t); }
 
@@ -1148,8 +1293,8 @@ function drawStand(st) {
   g.save(); g.translate(st.x, st.y);
   const col = st.k === 'W' ? '#39ff14' : st.k === 'L' ? '#ff3b3b' : '#00e5ff';
   g.fillStyle = lit ? '#fff' : col; g.strokeStyle = '#000'; g.lineWidth = 1.5;
-  const w = 8, h = 16, x0 = st.k === 'CAM' ? -w + 2 : -2; g.fillRect(x0, -h / 2, w, h); g.strokeRect(x0, -h / 2, w, h); g.restore();
-  if (st.k === 'CAM') { g.save(); g.translate(st.x - 16, st.y); g.font = `12px ${EMOJI}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('📸', 0, 0); g.restore(); }
+  const w = 8, h = 16, x0 = st.k === 'GURU' ? -w + 2 : -2; g.fillRect(x0, -h / 2, w, h); g.strokeRect(x0, -h / 2, w, h); g.restore();
+  if (st.k === 'GURU') { g.save(); g.translate(st.x - 16, st.y); g.font = `12px ${EMOJI}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('☕', 0, 0); g.restore(); }
   else wText(st.k, st.x + 14, st.y, 12, col, '#000');
 }
 function drawSpinner() {
@@ -1215,7 +1360,7 @@ function drawBall(b) {
   else { g.beginPath(); g.arc(0, r * .25, r * .32, .3, Math.PI - .3); g.stroke(); }
   g.restore();
   // deep fried glowing eyes at high fry
-  if (G.fry >= 3 && !chill) {
+  if (false) {   // no laser eyes on this table
     g.save(); g.globalCompositeOperation = 'lighter';
     for (const s of [-1, 1]) {
       const x = b.x + s * r * .4, y = b.y - r * .18, R = r * (1.2 + G.fry * .35);
@@ -1269,7 +1414,7 @@ function drawWorld() {
 }
 
 /* ================= Blender art: one table image plus a sprite sheet for moving parts ================= */
-const MAN = {"ppu":4.0,"w":300,"h":364,"sprites":{"flipL":{"x":0,"y":0,"w":66,"h":26,"ax":12,"ay":13},"flipR":{"x":68,"y":0,"w":66,"h":26,"ax":54,"ay":13},"ball":{"x":136,"y":0,"w":40,"h":40,"ax":20,"ay":20},"eye":{"x":178,"y":0,"w":20,"h":20,"ax":10,"ay":10},"standCAM":{"x":200,"y":0,"w":30,"h":26,"ax":22,"ay":13},"arrowLit":{"x":232,"y":0,"w":22,"h":24,"ax":11,"ay":12},"starLit":{"x":256,"y":0,"w":18,"h":18,"ax":9,"ay":9},"flipCleanL":{"x":0,"y":42,"w":66,"h":26,"ax":12,"ay":13},"flipCleanR":{"x":68,"y":42,"w":66,"h":26,"ax":54,"ay":13},"bumper":{"x":136,"y":42,"w":50,"h":50,"ax":25,"ay":25},"bumperHot":{"x":188,"y":42,"w":50,"h":50,"ax":25,"ay":25},"spinner":{"x":0,"y":94,"w":84,"h":84,"ax":42,"ay":42},"sling0":{"x":86,"y":94,"w":78,"h":111,"ax":-47,"ay":-481},"sling0Hot":{"x":166,"y":94,"w":78,"h":111,"ax":-47,"ay":-481},"sling1":{"x":0,"y":207,"w":78,"h":111,"ax":-311,"ay":-481},"sling1Hot":{"x":80,"y":207,"w":78,"h":111,"ax":-311,"ay":-481},"npc":{"x":160,"y":207,"w":16,"h":28,"ax":8,"ay":14},"standBELL":{"x":178,"y":207,"w":18,"h":32,"ax":9,"ay":14},"laneH":{"x":198,"y":207,"w":28,"h":28,"ax":14,"ay":14},"laneO":{"x":228,"y":207,"w":28,"h":28,"ax":14,"ay":14},"laneD":{"x":258,"y":207,"w":28,"h":28,"ax":14,"ay":14},"laneL":{"x":0,"y":320,"w":28,"h":28,"ax":14,"ay":14},"susA":{"x":30,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susAHot":{"x":54,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susP":{"x":78,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susPHot":{"x":102,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susE":{"x":126,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susEHot":{"x":150,"y":320,"w":22,"h":12,"ax":11,"ay":6},"hood":{"x":174,"y":320,"w":40,"h":44,"ax":20,"ay":24},"ballSteel":{"x":216,"y":320,"w":40,"h":40,"ax":20,"ay":20},"plunger":{"x":258,"y":320,"w":26,"h":12,"ax":13,"ay":4}}};
+const MAN = {"ppu":4.0,"w":300,"h":378,"sprites":{"flipL":{"x":0,"y":0,"w":66,"h":26,"ax":12,"ay":13},"flipR":{"x":68,"y":0,"w":66,"h":26,"ax":54,"ay":13},"ball":{"x":136,"y":0,"w":40,"h":40,"ax":20,"ay":20},"eye":{"x":178,"y":0,"w":20,"h":20,"ax":10,"ay":10},"arrowLit":{"x":200,"y":0,"w":22,"h":24,"ax":11,"ay":12},"starLit":{"x":224,"y":0,"w":18,"h":18,"ax":9,"ay":9},"flipCleanL":{"x":0,"y":42,"w":66,"h":26,"ax":12,"ay":13},"flipCleanR":{"x":68,"y":42,"w":66,"h":26,"ax":54,"ay":13},"bumper":{"x":136,"y":42,"w":50,"h":50,"ax":25,"ay":25},"bumperHot":{"x":188,"y":42,"w":50,"h":50,"ax":25,"ay":25},"spinner":{"x":0,"y":94,"w":84,"h":84,"ax":42,"ay":42},"sling0":{"x":86,"y":94,"w":78,"h":111,"ax":-47,"ay":-481},"sling0Hot":{"x":166,"y":94,"w":78,"h":111,"ax":-47,"ay":-481},"sling1":{"x":0,"y":207,"w":78,"h":111,"ax":-311,"ay":-481},"sling1Hot":{"x":80,"y":207,"w":78,"h":111,"ax":-311,"ay":-481},"npc":{"x":160,"y":207,"w":16,"h":28,"ax":8,"ay":14},"standBELL":{"x":178,"y":207,"w":18,"h":32,"ax":9,"ay":14},"laneH":{"x":198,"y":207,"w":28,"h":28,"ax":14,"ay":14},"laneO":{"x":228,"y":207,"w":28,"h":28,"ax":14,"ay":14},"laneD":{"x":258,"y":207,"w":28,"h":28,"ax":14,"ay":14},"laneL":{"x":0,"y":320,"w":28,"h":28,"ax":14,"ay":14},"susA":{"x":30,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susAHot":{"x":54,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susP":{"x":78,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susPHot":{"x":102,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susE":{"x":126,"y":320,"w":22,"h":12,"ax":11,"ay":6},"susEHot":{"x":150,"y":320,"w":22,"h":12,"ax":11,"ay":6},"standGURU":{"x":174,"y":320,"w":30,"h":26,"ax":22,"ay":13},"hood":{"x":206,"y":320,"w":40,"h":44,"ax":20,"ay":24},"ballSteel":{"x":248,"y":320,"w":40,"h":40,"ax":20,"ay":20},"plunger":{"x":0,"y":366,"w":26,"h":12,"ax":13,"ay":4}}};
 const ART = { ok: false, n: 0 };
 const ART_FILES = { table: 'table', atlas: 'atlas', shadow: 'shadow', rampsLo: 'ramps-lo', rampsHi: 'ramps-hi' };
 for (const k in ART_FILES) {
@@ -1325,7 +1470,7 @@ function drawFace(b, r) {
 }
 // fry 3 and up: laser eyes, whatever the ball
 function drawLasers(b, r) {
-  if (G.fry >= 3 && !chill) {
+  if (false) {   // no laser eyes on this table
     g.save(); g.globalCompositeOperation = 'lighter';
     for (const s of [-1, 1]) {
       const x = b.x + s * r * .4, y = b.y - r * .18, R = r * (1.2 + G.fry * .35);
@@ -1374,7 +1519,7 @@ function drawWorld3D() {
     spr('npc', -4, -10); g.restore();
   }
   for (const st of STANDS) {
-    const n = 'stand' + st.k, x = st.k === 'CAM' ? st.x - 2 : st.x + 2;
+    const n = 'stand' + st.k, x = st.k === 'GURU' ? st.x - 2 : st.x + 2;
     sprS(n, x, st.y, 0, 1, 1, .5); spr(n, x, st.y);
     if (st.flash > 0) glow(x, st.y, 22, st.k === 'BELL' ? 'rgba(255,210,60,.8)' : 'rgba(60,230,255,.7)');
   }
@@ -1382,6 +1527,7 @@ function drawWorld3D() {
   sprS('spinner', SPIN.x, SPIN.y, SPIN.a);
   if (Math.abs(SPIN.w) > 6 && !chill) { g.globalAlpha = .35; spr('spinner', SPIN.x, SPIN.y, SPIN.a - SPIN.w * .025); g.globalAlpha = 1; }
   spr('spinner', SPIN.x, SPIN.y, SPIN.a);
+  drawWheel();
   // toilet water swirls, and goes wild on a flush
   {
     const { x, y } = TOILET, fl = G.flushT > 0 ? G.flushT : 0;
@@ -1422,10 +1568,10 @@ function drawCaps() {
   for (let i = caps.length - 1; i >= 0; i--, n++) {
     const c = caps[i], age = c.d - c.t, pop = age < .16 ? easeBack(age / .16) : 1, fade = c.t < .3 ? c.t / .3 : 1;
     const size = 40 * u * c.size, x = devW * (.5 + c.jx * .5), y = devH * .36 - n * size * 1.15;
-    cg.save(); cg.globalAlpha = fade; cg.translate(x + (Math.random() - .5) * (chill ? 0 : 2 * u), y); cg.rotate(c.rot); cg.scale(pop, pop);
+    cg.save(); cg.globalAlpha = fade; cg.translate(x, y); cg.rotate(c.rot); cg.scale(pop, pop);
     cg.font = `${size}px ${FONT}`; const tw = cg.measureText(c.text).width; cg.font = `${size * .9}px ${EMOJI}`; const ew = c.emoji ? cg.measureText(c.emoji).width + size * .2 : 0;
     const x0 = -(tw + ew) / 2;
-    if (!chill) { cg.shadowColor = 'rgba(255,0,0,.9)'; cg.shadowBlur = size * .35; }
+    cg.shadowColor = 'rgba(0,0,0,.65)'; cg.shadowBlur = size * .25;
     outlined(cg, c.text, x0, 0, size, c.col, 'left', FONT, .22);
     cg.shadowBlur = 0;
     if (c.emoji) { cg.font = `${size * .9}px ${EMOJI}`; cg.textAlign = 'left'; cg.fillText(c.emoji, x0 + tw + size * .2, size * .03); }
@@ -1447,9 +1593,9 @@ function drawHud() {
   const bx = pauseBtn.x - 30 * u;
   outlined(cg, 'BALL ' + Math.min(G.ballNo, G.balls) + '/' + G.balls, bx, T + 6 * u, 13 * u, '#fff', 'right', FONT, .25);
   cg.font = `${14 * u}px ${EMOJI}`; cg.textAlign = 'right'; cg.textBaseline = 'middle';
-  for (let i = 0; i < 5; i++) { cg.globalAlpha = i < G.fry ? 1 : .22; cg.fillText('🔥', bx - (4 - i) * 16 * u, T + 26 * u); }
+  for (let i = 0; i < 5; i++) { cg.globalAlpha = i < G.fry ? 1 : .22; cg.fillText('💵', bx - (4 - i) * 16 * u, T + 26 * u); }
   cg.globalAlpha = 1;
-  outlined(cg, 'FRY', bx - 5 * 16 * u - 2 * u, T + 26 * u, 12 * u, '#ff9a00', 'right', FONT, .25);
+  outlined(cg, 'QE', bx - 5 * 16 * u - 2 * u, T + 26 * u, 12 * u, '#39ff88', 'right', FONT, .25);
   // chaos event timer
   if (G.ev) {
     const cx = devW / 2, w = 150 * u, k = clamp(G.evLeft / G.ev.dur, 0, 1);
@@ -1482,7 +1628,7 @@ function render() {
   if (ART.ok) drawWorld3D(); else drawWorld();
   const c = cg;
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
-  c.imageSmoothingEnabled = G.fry < 4;
+  c.imageSmoothingEnabled = true;
   const sw = VIEW_W * ppu, sh = viewH * ppu;
   c.drawImage(wc, 0, 0, sw, sh, 0, 0, devW, devH);
   if (chromaT > 0 && !chill) {
@@ -1491,14 +1637,14 @@ function render() {
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
   }
   // the deep fry: jpeg blocks, grain, burnt vignette
-  const f = G.fry, kk = chill ? .5 : 1;
+  const f = 1, kk = chill ? .5 : 1;
   c.globalCompositeOperation = 'overlay';
   const bs = Math.max(1, devH / 36 / 8);
   patT(blockPat, bs, (Math.floor(G.time * 7) * 37 % 64) * bs, (Math.floor(G.time * 7) * 23 % 64) * bs);
   const fd = f - 1;
   if (fd > 0) { c.globalAlpha = (.08 + .07 * fd) * kk; c.fillStyle = blockPat; c.fillRect(0, 0, devW, devH); }
   const ns = Math.max(1, Math.round(S / 1.6)); patT(noisePat, ns, Math.random() * 96 * ns, Math.random() * 96 * ns);
-  c.globalAlpha = (.025 + .05 * fd) * kk; c.fillStyle = noisePat; c.fillRect(0, 0, devW, devH);
+  
   c.globalCompositeOperation = 'source-over';
   // fry 3 and up: the picture doubles up in colour fringes and greasy smoke drifts over it
   if (fd >= 2) {

@@ -18,7 +18,8 @@ sub('<div class="emo" aria-hidden="true">😂🔥💯💀</div>', '<div class="e
 sub('<li class="more"><b>Microwave the ball</b> (left side) to deep fry the table. More fry, more aura.</li>',
     '<li class="more"><b>Ramps pump the price.</b> Ring the bell (left) to sell. Sell high enough and you keep grandma\'s inheritance.</li>\n'
     '      <li class="more"><b>Knock down the 3 shorts</b> for a GameStock short squeeze. Watch out for rug pulls.</li>')
-sub('<li class="more"><b>Spell B-R-U-H</b> up top to raise your multiplier.</li>', '<li class="more"><b>Spell H-O-D-L</b> up top to raise your multiplier. The money printer deep fries the table.</li>')
+sub('<li class="more"><b>Spell B-R-U-H</b> up top to raise your multiplier.</li>', '<li class="more"><b>Spell H-O-D-L</b> up top to raise your multiplier. The money printer prints more aura.</li>\n'
+    '      <li class="more"><b>Light A-P-E</b> to YOLO a fifth of your aura. Ramps double it or wipe it. Ring the bell to cash out.</li>')
 sub('<button class="btn dim" id="ballSkin" type="button">Ball: Pearl</button></div>', '<button class="btn dim" id="ballSkin" type="button">Ball: Steel</button></div>')
 sub('<a class="btn dim tableLink" href="gas/index.html">Gas station table</a><a class="btn dim tableLink" href="stonks/index.html">Stonks table</a>',
     '<a class="btn dim tableLink" href="../index.html">Classic table</a><a class="btn dim tableLink" href="../gas/index.html">Gas station table</a>')
@@ -46,8 +47,8 @@ sub("// microwave: a box on the left wall with the saucer at its door\nconst MW 
     "// money printer: a box against the orbit wall with the saucer at its door\nconst MW = { x: 92, y: 330, bx0: 57, bx1: 80, by0: 314, by1: 346 };")
 sub("// NPC drop targets on the right wall", "// hedge fund SHORT drop targets on the right wall")
 sub("// standups: W and L on the left wall, the 4K camera on the right\nconst STANDS = [\n  { x: 15, y: 392, k: 'W' }, { x: 15, y: 424, k: 'L' }, { x: 421, y: 412, k: 'CAM' },\n]",
-    "// standups: the bell (ring it to sell) on the orbit wall, the camera on the right\nconst STANDS = [\n  { x: 58, y: 398, k: 'BELL' }, { x: 421, y: 412, k: 'CAM' },\n]")
-sub("// fidget spinner in the middle", "// coin spinner in the middle")
+    "// standups: the bell (ring it to sell) on the orbit wall, the money guru's latte on the right\nconst STANDS = [\n  { x: 58, y: 398, k: 'BELL' }, { x: 421, y: 412, k: 'GURU' },\n]")
+sub("// fidget spinner in the middle", "// the wheel of options in the middle (CALLS, PUTS, YOLO paddles round a gold coin)")
 sub("""  mkRamp({ name: 'SEND IT', mx0: 100, mx1: 136, my: 276, h: 50, zEnd: 3, drop: 170, out: 'inlane', layer: 'hi',
     ctrl: [[118, 276], [118, 230], [119, 180], [121, 140], [128, 106], [146, 88], [186, 82], [270, 82], [330, 84], [366, 96], [390, 122], [399, 160], [399, 240], [399, 340], [399, 440], [398, 500], [394, 540], [384, 564]] }),
   mkRamp({ name: 'NUKE', mx0: 300, mx1: 336, my: 276, h: 22, zEnd: 14, drop: 110, out: 'mw', layer: 'lo',
@@ -63,7 +64,7 @@ sub("const GEOX = { RAMPS:", "const GEOX = { TABLE: 'stonks', ORBIT, SCREEN, GRA
 
 # ---------- rules and jokes ----------
 # ramps pump the price; the high ramp is the moon shot
-sub("addScore(2500 * (lit ? 2 : 1) * G.combo, end[0], end[1] - 20);", "addScore(2500 * (lit ? 2 : 1) * G.combo, end[0], end[1] - 20); pump(R.layer === 'hi' ? 1.8 : 1.4, end[0], end[1]);")
+sub("addScore(2500 * (lit ? 2 : 1) * G.combo, end[0], end[1] - 20);", "addScore(2500 * (lit ? 2 : 1) * G.combo, end[0], end[1] - 20); pump(R.layer === 'hi' ? 1.8 : 1.4, end[0], end[1]); yoloRoll(end[0], end[1]);")
 sub("cap(R.name + (lit ? ' (LIT)' : ''), R.out === 'mw' ? '☢️' : '🚀',", "cap(R.name + (lit ? ' (LIT)' : ''), R.out === 'mw' ? '📈' : '🚀',")
 sub("else { b.x = 48; b.y = 284; b.vx = 0; b.vy = 40; }", "else { b.x = MW.x; b.y = MW.y - 14; b.vx = 0; b.vy = 40; }")
 sub("pick(['fidget god', 'spin to win', 'wheee', 'aura +∞'])", "pick(['sir, this is a casino', 'calls', 'puts', 'YOLO', 'theta gang', 'spin to win'])")
@@ -79,12 +80,12 @@ sub("""      const n = NPCS[s.id]; s.on = false; n.fall = .001; addScore(750, 40
         else startSqueeze();
       }""")
 sub("""        SUS.forEach(t => { t.on = 0; t.flash = .6; }); addScore(7500, 218, 240); cap('KINDA SUS', '🤨', '#ff4fb0', 1.1, 1.8);""",
-    """        SUS.forEach(t => { t.on = 0; t.flash = .6; }); addScore(7500, 218, 240); cap('APE MODE', '🦍', '#ffcf3a', 1.1, 1.8); pump(1.25, 218, 250);""")
+    """        SUS.forEach(t => { t.on = 0; t.flash = .6; }); addScore(7500, 218, 240); cap('APE MODE', '🦍', '#ffcf3a', 1.1, 1.8); pump(1.25, 218, 250); yoloStart();""")
 sub("""      if (st.k === 'W') { addScore(1000, 40, st.y); SFX.win(); float(50, st.y - 10, 'W 🏆', '#39ff14'); }
       else if (st.k === 'L') { addScore(1000, 40, st.y); SFX.lose(); float(50, st.y - 10, 'L + RATIO', '#ff4d4d'); }
       else { addScore(2000, 390, st.y); SFX.shutter(); cap('CAUGHT IN 4K', '📸', '#fff', .95, 1.4); flash(.3); }""",
 """      if (st.k === 'BELL') ringBell(st);
-      else { addScore(2000, 390, st.y); SFX.shutter(); cap('INSIDER TRADING DETECTED', '👀', '#fff', .9, 1.4); flash(.3); }""")
+      else guruHit(st);""")
 # BUY and SELL slings; the BUY side goes dead while RobbingHood has buying switched off
 sub("""    const sl = SLING[s.id];
     if (vn < -30 && sl.cool <= 0) {""",
@@ -99,7 +100,7 @@ sub("""  shake(4.5); addScore(100, B.x, B.y); SFX.shutter(); if (Math.random() <
   burst(B.x + nx * 14, B.y + ny * 14, 8, ['#fffaf0', '#ffe9b0', '#fff'], 90, 0, .4);
   if (Math.random() < .22) float(B.x, B.y - 26, pick(['content', 'pov: bounce', 'lighting is giving', 'main character', 'no filter', 'bro 💀', 'sheesh']), '#fff');""",
 """  shake(4.5); addScore(100, B.x, B.y); SFX.gem(); if (Math.random() < .2) SFX.fart(); emojiPuff(B.x + nx * 14, B.y + ny * 14, Math.random() < .5 ? '💎' : '📈', 1, 70);
-  burst(B.x + nx * 14, B.y + ny * 14, 8, ['#c8f3ff', '#5fc8ee', '#fff'], 90, 0, .4); pump(1.02);
+  burst(B.x + nx * 14, B.y + ny * 14, 8, ['#c8f3ff', '#5fc8ee', '#fff'], 90, 0, .4); pump(1.02); yoloBump();
   if (Math.random() < .22) float(B.x, B.y - 26, pick(['diamond hands', 'HODL', 'stonks', 'number go up', 'wen lambo', 'buy the dip', 'ser', 'gm', 'up only']), '#c8f3ff');""")
 sub("cap('BRUH MOMENT x' + G.mult, '😐', '#ffe100', 1.15, 2); SFX.airhorn(); say('bruh', .2, .7);", "cap('HODL x' + G.mult, '💎🙌', '#c8f3ff', 1.15, 2); SFX.airhorn(); say('hodl', .3, .8);")
 sub("SFX.hum(1.3); cap('MICROWAVING', '📡', '#ff9a00', .9, 1.3);", "SFX.hum(1.3); cap('MONEY PRINTER GO BRRR', '🖨️', '#39ff88', .9, 1.3); pump(1.3, MW.x + 30, MW.y);")
@@ -118,8 +119,8 @@ sub("if (p > .97) cap('FULL SEND', '🚀', '#ffe100', .9, 1);", "if (p > .97) ca
 sub("""cap("WE'RE SO BACK", '😤', '#39ff14', 1, 1.4);""", "cap('MARKET OPEN', '🔔', '#39ff88', 1, 1.4);")
 sub("""cap("NAH YOU'RE GOOD", '🫡', '#00e5ff', 1, 1.6);""", "cap('BAILOUT APPROVED', '🏦', '#00e5ff', 1, 1.6);")
 sub("""  cap(pick(['FLUSHED', "IT'S SO OVER", 'SKILL ISSUE', 'BRO GOT FLUSHED', "THAT'S CRAZY", 'NAH']), pick(['💀', '😭', '🚽', '💀']), '#fff', 1.2, 1.8);""",
-"""  cap(pick(['MARGIN CALL', 'RUGGED', 'LOSS PORN POSTED', 'BAGHOLDER', 'LIQUIDATED', 'PORTFOLIO FLUSHED']), pick(['📉', '💸', '🚽', '😭']), '#fff', 1.2, 1.8);
-  if (G.inh > 0) { G.inh = 0; cap('SORRY GRANDMA', '👵💸', '#d9b8ff', 1, 2); }
+"""  cap(pick(['MARGIN CALL', 'RUGGED', 'L POSTED', 'BAGHOLDER', 'LIQUIDATED', 'PORTFOLIO FLUSHED']), pick(['📉', '💸', '🚽', '😭']), '#fff', 1.2, 1.8);
+  if (G.inh > 0) G.inh = 0; moodKick(-2); yoloLose('LIQUIDATED');
   setPrice(1); G.squeezeT = 0; G.buyOffT = 0; G.lockT = 0; G.hoodT = 0;""")
 sub("$('#overHead').textContent = pick(['GG GO NEXT', 'SKILL ISSUE', \"IT'S SO OVER\", 'BRO GOT COOKED', 'NOT THE BALLS']);",
     "$('#overHead').textContent = pick(['MARGIN CALLED', 'GG NGMI', 'LIQUIDATED', 'BACK TO THE FRY STATION', 'DOWN BAD']);")
@@ -137,11 +138,36 @@ sub("  oneDown() { tone(660, 330, .25, 'square', .07); },",
 sub("  for (let i = 0; i < 2; i++) { const q = INLANES[i], inside = Math.hypot(b.x - q.x, b.y - q.y) < 11;",
     "  if (G.mode === 'play' && b.x < ORBIT.x && py >= ORBIT.sense[0] && b.y < ORBIT.sense[0] && b.vy < -120) buyDip(b);\n"
     "  for (let i = 0; i < 2; i++) { const q = INLANES[i], inside = Math.hypot(b.x - q.x, b.y - q.y) < 11;")
+sub("    SPIN.cool = .18; SFX.whir(); addScore(250, b.x, b.y); vibrate(8);", "    SPIN.cool = .18; SFX.whir(); addScore(250, b.x, b.y); vibrate(8); if (vn < -110) wheelArm();")
+sub("  spr('spinner', SPIN.x, SPIN.y, SPIN.a);\n", "  spr('spinner', SPIN.x, SPIN.y, SPIN.a);\n  drawWheel();\n")
 sub("function unlock(id) {", open('tools/stonks.js').read() + "function unlock(id) {")
+
+# ---------- no deep fry on this table: the money printer runs QE rounds instead (same aura multiplier, clean picture and sound) ----------
+sub("const PPU_BY_FRY = [4, 2.6, 1.9, 1.4, 1.05];", "const PPU_BY_FRY = [4, 4, 4, 4, 4];")
+sub("  const d = f - 1;   // fry 1 is the clean 3D look; every level after adds the deep fry back", "  const d = 0 * f;   // the stonks table stays clean at every QE round")
+sub("const P = FRY_SND[G.fry - 1], n = 2048,", "const P = FRY_SND[0], n = 2048,")
+sub("bass.gain.value = 8 + G.fry * 1.6;", "bass.gain.value = 9.6;")
+sub("c.imageSmoothingEnabled = G.fry < 4;", "c.imageSmoothingEnabled = true;")
+sub("  const f = G.fry, kk = chill ? .5 : 1;\n  c.globalCompositeOperation = 'overlay';", "  const f = 1, kk = chill ? .5 : 1;\n  c.globalCompositeOperation = 'overlay';")
+sub("c.globalAlpha = (.025 + .05 * fd) * kk; c.fillStyle = noisePat; c.fillRect(0, 0, devW, devH);", "")
+sub("gr.addColorStop(0, 'rgba(255,120,0,0)'); gr.addColorStop(.55, 'rgba(255,80,0,.12)'); gr.addColorStop(.85, 'rgba(150,20,0,.55)'); gr.addColorStop(1, 'rgba(60,0,0,.85)');",
+    "gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.6, 'rgba(0,0,8,.06)'); gr.addColorStop(.88, 'rgba(0,0,12,.3)'); gr.addColorStop(1, 'rgba(0,0,12,.5)');")
+sub("  if (G.fry >= 3 && !chill) {", "  if (false) {   // no laser eyes on this table", 2)
+sub("cg.fillText('🔥', bx - (4 - i) * 16 * u, T + 26 * u); }", "cg.fillText('💵', bx - (4 - i) * 16 * u, T + 26 * u); }")
+sub("outlined(cg, 'FRY', bx - 5 * 16 * u - 2 * u, T + 26 * u, 12 * u, '#ff9a00', 'right', FONT, .25);", "outlined(cg, 'QE', bx - 5 * 16 * u - 2 * u, T + 26 * u, 12 * u, '#39ff88', 'right', FONT, .25);")
+sub("cap('DEEP FRY LV ' + G.fry + ' · x' + fryX() + ' AURA', '🔥', '#ff4d00', 1.1, 1.8);", "cap('QE ROUND ' + G.fry + ' · x' + fryX() + ' AURA', '🖨️', '#39ff88', 1.1, 1.8);")
+sub("cap('MAXIMUM FRY', '💀🔥', '#ff4d00', 1.2, 2.2);", "cap('INFINITE MONEY GLITCH', '🖨️💵', '#39ff88', 1.2, 2.2);")
+sub("SFX.eject(); burst(MW.x, MW.y, 14, ['#ff9a00', '#ffe100', '#fff'], 90, 120, .6); emojiPuff(MW.x, MW.y, '🔥', 2, 60);",
+    "SFX.eject(); burst(MW.x, MW.y, 14, ['#39ff88', '#ffcf3a', '#fff'], 90, 120, .6); emojiPuff(MW.x, MW.y, '💵', 4, 70);")
+sub("<span>Fry level reached</span>", "<span>QE rounds reached</span>")
+# captions get a dark drop shadow instead of the red deep fry glow, and hold still
+sub("if (!chill) { cg.shadowColor = 'rgba(255,0,0,.9)'; cg.shadowBlur = size * .35; }", "cg.shadowColor = 'rgba(0,0,0,.65)'; cg.shadowBlur = size * .25;")
+sub("cg.translate(x + (Math.random() - .5) * (chill ? 0 : 2 * u), y);", "cg.translate(x, y);")
 
 # ---------- drawing ----------
 sub("  // gate into the plunger lane\n", "  drawStonks();\n  // gate into the plunger lane\n")
 sub("    const n = 'stand' + st.k, x = st.k === 'CAM' ? st.x - 2 : st.x + 1.5;", "    const n = 'stand' + st.k, x = st.k === 'CAM' ? st.x - 2 : st.x + 2;")
+src = src.replace("st.k === 'CAM'", "st.k === 'GURU'"); sub("g.fillText('📸', 0, 0);", "g.fillText('☕', 0, 0);")
 sub("st.k === 'W' ? 'rgba(80,255,80,.7)' : st.k === 'L' ? 'rgba(255,80,80,.7)' : 'rgba(60,230,255,.7)'", "st.k === 'BELL' ? 'rgba(255,210,60,.8)' : 'rgba(60,230,255,.7)'")
 sub("if (hot) glow(q.x, q.y, 20, 'rgba(200,90,255,.6)');", "if (hot) glow(q.x, q.y, 20, 'rgba(255,200,60,.6)');")
 sub("glow(B.x, B.y, B.r * 1.7, 'rgba(255,246,228,.22)');", "glow(B.x, B.y, B.r * 1.6, 'rgba(140,230,255,.16)');")
