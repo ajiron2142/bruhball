@@ -122,7 +122,7 @@ sub("gr.addColorStop(0, 'rgba(255,120,0,0)'); gr.addColorStop(.55, 'rgba(255,80,
 sub("  if (G.fry >= 3 && !chill) {", "  if (false) {   // no laser eyes on this table", 2)
 sub("cg.fillText('🔥', bx - (4 - i) * 16 * u, T + 26 * u); }", "cg.fillText('💪', bx - (4 - i) * 16 * u, T + 26 * u); }")
 sub("outlined(cg, 'FRY', bx - 5 * 16 * u - 2 * u, T + 26 * u, 12 * u, '#ff9a00', 'right', FONT, .25);", "outlined(cg, 'PUMP', bx - 5 * 16 * u - 2 * u, T + 26 * u, 12 * u, '#ff4fd8', 'right', FONT, .25);")
-sub("cap('DEEP FRY LV ' + G.fry + ' · x' + fryX() + ' AURA', '🔥', '#ff4d00', 1.1, 1.8);", "cap('PUMP LV ' + G.fry + ' · x' + fryX() + ' AURA', '💪', '#ff4fd8', 1.1, 1.8); float(MW.x, MW.y + 46, pick(['the tingles', 'chase the pump', 'face is itchy', 'heart rate: yes']), '#ffb3f0');")
+sub("cap('DEEP FRY LV ' + G.fry + ' · x' + fryX() + ' AURA', '', '#ff4d00', 1.1, 1.8);", "cap('PUMP LV ' + G.fry + ' · x' + fryX() + ' AURA', '💪', '#ff4fd8', 1.1, 1.8); float(MW.x, MW.y + 46, pick(['the tingles', 'chase the pump', 'face is itchy', 'heart rate: yes']), '#ffb3f0');")
 sub("cap('MAXIMUM FRY', '💀🔥', '#ff4d00', 1.2, 2.2);", "cap('SKIN SPLITTING PUMP', '💪🔥', '#ff4fd8', 1.2, 2.2);")
 sub("SFX.eject(); burst(MW.x, MW.y, 14, ['#ff9a00', '#ffe100', '#fff'], 90, 120, .6); emojiPuff(MW.x, MW.y, '🔥', 2, 60);",
     "SFX.eject(); burst(MW.x, MW.y, 14, ['#ff4fd8', '#7fe8ff', '#fff'], 90, 120, .6); emojiPuff(MW.x, MW.y + 10, '💪', 2, 60);")

@@ -897,7 +897,7 @@ function mwRelease() {
   if (G.fry < FRY_CAP) {
     G.fry++; G.maxFry = Math.max(G.maxFry, G.fry); growFry(); applyFry(); addScore(2500, MW.x + 40, MW.y);
     if (G.fry >= 3) unlock('googly');
-    cap('DEEP FRY LV ' + G.fry + ' · x' + fryX() + ' AURA', '🔥', '#ff4d00', 1.1, 1.8); shake(5); chromaT = .3; glitch(.25);
+    cap('DEEP FRY LV ' + G.fry + ' · x' + fryX() + ' AURA', '', '#ff4d00', 1.1, 1.8); shake(5); chromaT = .3; glitch(.25);
     if (G.fry > 5) { glitchT = Math.min(glitchT, .12); float(MW.x, MW.y + 34, FRY_JOKES[(G.fry - 6) % FRY_JOKES.length], '#ffe100'); if (G.fry === 6) say('sheesh', .3, .8); }
   } else {
     addScore(25000, MW.x + 60, MW.y); cap('MAXIMUM FRY', '💀🔥', '#ff4d00', 1.2, 2.2); SFX.boom(); SFX.airhorn(); say('sheesh', .3, .8); shake(8); flash(.35); chromaT = .4; glitch(.4);
@@ -1343,11 +1343,13 @@ function drawHud() {
   // balls and fry
   const bx = pauseBtn.x - 30 * u;
   outlined(cg, 'BALL ' + Math.min(G.ballNo, G.balls) + '/' + G.balls, bx, T + 6 * u, 13 * u, '#fff', 'right', FONT, .25);
-  cg.font = `${14 * u}px ${EMOJI}`; cg.textAlign = 'right'; cg.textBaseline = 'middle';
-  for (let i = 0; i < 5; i++) { cg.globalAlpha = i < G.fry ? 1 : .22; cg.fillText('🔥', bx - (4 - i) * 16 * u, T + 26 * u); }
-  cg.globalAlpha = 1;
-  outlined(cg, 'FRY', bx - 5 * 16 * u - 2 * u, T + 26 * u, 12 * u, '#ff9a00', 'right', FONT, .25);
-  if (G.fry > 5) outlined(cg, '+' + (G.fry - 5), bx + 2 * u, T + 42 * u, 13 * u, '#ff9a00', 'right', FONT, .25);
+  // up to five flames; past five the flames give way to a plain count: FRY x6, FRY x7 ...
+  if (G.fry <= 5) {
+    cg.font = `${14 * u}px ${EMOJI}`; cg.textAlign = 'right'; cg.textBaseline = 'middle';
+    for (let i = 0; i < 5; i++) { cg.globalAlpha = i < G.fry ? 1 : .22; cg.fillText('🔥', bx - (4 - i) * 16 * u, T + 26 * u); }
+    cg.globalAlpha = 1;
+    outlined(cg, 'FRY', bx - 5 * 16 * u - 2 * u, T + 26 * u, 12 * u, '#ff9a00', 'right', FONT, .25);
+  } else outlined(cg, 'FRY x' + G.fry, bx, T + 26 * u, 16 * u, '#ff9a00', 'right', FONT, .25);
   // chaos event timer
   if (G.ev) {
     const cx = devW / 2, w = 150 * u, k = clamp(G.evLeft / G.ev.dur, 0, 1);
