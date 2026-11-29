@@ -84,20 +84,27 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 
 ## Ball feel lab
 
-`feel-lab/index.html`, linked from the title screen as "Ball feel lab". One small plain table (two flippers, two slings, two loop lanes, three pop bumpers, three targets) for trying ball feels side by side. Tap a chip at the top, or press 1 to 5, to switch feel; the ball resets and the counters start over. NEW BALL (or N / Space) serves a fresh ball, and balls never run out.
+`feel-lab/index.html`, linked from the title screen as "Ball feel lab". One small plain table (two flippers, two slings, two loop lanes, three pop bumpers, three targets) for trying ball feels side by side. Tap a chip at the top, or press 1 to 5, to switch feel; the ball resets and the counters start over. NEW BALL (or N / Space) serves a fresh ball, and balls never run out. Under the chips: what the feel changes from Bruh, its sim scores, and your own counts.
 
-- **BRUH:** the current default (every knob 1x).
-- **MOON:** low gravity, softer flippers. Long hang time.
-- **STEEL:** heavy, low bounce, hot flippers and very little air drag, so it stays heavy but still flows.
-- **RUBBER:** very bouncy walls and bumpers.
-- **TURBO:** heavy gravity, hot flippers and no air drag. Everything is fast.
+Bruh stays as the gold standard. The other four were picked by `tools/feel-sim.js`: bots played 1,600 feels on this table, 400 in each of four families, the top dozen of each were replayed with more games, and the best of each family made it in.
 
-Shake, kick and freeze effects are held at Bruh's for every feel, so only the ball and flippers change. Drag (air drag on the ball) is a new knob; the tables would gain it when the winning feel is ported to them.
+| Feel | What it is | Sim score |
+|---|---|---|
+| **BRUH** | The tables' own feel, untouched | 65 |
+| **BRUH+** | Bruh fine-tuned: a touch heavier, slower swing that hits harder, deader walls. About twice Bruh's aim window | 77 |
+| **GRIP** | A held-up flipper kills the ball dead so you can catch and cradle it; grippy rubber so it leaves where you aim | 80 |
+| **WHIP** | The flipper starts slow and snaps at the end of its swing; weak tip hits still make it up | 75 |
+| **CRUISE** | Heavier ball with drag that grows with speed: hard shots ease off, slow balls keep rolling | 77 |
+
+The sims score stand-ins for "satisfying": catch rate on a held flipper, the timing window for each key shot (up a loop lane, each target), time at a lively speed, ball life against a simple bot, and a full flip's punch next to Bruh's. They rank feels; playing them makes the call.
+
+Shake, kick and freeze effects are held at Bruh's for every feel. The physics settings live in `P0` in `feel-lab/index.html`; the winning feel's settings get ported to every table.
 
 ## Tools
 
 | File | What it does |
 |---|---|
+| `tools/feel-sim.js` | Plays the feel lab with bots and scores ball feels (catch, aim window, flow, ball life, punch); also runs the random search that picked the lab's feels. Plain node, nothing to install |
 | `tools/export-geom.js` | Pulls the table layout out of `index.html` so the art lines up with the physics |
 | `tools/bbgame.py` | Blender script that builds and renders the table, the ramps and the sprite sheet (also the mock-up options) |
 | `tools/render.sh` | Runs all three renders and converts them to webp |
