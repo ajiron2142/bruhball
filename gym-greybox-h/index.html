@@ -349,12 +349,18 @@ const INLANES = [{ x: 97, y: 591, ramp: [0, 1], flash: 0 }, { x: 339, y: 591, ra
 const SPOT_RIDE = mkRamp({ name: 'SPOTTER', rail: true, spot: true, mx0: 0, mx1: 0, my: -999, h: 22, zEnd: 2, drop: 50, crest: 0, out: 'spot',
   ctrl: [[26, 624], [26, 560], [27, 490], [34, 448], [52, 430], [76, 430], [98, 436]] });
 // TV: a screen set into the floor between the slings, and the START rollover above it. START loads a PR attempt:
-// the TV names a shot and a timer, three times; each shot made in time is a white light, each miss a red one.
-// Two white lights is a GOOD LIFT (and the next attempt is 20 lb heavier); two red is NO LIFT.
+// the TV names three shots one after another, all on one countdown, and each one made adds a few seconds back.
+// All three white lights before the clock runs out is a GOOD LIFT and the bar goes up a plate a side; the clock
+// running out is NO LIFT and the bar stays where it is, to try again as often as you like. Losing a ball keeps the
+// weight. Every game starts at 135 lb; the best ever is saved and shown on the TV as the one to beat.
 const TV = { x: 218, y: 507, w: 96, h: 48 }, START = { x: 218, y: 448, flash: 0 };
 const PR_SHOTS = [['LEG DAY', 'the LEG DAY ramp'], ['CALF RAISE', 'the CALF RAISE ramp'], ['BULK', 'the BULK ramp'], ['CHALK', 'the CHALK BUCKET'],
   ['DEADLIFT', 'a DEADLIFT plate'], ['BENCH', 'the BENCH'], ['SPEED', 'the speed BAG'], ['ORBIT', 'an orbit'], ['ROW', 'a full ROW stroke']];
-const PR_TIME = 14;
+const PR_START = 135, PR_STEP = 90;          // 135 is a plate a side; each good lift adds a plate a side: 225, 315, 405...
+const PR_TIME = 30, PR_BONUS = 7;             // seconds for the whole attempt, and seconds back for each shot made
+const PR_FASTER = 2, PR_MIN_TIME = 18;        // every good lift this game takes this much off the next clock, down to the floor
+const prTime = () => Math.max(PR_MIN_TIME, PR_TIME - PR_FASTER * G.liftsGood);
+const platesPerSide = lb => Math.round((lb - 45) / 45 / 2);
 // FLOOR LAMPS: one arrow in front of every shot, named where the shot itself has no sign. When the TV calls a shot,
 // its lamp flashes; a ramp lit by an inlane glows steady. a is the way the arrow points, in degrees.
 const LAMPS = [
@@ -374,7 +380,7 @@ const X_MIN = -10, X_MAX = 470, Y_MIN = -40, Y_MAX = 720, VIEW_W = X_MAX - X_MIN
 const PF = [[XL, 684], [XL, 110], ...ARC, [XR, 110], [XR, 684]];
 
 /* ================= state ================= */
-const G = { mode: 'title', paused: false, time: 0, steps: 0, score: 0, best: +(lsGet('bruhball-greybox-h-best') || 0) || 0, balls: 3, ballNo: 1, mult: 1,
+const G = { mode: 'title', paused: false, time: 0, steps: 0, score: 0, best: +(lsGet('bruhball-greybox-h-best') || 0) || 0, bestPr: +(lsGet('bruhball-greybox-h-pr') || 0) || 0, balls: 3, ballNo: 1, mult: 1,
   skillT: 0, charge: 0, autoT: 0, saveT: 0, saveUsed: false, launched: false, ballT: 0,
   combo: 0, comboT: 0, lastRamp: '', lastRampT: -9, lunkT: 0, lunkAge: 0, lunkPot: 0, lunkShots: 0, lunkWhoop: 0, drainT: 0, hint: 1, boomCool: 0, spinBoostT: 0, orbits: 0,
   reps: 0, pump: 0, circuit: {}, pumpLit: false, mb: false, mbSave: 0, jack: 25000, jacks: 0, att: null, attCool: 0, prLb: 315, prs: 0, liftsGood: 0, tvT: 0, tvI: 0 };
@@ -385,7 +391,10 @@ const parts = [], floats = [], caps = [];
 let shakeA = 0, hitStop = 0, kickX = 0, kickY = 0;
 let TICK = null;   // test hook: called at the start of every fixed step
 function shake(a) { shakeA = Math.max(shakeA, a * FEEL.shake); }
-function stopFor(sec) { hitStop = Math.max(hitStop, sec * FEEL.stop); }
+// In PUMP PARTY several balls hit things at once, and back-to-back freezes read as the frame rate dropping.
+// So with more than one ball, a freeze can't start again until a short gap has passed. One ball plays as before.
+let stopGap = 0;
+function stopFor(sec) { if (balls.length > 1) { if (stopGap > 0) return; stopGap = .3; } hitStop = Math.max(hitStop, sec * FEEL.stop); }
 function kick(nx, ny, a) { kickX += nx * a * FEEL.kick; kickY += ny * a * FEEL.kick; }
 
 /* ================= sound: plain synth ================= */
@@ -451,6 +460,12 @@ const SFX = {
   sink() { tone(220, 70, .28, 'sine', .4); noise(.18, .3, 'lowpass', 600, 120); },
   cheer() { [784, 988, 1175].forEach((f, i) => tone(f, f, .12, 'triangle', .05, i * .08)); },
 };
+// With several balls the same hit sound can fire many times in one instant, and every copy builds new audio nodes,
+// which makes the browser hitch. The same sound can't restart within 40 ms; the flippers are left alone.
+// The clock is wall time (keeps moving while paused) plus game time.
+{ const last = {};
+  for (const k of Object.keys(SFX)) { if (k === 'flip' || k === 'flipBack') continue; const f = SFX[k];
+    SFX[k] = function () { if (!AC || muted) return; const t = performance.now() / 1000 + G.time; if (last[k] !== undefined && t >= last[k] && t - last[k] < .04) return; last[k] = t; return f.apply(this, arguments); }; } }
 let buzzOn = lsGet('bruhball-buzz') !== '0';
 function vibrate(ms) { if (!buzzOn || G.paused) return; try { navigator.vibrate && navigator.vibrate(Math.min(110, 30 + Math.round(ms * 1.5))); } catch (_) {} }
 
@@ -480,14 +495,14 @@ function resetTable() {
   G.score = 0; G.ballNo = 1; G.mult = 1; G.combo = 0; G.comboT = 0; G.lastRamp = ''; G.lastRampT = -9;
   G.lunkT = 0; LUNK.lit = false; PLATES.forEach(p => { p.s.on = true; p.fall = 0; }); RAMPS.forEach(R => { R.lit = 0; });
   parts.length = floats.length = caps.length = 0;
-  hitStop = 0; shakeA = 0; kickX = kickY = 0; acc = 0; fxSeed = 1;
+  hitStop = 0; stopGap = 0; shakeA = 0; kickX = kickY = 0; acc = 0; fxSeed = 1;
   Object.assign(SB, { rest: 0, d: 0, v: 0, x: SB.px, y: SB.py, vx: 0, vy: 0, wob: 0, cool: 0, flash: 0, hits: 0, rattles: 0, flurry: 0, flurryT: -9 });
   Object.assign(BENCH, { rest: 0, d: 0, v: 0, x: BENCH.px, y: BENCH.py, vx: 0, vy: 0, wob: 0, cool: 0, flash: 0, hits: 0, rattles: 0, reps: 0 });
   Object.assign(SCALE, { ticks: 0, ups: 0, flash: 0, swing: 0, cool: 0 }); DBS.forEach(d => { d.lit = false; d.flash = 0; }); G.dropSets = 0; G.dbResetT = 0;
   Object.assign(ROW, { rest: 0, d: 0, v: 0, x: ROW.px, y: ROW.py, vx: 0, vy: 0, wob: 0, cool: 0, flash: 0, hits: 0, rattles: 0, strokes: 0, spin: 0, spinV: 0, split: '' });
   SPOT.lit = true; SPOT.flash = 0; G.spinBoostT = 0; G.orbits = 0;
   G.reps = 0; G.pump = 0; G.circuit = {}; G.pumpLit = false; G.mb = false; G.mbSave = 0; G.jack = 25000; G.jacks = 0;
-  G.att = null; G.attCool = 0; G.prLb = 315; G.prs = 0; G.liftsGood = 0; START.flash = 0;
+  G.att = null; G.attCool = 0; G.prLb = PR_START; G.prs = 0; G.liftsGood = 0; START.flash = 0;
   Object.assign(SHAKER, { side: 1, flash: 0, sinks: 0, queue: 0, queueT: 0, powerT: 0 }); Object.assign(SPIN, { ang: 0, w: 0, turns: 0, flash: 0 });
   for (const f of FLIP) { f.a = f.rest; f.w = 0; } prevL = prevR = false;
   LUNK.cool = 0; LUNK.flash = 0; G.lunkAge = 0; G.lunkPot = 0; G.lunkShots = 0; G.lunkWhoop = 0; G.skillT = 0; G.saveT = 0; G.drainT = 0; G.boomCool = 0;
@@ -893,24 +908,29 @@ function startHit(b) {
   if (G.mode !== 'play') return;
   START.flash = .5; SFX.lane();
   if (G.att || G.attCool > 0) { addScore(250, START.x, START.y, false); return; }
-  G.att = { lb: G.prLb, lights: [], shot: null, t: PR_TIME, done: 0, last: '' };
+  G.att = { lb: G.prLb, lights: [], shot: null, t: prTime(), done: 0, last: '' };
   attNext(); SFX.hype(); cap('PR ATTEMPT · ' + G.prLb + ' LB', '#c77800', 1.05, 1.6); float(START.x, START.y - 16, 'load the bar');
 }
 function attNext() {
   const A = G.att, opts = PR_SHOTS.filter(p => p[0] !== A.last);
-  A.shot = opts[(G.steps * 7 + A.lights.length * 3 + A.lb) % opts.length]; A.last = A.shot[0]; A.t = PR_TIME;
-  for (const R of RAMPS) if (R.name === A.shot[0]) R.lit = Math.max(R.lit, PR_TIME);
+  A.shot = opts[(G.steps * 7 + A.lights.length * 3 + A.lb) % opts.length]; A.last = A.shot[0];
+  for (const R of RAMPS) if (R.name === A.shot[0]) R.lit = Math.max(R.lit, A.t);
 }
 function attShot(k) {
   const A = G.att; if (!A || A.done || !A.shot || A.shot[0] !== k || G.mode !== 'play') return;
-  A.lights.push(1); SFX.win(); addScore(5000, TV.x, TV.y - 30); float(TV.x, TV.y - 40, 'white light'); attCheck();
+  A.lights.push(1); SFX.win(); addScore(5000, TV.x, TV.y - 30);
+  if (A.lights.length < 3) { A.t += PR_BONUS; float(TV.x, TV.y - 40, 'white light +' + PR_BONUS + 's'); } else float(TV.x, TV.y - 40, 'white light');
+  attCheck();
 }
 function attCheck() {
   const A = G.att, w = A.lights.filter(x => x).length, r = A.lights.length - w;
-  if (w >= 2) {
+  if (w >= 3) {
     A.done = 1; A.endT = 2.6; G.attCool = 3; G.prs++; G.liftsGood++; const pay = 20000 + 5000 * G.liftsGood;
-    addScore(pay, TV.x, TV.y - 30); cap('GOOD LIFT · ' + A.lb + ' LB PR', '#2f7d4f', 1.15, 2); SFX.big(); shake(4); G.prLb += 20;
-  } else if (r >= 2) {
+    addScore(pay, TV.x, TV.y - 30); SFX.big(); shake(4); G.prLb += PR_STEP;
+    const newBest = A.lb > G.bestPr; if (newBest) { G.bestPr = A.lb; lsSet('bruhball-greybox-h-pr', String(A.lb)); A.newBest = true; }
+    if (platesPerSide(A.lb) === 4) { cap('FOUR PLATES · ' + A.lb + ' LB', '#c77800', 1.4, 2.4); SFX.pump(); shake(7); burst(TV.x, TV.y - 20, 40, ['#f0c040', '#ffffff', '#2f7d4f'], 160, 1); addScore(100000, TV.x, TV.y - 60); }
+    if (newBest) cap('NEW PR · ' + A.lb + ' LB', '#2f7d4f', 1.25, 2.2); else cap('GOOD LIFT · ' + A.lb + ' LB', '#2f7d4f', 1.15, 2);
+  } else if (r >= 1) {
     A.done = 1; A.endT = 2.6; G.attCool = 3; SFX.drain(); addScore(1000, TV.x, TV.y - 30);
     cap('NO LIFT', '#c0392b', 1.15, 1.8); float(TV.x, TV.y - 40, ['ego lift', 'depth bro', 'failed the lockout', 'need a spotter', 'try 5 lb less'][G.steps % 5]);
   } else attNext();
@@ -922,7 +942,7 @@ function attTick(dt) {
   if (G.mode !== 'play') return;
   const t0 = A.t; A.t -= dt;
   if (A.t < 4 && Math.ceil(A.t) !== Math.ceil(t0)) SFX.tick(.6);
-  if (A.t <= 0) { A.lights.push(0); SFX.oneDown(); float(TV.x, TV.y - 40, 'red light', '#c0392b'); attCheck(); }
+  if (A.t <= 0) { A.t = 0; while (A.lights.length < 3) A.lights.push(0); SFX.oneDown(); float(TV.x, TV.y - 40, 'out of time', '#c0392b'); attCheck(); }
 }
 function benchHit(T, sp, nx, ny) {
   T.v -= (T.ax * nx + T.ay * ny) * Math.min(300, sp * 1.2); T.wob = Math.min(3, sp / 70);
@@ -945,6 +965,7 @@ function update(dt) {
     if (inR && !prevR) SFX.flip();
   }
   prevL = inL; prevR = inR;
+  if (stopGap > 0) stopGap -= dt;
   if (hitStop > 0) hitStop -= dt;
   else {
     if (G.mode === 'plunger') {
@@ -1032,21 +1053,24 @@ function drawTV() {
   const fit = (t, sz, maxw) => { g.font = `${sz}px ${FONT}`; const w = g.measureText(t).width; if (w > maxw) g.font = `${sz * maxw / w}px ${FONT}`; };
   if (G.att) {
     const A = G.att;
-    fit('PR ATTEMPT ' + A.lb + ' LB', T.h * .2, T.w * .92); g.fillStyle = '#f0c040'; g.fillText('PR ATTEMPT ' + A.lb + ' LB', T.x, y0 + T.h * .16);
+    const head = 'PR ATTEMPT ' + A.lb + ' LB' + (G.bestPr ? ' · BEST ' + G.bestPr : '');
+    fit(head, T.h * .2, T.w * .92); g.fillStyle = '#f0c040'; g.fillText(head, T.x, y0 + T.h * .16);
     for (let i = 0; i < 3; i++) {       // the three referee lights
       const lx = T.x + (i - 1) * T.w * .24, ly = T.y - T.h * .02, st = A.lights[i], cur = i === A.lights.length && !A.done;
       g.beginPath(); g.arc(lx, ly, T.h * .13, 0, 6.29);
       g.fillStyle = st === 1 ? '#ffffff' : st === 0 ? '#e2412f' : cur && Math.sin(G.time * 8) > 0 ? '#55566a' : '#34353f'; g.fill();
       g.lineWidth = 1; g.strokeStyle = '#8a8c99'; g.stroke();
     }
-    if (A.done) { const good = A.lights.filter(x => x).length >= 2; fit(good ? 'GOOD LIFT' : 'NO LIFT', T.h * .17, T.w * .92); g.fillStyle = good ? '#ffffff' : '#ff8a7a'; g.fillText(good ? 'GOOD LIFT' : 'NO LIFT', T.x, T.y + T.h * .33); }
+    if (A.done) { const good = A.lights.filter(x => x).length >= 3, msg = good ? (A.newBest ? 'NEW PR' : 'GOOD LIFT') : 'NO LIFT · TRY AGAIN'; fit(msg, T.h * .17, T.w * .92); g.fillStyle = good ? '#ffffff' : '#ff8a7a'; g.fillText(msg, T.x, T.y + T.h * .33); }
     else { const tx = 'HIT ' + A.shot[1].toUpperCase() + ' · ' + Math.ceil(A.t) + 'S'; fit(tx, T.h * .16, T.w * .94); g.fillStyle = A.t < 4 && Math.sin(G.time * 12) > 0 ? '#ff8a7a' : '#ffffff'; g.fillText(tx, T.x, T.y + T.h * .33); }
   } else {
     const tv = GYM_TV[G.tvI] || GYM_TV[0], k = G.tvT / 4.2;
     g.font = `${T.h * .32}px ${FONT}`; g.textAlign = 'left';
     const tw = g.measureText(tv).width; g.fillStyle = '#ffffff'; g.fillText(tv, T.x + T.w / 2 - k * (T.w + tw) * 1.15, T.y - T.h * .08);
-    g.textAlign = 'center'; fit('HIT START FOR A PR ATTEMPT', T.h * .16, T.w * .92); g.fillStyle = Math.sin(G.time * 5) > 0 ? '#f0c040' : 'rgba(240,192,64,.45)';
-    g.fillText('HIT START FOR A PR ATTEMPT', T.x, T.y + T.h * .32);
+    // the call to action, swapping now and then with the weight on the bar and the best ever to beat
+    const ask = G.mode === 'play' && Math.floor(G.time / 3) % 2 ? 'BAR ' + G.prLb + ' LB' + (G.bestPr ? ' · BEST ' + G.bestPr : '') : 'HIT START FOR A PR ATTEMPT';
+    g.textAlign = 'center'; fit(ask, T.h * .16, T.w * .92); g.fillStyle = Math.sin(G.time * 5) > 0 ? '#f0c040' : 'rgba(240,192,64,.45)';
+    g.fillText(ask, T.x, T.y + T.h * .32);
   }
   g.restore();
   g.lineWidth = 2; g.strokeStyle = '#55565f'; g.strokeRect(x0, y0, T.w, T.h);

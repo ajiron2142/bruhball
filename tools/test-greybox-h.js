@@ -73,11 +73,12 @@ try{
    const b=put(x,y,(R()-.5)*300,(R()-.5)*300);n++;const r=run(10,(b,i)=>{if(!b.ramp&&b.y>232){back++;tsum+=i/120;tmax=Math.max(tmax,i/120);const k2=b.x<186?'left gap':b.x<244?'stairs':b.x<300?'right gap':'side';via[k2]=(via[k2]||0)+1;return 1;}});if(r!==1)console.log('  upstairs ball not back:',r0(x),r0(y),'->',r,B.balls[0]&&[r0(B.balls[0].x),r0(B.balls[0].y),!!B.balls[0].ramp].join(','));}
   console.log('upstairs drops',n,'back on the floor',back,'avg',(tsum/Math.max(1,back)).toFixed(2)+'s','slowest',tmax.toFixed(2)+'s',JSON.stringify(via));
   let solid=0;for(const D of B.DECK_GAPS){const mx=(D.a[0]+D.b[0])/2,my=(D.a[1]+D.b[1])/2;const b=put(mx,my+40,0,-700);let up=false;run(.4,b=>{if(b.y<my-12)up=true;});if(!up)solid++;}console.log('gaps solid from below',solid+'/'+B.DECK_GAPS.length);}
- // TV: START loads a PR attempt; two named shots in time is a GOOD LIFT, two misses is NO LIFT
+ // TV: START loads a PR attempt; three named shots on one clock is a GOOD LIFT, the clock running out is NO LIFT
  {const b=put(B.START.x,B.START.y-30,0,200);run(.3);const A=B.G.att;console.log('START -> PR attempt',!!A,A&&A.lb+' lb','first shot',A&&A.shot[0]);
-  if(A){const s0=B.G.score;B.attShot(A.shot[0]);const sh2=B.G.att.shot[0];B.attShot(sh2);console.log('two shots made -> lights',B.G.att.lights.join(''),'good lift',B.G.liftsGood===1,'paid',B.G.score-s0,'next PR',B.G.prLb);
-   run(3.5);put(B.START.x,B.START.y-30,0,200);run(.3);const A2=B.G.att;let reds=0;for(let i=0;i<34*120&&B.G.att&&!B.G.att.done;i++){B.update(F);const q=B.balls[0];if(q){q.x=400;q.y=300;q.vx=q.vy=0;q.ramp=null;}}
-   console.log('second attempt',!!A2,'left alone -> lights',A2&&A2.lights.join(''),'no lift',A2&&A2.done===1&&A2.lights.filter(x=>x).length<2);}
+  if(A){const s0=B.G.score,lb0=A.lb,t0=A.t;B.attShot(A.shot[0]);const t1=B.G.att.t;B.attShot(B.G.att.shot[0]);B.attShot(B.G.att.shot[0]);console.log('starts at',lb0,'lb · a shot adds time',t1>A.t-1,'· three shots made -> lights',B.G.att.lights.join(''),'good lift',B.G.liftsGood===1,'paid',B.G.score-s0,'next PR',B.G.prLb);
+   run(3.5);const pb=B.balls[0];pb.x=B.START.x;pb.y=B.START.y-30;pb.vx=0;pb.vy=200;pb.ramp=null;run(.3);const A2=B.G.att;let reds=0;for(let i=0;i<34*120&&B.G.att&&!B.G.att.done;i++){B.update(F);const q=B.balls[0];if(q){q.x=400;q.y=300;q.vx=q.vy=0;q.ramp=null;}}
+   console.log('second attempt',!!A2,A2&&A2.lb+' lb','left alone -> lights',A2&&A2.lights.join(''),'no lift',A2&&A2.done===1&&A2.lights.filter(x=>x).length<3,'bar stays',B.G.prLb);
+   B.startGame();console.log('new game starts the bar at',B.G.prLb,'lb');}
   let ok=0;for(const [k] of B.PR_SHOTS){put(400,300,0,0);B.G.att={lb:315,lights:[],shot:[k,''],t:14,done:0,last:k};B.G.attCool=0;
    if(k==='CHALK'){const b=B.balls[0];b.x=276;b.y=370;b.vx=243;b.vy=-867;}
    else if(k==='DEADLIFT'){const p=B.PLATES[1],b=B.balls[0];b.x=p.x+B.PN[0]*30;b.y=p.y+B.PN[1]*30;b.vx=-B.PN[0]*600;b.vy=-B.PN[1]*600;}
