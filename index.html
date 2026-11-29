@@ -1370,39 +1370,13 @@ function drawHud() {
   }
   if (innerHeight > innerWidth) outlined(cg, 'turn sideways for max chaos', devW / 2, devH - 16 * u, 14 * u, '#00e5ff', 'center', GOOF, .3);
 }
-// past fry level 5: the table keeps frying (contrast burn, orange cook, pixel thumbs down piling up, chunkier pixels),
+// past fry level 5: the table keeps frying (contrast burn, orange cook, chunkier pixels; nothing piles up on top),
 // with nothing that flashes, then the ball and flippers are drawn again on top, pixelated too but less than the table, so it is still playable
-// past five the screen piles up with THUMBS DOWN, drawn as the game's own pixel art (not emoji) and blown up with hard edges
-const THUMB_PX = [
-  '......##......',
-  '.....#yy#.....',
-  '.....#yy#.....',
-  '....#yyy#.....',
-  '....#yyys#....',
-  '###.#yyys#####',
-  '#cc#yyyyyyyyy#',
-  '#cc#yyyys####.',
-  '#cc#yyyyyyyys#',
-  '#cc#yyyys####.',
-  '#cc#yyyyyyyys#',
-  '#cc#yyyys###..',
-  '#cc#yyyyyyy#..',
-  '###########...'].reverse();   // drawn as a thumbs up, flipped so it points down
-const THUMB_COL = { '#': '#1a0a00', y: '#ffc42e', s: '#d9871a', c: '#e8341c' };
-const thumbC = document.createElement('canvas'); thumbC.width = 14; thumbC.height = 14;
-{ const t = thumbC.getContext('2d'); THUMB_PX.forEach((row, y) => [...row].forEach((ch, x) => { if (THUMB_COL[ch]) { t.fillStyle = THUMB_COL[ch]; t.fillRect(x, y, 1, 1); } })); }
 function fryPast5(c, xf, kk, sw, sh) {
   c.globalCompositeOperation = 'overlay'; c.globalAlpha = Math.min(.85, .22 * xf) * kk;
   c.drawImage(wc, 0, 0, sw, sh, 0, 0, devW, devH);
   c.globalCompositeOperation = 'multiply'; c.globalAlpha = Math.min(.45, .07 * xf) * kk; c.fillStyle = '#ff8a1e'; c.fillRect(0, 0, devW, devH);
   c.globalCompositeOperation = 'source-over';
-  // one more handful of thumbs down every level, up to 45; each sits still, tilts a little and wobbles slowly
-  const R = mulberry32(99), n = Math.min(45, xf * 4);
-  c.imageSmoothingEnabled = false;
-  for (let i = 0; i < n; i++) {
-    const x = R() * devW, y = R() * devH, px = Math.max(2, Math.round((2.5 + R() * 4) * u)), a = (R() - .5) * .8 + Math.sin(G.time * .4 + i) * .06;
-    c.save(); c.globalAlpha = .55 * kk; c.translate(x, y); c.rotate(a); c.drawImage(thumbC, -7 * px, -7 * px, 14 * px, 14 * px); c.restore();
-  }
   c.globalAlpha = 1;
   // the ball and flipper pass: same drawing code, on its own low-res layer, then blown up with hard pixel edges
   g = bgc; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bc.width, bc.height); g.save(); g.setTransform(bppu, 0, 0, bppu, -cam.x * bppu, -cam.y * bppu);
