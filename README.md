@@ -91,10 +91,15 @@ Bruh stays as the gold standard. The other four are refined Grips (round 4). `to
 | Feel | What it is | Score (lab / gym) |
 |---|---|---|
 | **BRUH** | The tables' own feel, untouched | 73 (69 / 83) |
-| **GRIP+** | Grip refined: a touch heavier ball, no air drag, quicker swing and drop, livelier pops | 83 (84 / 82) |
+| **OLD GRIP** | Round 3's fixed Grip, kept for comparison | 86 (86 / 89) |
+| **GRIP+** | Grip refined: a touch heavier ball, no air drag, quicker swing and drop, livelier pops | 84 (84 / 84) |
 | **GRIP SPIN** | Grip with a rolling ball that carries a little spin; the tip hits a bit harder than the base | 81 (82 / 81) |
 | **GRIP LITE** | Lighter bite (4 in 10 falling balls stop), a dead-still held flipper for drop catches | 81 (80 / 83) |
 | **SNAP** | Grip's catch plus a flipper that starts slow and cracks at the end of its swing | 81 (82 / 77) |
+
+**Old Grip vs GRIP+, head to head.** `node tools/feel-sim.js h2h <set.json> <firstSeed> <count>` plays the exact same 240 bot games (lab plus gym greybox H, beginner, normal and skilled bots) with each feel. Old Grip scores higher overall (86.4 vs 84.3, a real gap): it has wider aim windows, more post passes and drop catches, and a bigger beginner-to-pro gap. GRIP+ is really livelier (more action a minute, balls last longer on the gym table) and hits harder, but the gym score treats a 60 s ball as ideal, so its longer balls don't count for more. Round 4's smaller test had them the other way round, inside the noise.
+
+**GRIP++ search.** Twelve blends of the two, then a finer grid, then four finalists on the same 240 games. The closest is old Grip with GRIP+'s faster flipper drop (`down: 24.4`): widest aim windows of all, longer lab balls, and clearly better than GRIP+ overall, but only level with old Grip within the noise, and a little less lively than both and softer-hitting than GRIP+. None beat both parents on every measure, so no GRIP++ went in the lab.
 
 The sims score stand-ins for "satisfying": catch rate on a held flipper, the timing window for each key shot (up a loop lane, each target), a catch-settle-let-go-flip cradle shot, post pass and drop catch windows, how freely a ball rolls down a held flipper, time at a lively speed, ball life against a simple bot, a full flip's punch next to Bruh's, and "easy to pick up, hard to master" (a sloppy beginner bot still keeps a ball, a skilled bot that cradles scores clearly more per ball). A ball through a wall halves the score. The final score is three quarters lab, one quarter gym greybox, so a feel can't be tuned to the lab table alone. They rank feels; playing them makes the call.
 

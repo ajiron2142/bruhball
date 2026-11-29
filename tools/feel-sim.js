@@ -209,7 +209,7 @@ function moves(caught) {
 //           this feel's own cradle test found best, aiming at a different key shot each time
 function flow(seed, secs, style = 'human', plan = null) {
   let rs = seed; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
-  L.startLab(); setFeel(CUR); L.STATS.drains = 0; L.serve(true); L.G.score = 0;
+  L.startLab(); setFeel(CUR); L.setFxSeed && L.setFxSeed(seed % 2147483646 + 1); L.STATS.drains = 0; L.serve(true); L.G.score = 0;   // the lab's own dice restart with the game, so a seed always plays the same game
   const st = L.FLIP.map(() => ({ t: 0, wait: -1, hold: 0, calm: 0, rel: -1, aimN: 0 }));
   let good = 0, upT = 0, dead = 0, n = 0, escapes = 0;
   const s0 = { ...L.STATS };
@@ -457,6 +457,25 @@ else if (cmd === 'confirm') {
     const gym = 100 * (.4 * lifeS + .3 * flowS + .3 * skillS) * (g.escapes ? .5 : 1);
     console.log(JSON.stringify({ name, c, combined: +(.75 * e.sc.total + .25 * gym).toFixed(1), lab: +e.sc.total.toFixed(1), gym: +gym.toFixed(1), sc: Object.fromEntries(Object.entries(e.sc).map(([k, v]) => [k, Math.round(v)])),
       catch: e.m.control, roll: +e.m.roll.toFixed(2), nov: Math.round(e.m.novice.life), gap: +e.m.gap.toFixed(1), punch: +(e.m.punch / BRUH_PUNCH).toFixed(2), life: Math.round(e.life), escapes: e.m.escapes + g.escapes, gymLife: Math.round(g.life), gymNov: Math.round(g.nov), gymGap: +g.gap.toFixed(1) }));
+  }
+}
+else if (cmd === 'h2h') {
+  // head-to-head: the same bot games (same seeds) for each feel in a set, one JSON line per feel per seed, for a paired comparison
+  // usage: h2h <set.json> <firstSeed> <count>   (seeds are spaced 10 apart; the lab's fixed tests print once per feel as seed -1)
+  const set = JSON.parse(fs.readFileSync(args[0], 'utf8')), s0 = +args[1], n = +args[2];
+  BRUH_PUNCH = bruhBase().m.punch;
+  for (const [name, c] of Object.entries(set)) {
+    if (s0 === 0 || process.env.FIXED) { const e = evaluate(c, { seeds: [5], secs: 60 }); console.log(JSON.stringify({ name, seed: -1, sc: e.sc, catch: e.m.control, roll: e.m.roll, aim: e.m.aim, cradle: e.m.cradle, moves: e.m.moves, punch: e.m.punch / BRUH_PUNCH })); }
+    const cs = (CUR = c, L.startLab(), setFeel(c), cradleShot(control().caught)); setFeel(c);
+    for (let i = 0; i < n; i++) {
+      const sd = 50000 + (s0 + i) * 10;
+      const h = flow(sd, 200), nv = flow(sd + 1, 200, 'novice'), sk = flow(sd + 2, 200, 'skilled', cs.plan);
+      Object.assign(LP, L.P0, c); const T = bootTable('gym-greybox-h/index.html');
+      const gh = tablePlay(T, sd + 5, 200, 'human'), gn = tablePlay(T, sd + 6, 200, 'novice'), gs = tablePlay(T, sd + 7, 200, 'skilled');
+      setFeel(c);
+      console.log(JSON.stringify({ name, seed: sd, lab: { flow: h.flow, dead: h.dead, dpm: h.drainsPerMin, act: h.actionPerMin, novDpm: nv.drainsPerMin, novPB: nv.perBall, skPB: sk.perBall, skDpm: sk.drainsPerMin, esc: h.escapes + nv.escapes + sk.escapes },
+        gym: { life: gh.life, flow: gh.flow, novLife: gn.life, novPB: gn.perBall, skPB: gs.perBall, esc: gh.escapes + gn.escapes + gs.escapes } }));
+    }
   }
 }
 else if (cmd === 'worker') {

@@ -80,12 +80,12 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:
   <div class="brand">
     <div class="eyebrow">Bruhball · feel lab</div>
     <h1>FEEL LAB</h1>
-    <p>One small table, Bruh and four refined Grips, tuned by bots round after round until they stopped improving. Play each one and pick the feel every table gets built around.</p>
+    <p>One small table: Bruh, the old Grip and four refined Grips, tuned by bots round after round until they stopped improving. Play each one and pick the feel every table gets built around.</p>
   </div>
   <div class="card">
     <ul class="help">
       <li><b>Tap left or right</b> to flip. Balls never run out: a drained ball comes straight back.</li>
-      <li><b>Tap a feel</b> at the top to switch any time (keys 1 to 5). What it changes from Bruh, its sim scores and your own loops, targets and drains show under the bar.</li>
+      <li><b>Tap a feel</b> at the top to switch any time (keys 1 to 6). What it changes from Bruh, its sim scores and your own loops, targets and drains show under the bar.</li>
       <li><b>Try the same shots</b> with each: a LOOP up either lane and round the top, the three TARGETS, the pops, and catching the ball on a flipper.</li>
     </ul>
     <ul class="help" id="feelList"></ul>
@@ -128,9 +128,12 @@ const FONT = "Anton, Impact, 'Arial Black', sans-serif", UIF = "Inter, system-ui
 const FEELS = [
   { id: 'bruh', name: 'BRUH', note: 'The gold standard: the tables\' own feel, untouched.',
     v: {}, sc: { score: 73, total: 69, gym: 83, catch: 10, aim: 56, cradle: 37, moves: 0, roll: 79, nov: 31, gap: 3.7, punch: 1.00 } },
+  { id: 'grip', name: 'OLD GRIP', note: 'Round 3\'s Grip, as you first liked it: a held-up flipper soaks up a falling ball so you can cradle it, then it rolls off freely. The rubber bites on a hit, never while it rolls.',
+    v: { grav: 1.1, drag: .0427, ce: .0673, fmu: .325, ffr: .0039, fe: .301, up: 39.1, power: .995 },
+    sc: { score: 86, total: 86, gym: 89, catch: 60, aim: 94, cradle: 63, moves: 19, roll: 80, nov: 25, gap: 4.9, punch: .96 } },
   { id: 'gripplus', name: 'GRIP+', note: 'Grip, refined: a touch heavier ball with no air drag, a quicker swing and drop, slightly livelier pops. Hits a bit harder than Bruh, and balls last longer on the gym table.',
     v: { grav: 1.16, drag: 0, ce: .103, fmu: .325, ffr: .00339, fe: .314, up: 42.4, power: .995, down: 24.4, shot: 27.4, slingK: 1.02, popK: 1.14, wallFr: .00132, spin: .0019 },
-    sc: { score: 83, total: 84, gym: 82, catch: 60, aim: 91, cradle: 60, moves: 13, roll: 80, nov: 25, gap: 3.0, punch: 1.04 } },
+    sc: { score: 84, total: 84, gym: 84, catch: 60, aim: 91, cradle: 60, moves: 13, roll: 80, nov: 24, gap: 3.3, punch: 1.04 } },
   { id: 'gripspin', name: 'GRIP SPIN', note: 'Grip with a real rolling ball: it picks up a little spin off flippers and walls and carries it, and the tip hits a bit harder than the base. The best cradle shots.',
     v: { grav: 1.1, drag: .0394, ce: .0673, fmu: .325, ffr: .0015, fe: .301, up: 45.6, power: 1.13, spin: .0724, tip: .115, qdrag: .00609, slingK: .996, popK: 1.03 },
     sc: { score: 81, total: 82, gym: 81, catch: 40, aim: 81, cradle: 67, moves: 10, roll: 85, nov: 24, gap: 6.7, punch: .95 } },
@@ -609,7 +612,7 @@ function drawHud() {
   if (G.mode === 'title') return;
   const pad = 10 * u, L = Math.max(pad, safeL + 8 * u), Rr = devW - Math.max(pad, safeR + 8 * u), T = pad + safeTop * .5, barH = T + 44 * u;
   cg.fillStyle = 'rgba(32,32,38,.82)'; cg.fillRect(0, 0, devW, barH + 46 * u);
-  // the feel chips: tap one to switch (keys 1 to 5)
+  // the feel chips: tap one to switch (keys 1 to 6)
   const cw = 76 * u, ch = 28 * u, gap = 6 * u, n = FEELS.length, x0 = devW / 2 - (n * cw + (n - 1) * gap) / 2, cy = T + 6 * u;
   FEELS.forEach((F, i) => {
     const x = x0 + i * (cw + gap), on = i === feelI;
@@ -679,5 +682,5 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__LAB = { G, get balls() { return balls; }, FLIP, FEELS, FEEL, P, P0, LANE_TOP, STATS, setFeel, startLab, serve, update, render, keys, cam, resize, get viewH() { return viewH; }, TGTS, POPS, STEP };
+window.__LAB = { G, get balls() { return balls; }, FLIP, FEELS, FEEL, P, P0, LANE_TOP, STATS, setFeel, startLab, serve, update, render, keys, cam, resize, get viewH() { return viewH; }, TGTS, POPS, STEP, setFxSeed: v => { fxSeed = v; } };
 </script>
