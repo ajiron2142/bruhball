@@ -70,5 +70,5 @@
   }
   const wall = e => Math.min(.92, e * CORE.wallE);           // bounce off a plain wall or post
   function cap(b, maxv = CORE.maxv) { const s2 = b.vx * b.vx + b.vy * b.vy; if (s2 > maxv * maxv) { const k = maxv / Math.sqrt(s2); b.vx *= k; b.vy *= k; } }
-  window.BB = { CORE, resolve, fall, flip, flipHit, wall, cap };
+  window.BB = Object.assign(window.BB || {}, { CORE, resolve, fall, flip, flipHit, wall, cap });
 })();

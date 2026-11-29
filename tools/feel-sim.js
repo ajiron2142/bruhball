@@ -32,6 +32,7 @@ function boot() {
   global.document = { createElement: el, createTextNode: () => ({}), querySelector: q => els[q] || (els[q] = el(q)), querySelectorAll: q => [el(q)], addEventListener() {}, fonts: { load: () => Promise.resolve() } };
   Object.defineProperty(global, 'navigator', { value: {}, configurable: true });
   Object.defineProperty(global, 'performance', { value: { now: () => 0 }, configurable: true });
+  (0, eval)(fs.readFileSync(path.join(__dirname, '..', 'core', 'kit.js'), 'utf8'));   // the flipper kits
   (0, eval)(js);
   return window.__LAB;
 }
@@ -60,7 +61,11 @@ function watcher() {
     return null;
   };
 }
-const SIDES = { L: { i: 0, inlane: [58, 570, .892, .452] }, R: { i: 1, inlane: [380, 568, -.892, .452] } };
+// a ball coming down each inlane: where the flipper kit's inlane is
+let FEED_D = 0;   // slide the inlane ball a little up or down the lane (the kit tests average a few, so one lucky spot can't decide)
+const feedAt = q => [q[0] + q[2] * FEED_D, q[1] + q[3] * FEED_D, q[2], q[3]];
+const SIDES = { L: { i: 0, get inlane() { return feedAt(L.KIT.feed.L); } }, R: { i: 1, get inlane() { return feedAt(L.KIT.feed.R); } } };
+const BRP = () => L.KIT.br + .2;   // a ball resting on a flipper sits this far off its surface
 
 // CONTROL: hold the flipper up and see if the ball dies on it
 function tryCatch(side, x, y, vx, vy) {
@@ -69,7 +74,7 @@ function tryCatch(side, x, y, vx, vy) {
   for (let k = 0; k < 3 * 120; k++) {
     const d0 = L.STATS.drains; step(); if (L.STATS.drains > d0) break;
     const b = ball(), sp = Math.hypot(b.vx, b.vy);
-    if (sp < 20 && b.y < 660 && Math.hypot(b.x - f.px, b.y - f.py) < 60) { if (++calm >= 36) { L.keys[side] = false; return { ok: true, t: k / 120, st: { x: b.x, y: b.y } }; } } else calm = 0;
+    if (sp < 20 && b.y < 660 && Math.hypot(b.x - f.px, b.y - f.py) < f.len + 18) { if (++calm >= 36) { L.keys[side] = false; return { ok: true, t: k / 120, st: { x: b.x, y: b.y } }; } } else calm = 0;
   }
   L.keys[side] = false; return { ok: false };
 }
@@ -88,7 +93,7 @@ function control() {
   for (const side of ['L', 'R']) {
     const f = L.FLIP[SIDES[side].i], ca = Math.cos(f.up), sa = Math.sin(f.up), t = .4 * f.len, r = f.r1 + (f.r2 - f.r1) * .4;
     const nx = side === 'L' ? sa : -sa, ny = side === 'L' ? -ca : ca; // the flipper's top side
-    cradle[side] = { x: f.px + ca * t + nx * (r + 8.2), y: f.py + sa * t + ny * (r + 8.2) };
+    cradle[side] = { x: f.px + ca * t + nx * (r + BRP()), y: f.py + sa * t + ny * (r + BRP()) };
   }
   return { rate: ok.length / res.length, t: ok.length ? ok.reduce((a, r) => a + r.t, 0) / ok.length : 3, cradle, caught };
 }
@@ -101,7 +106,7 @@ function shoot(setup, side, k) {
     if (n === k) { L.keys[side] = true; fired = n; }
     if (fired >= 0 && n - fired > 20) L.keys[side] = false;
     step(); const b = ball(); if (!b) return { e: 'drain' };
-    if (fired >= 0 && !exitV && Math.hypot(b.x - f.px, b.y - f.py) > 62 && b.vy < 0) exitV = Math.hypot(b.vx, b.vy);
+    if (fired >= 0 && !exitV && Math.hypot(b.x - f.px, b.y - f.py) > f.len + 20 && b.vy < 0) exitV = Math.hypot(b.vx, b.vy);
     if (b.y < 420) top = true;
     const e = w(); if (e) { L.keys[side] = false; return { e, exitV, top }; }
     if (fired >= 0 && n - fired > 30 && b.y > 600 && b.vy > 0) { L.keys[side] = false; return { e: 'none', exitV, top }; }
@@ -171,7 +176,7 @@ function settledOn(side, frames) {
   const f = L.FLIP[SIDES[side].i]; let calm = 0;
   for (let n = 0; n < frames; n++) {
     const d0 = L.STATS.drains; step(); if (L.STATS.drains > d0 || !ball()) return false;
-    const b = ball(); if (Math.hypot(b.vx, b.vy) < 20 && Math.hypot(b.x - f.px, b.y - f.py) < 60) { if (++calm >= 30) return true; } else calm = 0;
+    const b = ball(); if (Math.hypot(b.vx, b.vy) < 20 && Math.hypot(b.x - f.px, b.y - f.py) < f.len + 18) { if (++calm >= 30) return true; } else calm = 0;
   }
   return false;
 }
@@ -218,7 +223,7 @@ function flow(seed, secs, style = 'human', plan = null) {
     if (b && (b.x < 12 || b.x > 448 || b.y < 18 || b.y > 720)) escapes++; // through a wall: tunneling
     if (b && L.G.mode === 'play') {
       L.FLIP.forEach((f, i) => {
-        const s = st[i], side = i ? 'R' : 'L', tipx = f.px + Math.cos(f.rest) * 22, tipy = f.py + Math.sin(f.rest) * 22;
+        const s = st[i], side = i ? 'R' : 'L', tipx = f.px + Math.cos(f.rest) * f.len * 22 / 42, tipy = f.py + Math.sin(f.rest) * f.len * 22 / 42;
         const d = Math.hypot(b.x - tipx, b.y - tipy), near = d < 40 && b.vy > -50, sp = Math.hypot(b.vx, b.vy);
         const shots = plan && plan[side];
         if (style === 'skilled' && shots && shots.length) {
@@ -261,7 +266,7 @@ function rollTest(c) {
     for (const side of ['L', 'R']) {
       const f = L.FLIP[SIDES[side].i], ca = Math.cos(f.up), sa = Math.sin(f.up), t = .9 * f.len, r = f.r1 + (f.r2 - f.r1) * .9;
       const nx = side === 'L' ? sa : -sa, ny = side === 'L' ? -ca : ca;
-      put(f.px + ca * t + nx * (r + 8.2), f.py + sa * t + ny * (r + 8.2), 0, 0); f.a = f.up; L.keys[side] = true;
+      put(f.px + ca * t + nx * (r + BRP()), f.py + sa * t + ny * (r + BRP()), 0, 0); f.a = f.up; L.keys[side] = true;
       for (let k = 0; k < 40; k++) step();
       sum += Math.hypot(ball().vx, ball().vy); L.keys[side] = false;
     }
@@ -286,19 +291,59 @@ function bootTable(rel) {
   (0, eval)('(function () {\n' + js + '\n})()');
   return (TABLES[rel] = window.__BB);
 }
+// CENTRE DROP: with the flippers down, a ball falling down the middle has to be able to drain. A kit whose tips
+// nearly touch would keep every ball alive and look great to the bots; this catches that. Share of 9 drops that drain.
+function centreDrop() {
+  let ok = 0;
+  for (const dx of [-8, -6, -4, -2, 0, 2, 4, 6, 8]) {
+    const b = put(218 + dx, 560, 0, 60); let gone = false;
+    for (let k = 0; k < 3 * 120 && !gone; k++) { const d0 = L.STATS.drains; step(); if (L.STATS.drains > d0 || !ball()) gone = true; }
+    if (gone) ok++;
+  }
+  return ok / 9;
+}
+// FLIPPER KITS on a real table: swap the table's own lower playfield (built from KIT0) for a kit's, in memory only.
+// Nothing is written back to the table.
+function mkSeg(ax, ay, bx, by, o = {}) {
+  const s = { ax, ay, bx, by, t: o.t ?? 2, e: o.e ?? 0.36, kind: o.kind || 'wall', id: o.id ?? 0, on: true, oneway: false, draw: true };
+  const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy);
+  s.dx = dx; s.dy = dy; s.L2 = dx * dx + dy * dy;
+  let nx = -dy / L, ny = dx / L; if (ny > 0) { nx = -nx; ny = -ny; } s.nx = nx; s.ny = ny;
+  return s;
+}
+function kitTable(T, k) {
+  const BB = window.BB, g = BB.lower(k || {});
+  if (!T._kit) {
+    const g0 = BB.lower({}), edges = [...g0.walls.map(w => w.slice(0, 4)), ...g0.slings.flatMap(q => [[...q.A, ...q.B], [...q.B, ...q.C], [...q.C, ...q.A]])];
+    const same = (s, e) => (Math.hypot(s.ax - e[0], s.ay - e[1]) < 1.2 && Math.hypot(s.bx - e[2], s.by - e[3]) < 1.2) || (Math.hypot(s.ax - e[2], s.ay - e[3]) < 1.2 && Math.hypot(s.bx - e[0], s.by - e[1]) < 1.2);
+    T._kit = T.segs.filter(s => edges.some(e => same(s, e)));
+    if (T._kit.length !== edges.length) throw new Error('table lower playfield not found: ' + T._kit.length + ' of ' + edges.length);
+  }
+  const at = T.segs.indexOf(T._kit[0]);   // put the kit's pieces where the table's were, in the same order
+  for (const s of T._kit) T.segs.splice(T.segs.indexOf(s), 1);
+  const add = [];
+  for (const w of g.walls) add.push(mkSeg(w[0], w[1], w[2], w[3], w[4]));
+  g.slings.forEach((q, i) => { add.push(mkSeg(...q.A, ...q.B, { e: .4 }), mkSeg(...q.B, ...q.C, { e: .4 }), mkSeg(...q.C, ...q.A, { kind: 'sling', id: i, e: .5 })); });
+  T.segs.splice(at, 0, ...add); T._kit = add;
+  g.flips.forEach((q, i) => { Object.assign(T.FLIP[i], q); T.FLIP[i].a = q.rest; T.FLIP[i].w = 0; });
+  T._br = g.br;
+  const BRM = Math.max(8, g.br);
+  for (const s of T.segs) { const m = s.t + BRM + 2; s.x0 = Math.min(s.ax, s.bx) - m; s.x1 = Math.max(s.ax, s.bx) + m; s.y0 = Math.min(s.ay, s.by) - m; s.y1 = Math.max(s.ay, s.by) + m; }
+}
 function tablePlay(T, seed, secs, style) {
   let rs = seed; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
   T.startGame(); T.G.score = 0;
   const st = T.FLIP.map(() => ({ t: 0, wait: -1 }));
   let playT = 0, drains = 0, prevMode = T.G.mode, good = 0, upT = 0, escapes = 0, score = 0, last = 0;
   for (let k = 0; k < secs * 120; k++) {
+    if (T._br) for (const q of T.balls) q.r = T._br;
     const G = T.G, b = T.balls[0];
     if (G.mode === 'plunger' && T.balls.length) T.launch(.55 + .3 * rnd());
     if (G.mode === 'over') { score += G.score - last; T.startGame(); G.score = 0; last = 0; }
     if (b && G.mode === 'play' && !b.ramp) {
       if (b.x < 0 || b.x > 460 || b.y < 0 || b.y > 720) escapes++;
       T.FLIP.forEach((f, i) => {
-        const s = st[i], tipx = f.px + Math.cos(f.rest) * 22, tipy = f.py + Math.sin(f.rest) * 22;
+        const s = st[i], tipx = f.px + Math.cos(f.rest) * f.len * 22 / 42, tipy = f.py + Math.sin(f.rest) * f.len * 22 / 42;
         const near = Math.hypot(b.x - tipx, b.y - tipy) < 40 && b.vy > -50;
         if (s.wait < 0 && s.t <= 0 && near) s.wait = style === 'novice' ? (rnd() < .125 ? 9999 : Math.floor(rnd() * 15)) : style === 'skilled' ? 1 + Math.floor(rnd() * 2) : 1 + Math.floor(rnd() * 6);
         if (s.wait >= 0 && (!near && s.wait > 40 ? (s.wait = -1, false) : --s.wait < 0)) s.t = 18;
@@ -449,6 +494,35 @@ else if (cmd === 'h2h') {
       const sd = 50000 + (s0 + i) * 10;
       const h = flow(sd, 200), nv = flow(sd + 1, 200, 'novice'), sk = flow(sd + 2, 200, 'skilled', cs.plan);
       Object.assign(LP, L.P0, c); const T = bootTable('gym-greybox-h/index.html');
+      const gh = tablePlay(T, sd + 5, 200, 'human'), gn = tablePlay(T, sd + 6, 200, 'novice'), gs = tablePlay(T, sd + 7, 200, 'skilled');
+      setFeel(c);
+      console.log(JSON.stringify({ name, seed: sd, lab: { flow: h.flow, dead: h.dead, dpm: h.drainsPerMin, act: h.actionPerMin, novDpm: nv.drainsPerMin, novPB: nv.perBall, skPB: sk.perBall, skDpm: sk.drainsPerMin, esc: h.escapes + nv.escapes + sk.escapes },
+        gym: { life: gh.life, flow: gh.flow, novLife: gn.life, novPB: gn.perBall, skPB: gs.perBall, esc: gh.escapes + gn.escapes + gs.escapes } }));
+    }
+  }
+}
+else if (cmd === 'kits') {
+  // flipper kits head to head: the same bot games with each kit, on the lab and gym greybox H, all with the core feel (Grip).
+  // usage: kits <set.json> <firstSeed> <count>   set = {"NAME": {kit settings, core: {optional feel changes on top of the core}}}; output lines match h2h's, so the same analysis works
+  const set = JSON.parse(fs.readFileSync(args[0], 'utf8')), s0 = +args[1], n = +args[2];
+  const c0 = Object.fromEntries(Object.keys(L.P0).filter(k => k in LP).map(k => [k, LP[k]]));   // the core feel, from core/physics.js
+  L.buildKit({}); BRUH_PUNCH = bruhBase().m.punch;
+  const T = bootTable('gym-greybox-h/index.html');
+  for (const [name, k0] of Object.entries(set)) {
+    const { core, ...kit } = k0, c = Object.assign({}, c0, core);
+    L.buildKit(kit);
+    if (s0 === 0 || process.env.FIXED) {
+      // the fixed tests, averaged over five spots down the inlane
+      const es = [-4, -2, 0, 2, 4].map(d => { FEED_D = d; return evaluate(c, { seeds: [5], secs: 30 }); }); FEED_D = 0;
+      const av = f => es.reduce((a, e) => a + f(e), 0) / es.length, sc = {};
+      for (const k of Object.keys(es[0].sc)) sc[k] = av(e => e.sc[k]);
+      console.log(JSON.stringify({ name, seed: -1, kit, bad: window.BB.checkKit(kit), drop: centreDrop(), sc, catch: av(e => e.m.control), roll: av(e => e.m.roll), aim: av(e => e.m.aim), cradle: av(e => e.m.cradle), moves: av(e => e.m.moves), punch: av(e => e.m.punch) / BRUH_PUNCH, spread: { aim: es.map(e => +e.m.aim.toFixed(3)), cradle: es.map(e => +e.m.cradle.toFixed(3)), moves: es.map(e => +e.m.moves.toFixed(3)) } }));
+    }
+    CUR = c; L.startLab(); setFeel(c); const cs = cradleShot(control().caught); setFeel(c);
+    for (let i = 0; i < n; i++) {
+      const sd = 50000 + (s0 + i) * 10;
+      const h = flow(sd, 200), nv = flow(sd + 1, 200, 'novice'), sk = flow(sd + 2, 200, 'skilled', cs.plan);
+      Object.assign(LP, L.P0, c); kitTable(T, kit);
       const gh = tablePlay(T, sd + 5, 200, 'human'), gn = tablePlay(T, sd + 6, 200, 'novice'), gs = tablePlay(T, sd + 7, 200, 'skilled');
       setFeel(c);
       console.log(JSON.stringify({ name, seed: sd, lab: { flow: h.flow, dead: h.dead, dpm: h.drainsPerMin, act: h.actionPerMin, novDpm: nv.drainsPerMin, novPB: nv.perBall, skPB: sk.perBall, skDpm: sk.drainsPerMin, esc: h.escapes + nv.escapes + sk.escapes },

@@ -118,6 +118,14 @@ The board never shakes, jolts or freezes in the lab, and the camera's look-ahead
 - `tools/make-gym.py`, `make-gas.py` and `make-stonks.py` point their tables at `../core/physics.js`.
 - `node tools/feel-sim.js tables <set.json>` plays bots on the tables with any core settings (pick tables with `TBL=index.html,gym/index.html,...`) without changing the tables.
 
+## Shared flipper setup (kit)
+
+`core/kit.js` holds the lower playfield every table will share: ball size, flipper length, thickness and taper, rest and up angles, the gap between the flipper tips, inlane width and slingshot shape. `BB.KIT0` is today's setup; `BB.lower(kit)` builds the walls, slings, flippers and inlane feed spot from a kit, and `BB.checkKit(kit)` lists anything that breaks (ball doesn't fit between the tips or down the inlane, sling hits a flipper, ball too big for the plunger lane). The tables still draw their own copy of today's setup; only the lab builds from `core/kit.js` until a setup is picked.
+
+- Flipper hitboxes stay the same on every table. A table can reskin its flippers, never reshape them.
+- The lab's SETUPS row plays each candidate setup with Grip.
+- `node tools/feel-sim.js kits <set.json> <firstSeed> <count>` plays the lab bots and gym greybox H's bots on each kit (`FIXED=1` adds the fixed catch, aim, cradle and punch tests, averaged over five feed spots), with the same seeds for every kit.
+
 ## Tools
 
 | File | What it does |
