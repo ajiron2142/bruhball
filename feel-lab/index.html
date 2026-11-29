@@ -144,7 +144,7 @@ const FEELS = [
 // how each setting reads on screen, next to Bruh's
 const KNOB_NAMES = { grav: 'gravity', drag: 'air drag', qdrag: 'speed drag', maxv: 'top speed', up: 'flipper swing', down: 'flipper fall', ramp: 'flipper whip',
   fe: 'flipper bounce', ce: 'held-flipper bounce', ffr: 'flipper slide loss', fmu: 'flipper bite', power: 'flipper power', shot: 'shot floor', wallE: 'wall bounce', wallFr: 'wall grip', spin: 'ball spin', tip: 'tip power', slingK: 'sling kick', popK: 'pop kick' };
-const FEEL = { stop: 1, shake: 0, kick: 0 };   // the board never shakes or jolts in the lab, so only the ball is judged; the short hit-freeze stays (the bots score with all three off)
+const FEEL = { stop: 0, shake: 0, kick: 0 };   // no board shake, jolt or hit-freeze in the lab, so only the ball is judged (the bots score with all three off); phone vibration stays
 // The physics settings. P0 is Bruh exactly: the tables' own numbers. A feel only lists what it changes.
 const P0 = {
   grav: 1,      // gravity, times the tables' 620
@@ -233,7 +233,7 @@ const X_MIN = -10, X_MAX = 470, Y_MIN = -40, Y_MAX = 720, VIEW_W = X_MAX - X_MIN
 const G = { mode: 'title', paused: false, time: 0, steps: 0, score: 0, ballT: 0, serveT: 0, boomCool: 0 };
 let balls = [];
 function mkBall(x, y) { return { x, y, vx: 0, vy: 0, w: 0, r: BR0, stillT: 0, trail: [], lane: 0 }; }
-const cam = { x: X_MIN, y: Y_MAX - 220 };
+const cam = { x: X_MIN, y: Y_MAX - 220 }; let camLook = 0;
 const parts = [], floats = [], caps = [];
 let shakeA = 0, hitStop = 0, kickX = 0, kickY = 0;
 function shake(a) { shakeA = Math.max(shakeA, a * FEEL.shake); }
@@ -539,7 +539,9 @@ function updateCamera(dt) {
     cam.y += (ty - cam.y) * (1 - Math.exp(-dt * 2));
   } else {
     const b = balls[0];
-    const look = clamp(b.vy * 0.1, -viewH * .18, viewH * .08);
+    // The tables look ahead along the ball's speed, which made the camera lurch whenever a hit flipped the ball around.
+    // In the lab that look-ahead eases in slowly, so a hit never jolts the view.
+    const lookT = clamp(b.vy * 0.1, -viewH * .18, viewH * .08); camLook += (lookT - camLook) * (1 - Math.exp(-dt * 2.5)); const look = camLook;
     ty = b.y - viewH * .55 + look;
     if (G.mode === 'serve') ty = Y_MAX - viewH;
     cam.y += (ty - cam.y) * (1 - Math.exp(-dt * 4.5));
