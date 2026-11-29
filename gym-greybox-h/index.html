@@ -403,22 +403,22 @@ function audioOn() {
   if (AC && AC.state === 'suspended') AC.resume();
 }
 function tone(f0, f1, dur, type, vol, delay = 0) {
-  if (!AC || muted) return; const t = AC.currentTime + delay;
+  if (!AC || muted) return; try { const t = AC.currentTime + delay;
   const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02); } catch (_) { }   // a bad sound value must never stop the game
 }
 function hold(f0, f1, dur, type, vol, delay = 0) {
-  if (!AC || muted) return; const t = AC.currentTime + delay;
+  if (!AC || muted) return; try { const t = AC.currentTime + delay;
   const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f1, t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .015); g.gain.setValueAtTime(vol, t + Math.max(.02, dur - .05)); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02); } catch (_) { }   // a bad sound value must never stop the game
 }
 function noise(dur, vol, type, f0, f1 = f0, q = 1, delay = 0) {
-  if (!AC || muted) return; const t = AC.currentTime + delay;
+  if (!AC || muted) return; try { const t = AC.currentTime + delay;
   const s = AC.createBufferSource(); s.buffer = noiseBuf; const f = AC.createBiquadFilter(); f.type = type; f.Q.value = q;
   f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
   const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .02);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .02); } catch (_) { }   // a bad sound value must never stop the game
 }
 const SFX = {
   flip() { noise(.03, .16, 'highpass', 2400); tone(120, 50, .08, 'sine', .4); },
@@ -878,7 +878,7 @@ function rowHit(T, sp, nx, ny) {
 }
 function rowStroke(v) {
   if (v < 90 || ROW.slamCool > 0) return;
-  ROW.slamCool = .4; ROW.flash = .35; ROW.spinV += v * .05; SFX.whir(); SFX.thock(); shake(2); stopFor(.03); vibrate(18);
+  ROW.slamCool = .4; ROW.flash = .35; ROW.spinV += v * .05; SFX.whir(); SFX.thock(1); shake(2); stopFor(.03); vibrate(18);
   burst(ROW.px + ROW.ax * (ROW.hi + 14), ROW.py + ROW.ay * (ROW.hi + 14), 8, ['#9a6cf0', '#ffffff'], 80, .35);
   // the harder the stroke, the faster the split per 500 m (a joke number, not a real conversion)
   const sec = Math.max(75, Math.min(179, Math.round(200 - v * .25)));

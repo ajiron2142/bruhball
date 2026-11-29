@@ -79,6 +79,7 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 - **Floor lamps:** an arrow in front of every shot. When the TV calls a shot in a PR attempt, that shot's lamp flashes; a ramp an inlane has lit glows steady.
 - Kept as they were in G: the ROWER, the SPIN BIKE and both orbits, the speed bag, the BENCH and SPOTTER, the TV and START, the DEADLIFT plates, the feel presets and the sounds.
 - Test with `node tools/test-greybox-h.js gym-greybox-h` (needs `@napi-rs/canvas`): every ramp landing upstairs and what it hits, the scale and its skill shot per preset, the dumbbells and DROP SET, the chalk bucket eject and POWER SET, the circuit and multiball, the TV with all nine PR shots counting and a lamp for each, balls dropped all over the deck coming back down, spotter saves, a flipper sweep per preset, a 2,400-drop trap hunt and the 30/60/144 Hz check.
+- Crash check with `node tools/test-audio-strict.js gym-greybox-h` (also G). The headless tests run without sound, so this one turns on a strict fake sound card; it caught a rower stroke freezing the table.
 
 ## Gym greybox G
 
@@ -137,6 +138,7 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 | `tools/trap-gym.js` | Drops balls all over the gym table and reports any spot where one sits still for 3 seconds |
 | `tools/shotmap2.py` | Draws the round 2 gym shot maps (C: two small lofts, D: one open floor, E: balanced but not mirrored, F, and H: G laid out like a gym) in the playable greybox's own coordinates |
 | `tools/test-greybox-h.js` | Headless checks for gym greybox H: every ramp landing upstairs, the GYM SCALE and skill shot, the DUMBBELLS, the CHALK BUCKET, the TV PR attempts and floor lamps, multiball, spotter saves, a flipper sweep per feel preset, a trap hunt, and the same result at 30, 60 and 144 Hz |
+| `tools/test-audio-strict.js` | Crash check for greybox G and H with a fake Web Audio that throws on a bad value, the way iPad Safari does: rower strokes, ramps and random play must never stop the game loop |
 | `tools/test-greybox-g.js` | Headless checks for gym greybox G: every shot, the upstairs deck and its gaps, the TV PR attempts, multiball, spotter saves, a flipper sweep per feel preset, a trap hunt, and the same result at 30, 60 and 144 Hz |
 | `tools/test-greybox-f.js` | Headless checks for gym greybox F: every shot, a flipper sweep per feel preset, a trap hunt, and the same result at 30, 60 and 144 Hz |
 | `tools/test-greybox.js` | Headless checks for the gym greybox: ramps, lanes, treadmill, plates, LUNK ALARM, speed bag, the deck draining, plunger lanes, flipper shots, and the same result at 30, 60 and 144 Hz |
