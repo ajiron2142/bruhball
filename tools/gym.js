@@ -13,7 +13,7 @@ const GYM_TV = [
 ];
 const LEG_EXCUSES = ['legs are tomorrow', 'my knee is acting up', 'running is leg day', 'I play soccer, legs are fine', 'leg day? I do cardio', 'jeans won\'t fit', 'legs are genetic bro', 'saving legs for summer'];
 // PR attempts: START loads the bar, and each of three referee lights is one timed shot
-const PR_SHOTS = [['LEG DAY', 'the LEG DAY ramp'], ['BULK', 'the BULK ramp'], ['BENCH', 'the bench plates'], ['DEADLIFT', 'a deadlift plate'], ['TREAD', 'the treadmill'], ['SPEED', 'a speed bag']];
+const PR_SHOTS = [['LEG DAY', 'the LEG DAY ramp'], ['BULK', 'the BULK ramp'], ['BENCH', 'the bench plates'], ['DEADLIFT', 'a deadlift plate'], ['TREAD', 'the treadmill'], ['SPEED', 'the speed bag']];
 const PR_TIME = 14;
 function gymReset() {
   Object.assign(G, { legDay: false, skipped: 0, legDays: 0, neverT: 0, jellyT: 0, cardio: 0, crush: 0, creatine: 0, plates: 0, wagmi: 0,

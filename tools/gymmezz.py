@@ -187,11 +187,11 @@ def bench():
         tube([(px + sxn*6, yo, bz), (px + sxn*8.6, yo, bz)], 2.2, 'chromeP', res=5)
     label('BENCH', cx, y1 + 10, 5.2, 'white', z=.15); text('10 REPS = PR', cx, y1 + 18, .12, 3.4, 'pYel', depth=.1)
 def speed_bag_mount():
-    """A speed bag's rebound board on each wall (the left wall below the turf lane, the plunger lane wall under the
-    end of the COOL DOWN rail): a round board on two steel arms, up at head height (the bag itself is a sprite that
-    hangs under its front edge), and SPEED BAG on the floor below."""
-    for key, wall in (('SB', XL), ('SB2', XLANE)):
-        sb = g[key]; x, y, zb, a = sb['px'], sb['py'], 22, sb['ax']
+    """The speed bag's rebound board on the plunger lane wall under the end of the COOL DOWN rail: a round board on
+    two steel arms, up at head height (the bag itself is a sprite that hangs under its front edge), and SPEED BAG on
+    the floor below."""
+    for sb in (g['SB'],):
+        x, y, zb, a = sb['px'], sb['py'], 22, sb['ax']; wall = XL if a > 0 else XLANE
         yb = y - zb*K   # sheared back down so the board's front edge sits right over the bag
         rbox(wall + 1.2*a, yb, 0, 2.4, 30, zb + 5, 'iron', .6)
         for dy in (-9, 9): tube([(wall + 2*a, yb + dy, zb + 1), (x - 6*a, yb + dy*.6, zb + 1)], 1.1, 'chromeP', res=6)

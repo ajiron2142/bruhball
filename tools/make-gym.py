@@ -17,10 +17,10 @@ sub('<div class="eyebrow">3D Edition</div>', '<div class="eyebrow">Gym Edition �
 sub('<p>Fresh out the box. Microwave it to deep fry the whole table.</p>', "<p>Spell G-A-I-N-S, chase the pump at the pre-workout scoop, and whatever you do, never skip leg day.</p>")
 sub('<div class="emo" aria-hidden="true">😂🔥💯💀</div>', '<div class="emo" aria-hidden="true">💪🏋️🦵🥤</div>')
 sub('<li class="more"><b>Microwave the ball</b> (left side) to deep fry the table. More fry, more aura.</li>',
-    '<li class="more"><b>Two floors.</b> LEG DAY (left ramp), the turf sled lane and the plunger take the ball upstairs. It comes back down the stairs, the turf lane or the COOL DOWN rail, which drops it onto the right speed bag.</li>\n'
+    '<li class="more"><b>Two floors.</b> LEG DAY (left ramp), the turf sled lane and the plunger take the ball upstairs. It comes back down the stairs, the turf lane or the COOL DOWN rail, which drops it onto the speed bag.</li>\n'
     '      <li class="more"><b>LEG DAY ramp</b>: hit it every ball, or the table counts it as a skipped leg day. Light L-E-G on the deck front for Never Skip Leg Day mode.</li>\n'
     '      <li class="more"><b>START</b> (centre) loads a PR attempt on the TV. Three referee lights, one timed shot each: two whites is a GOOD LIFT, two reds is NO LIFT. Hit the plates on the racked bench bar for reps (10 is a bench PR), knock down the three deadlift plates (left), and the BULK ramp feeds the pre-workout scoop upstairs.</li>\n'
-    '      <li class="more"><b>Treadmill</b> (under the bench): the belt grabs the ball and throws it sideways, flips every ride and speeds up as the rides add up. <b>Speed bags</b> (one on each wall): hit one to set it rattling, and it can punch the ball back. Four quick hits on one bag is a FLURRY.</li>\n'
+    '      <li class="more"><b>Treadmill</b> (under the bench): the belt grabs the ball and throws it sideways, flips every ride and speeds up as the rides add up. <b>Speed bag</b> (right wall, under the COOL DOWN rail): hit it to set it rattling, and it can punch the ball back. Four quick hits is a FLURRY.</li>\n'
     '      <li class="more"><b>LUNK target</b> (upstairs, under the alarm): knock it down for LUNK ALARM mode, 22 s of double aura, and every ramp climbs the LUNK jackpot.</li>')
 sub('<li class="more"><b>Spell B-R-U-H</b> up top to raise your multiplier.</li>', '<li class="more"><b>Spell G-A-I-N-S</b> up top to raise your multiplier. We\'re all gonna make it, bruh.</li>')
 sub('<a class="btn dim tableLink" href="gas/index.html">Gas station table</a><a class="btn dim tableLink" href="stonks/index.html">Stonks table</a><a class="btn dim tableLink" href="gym/index.html">Gym table</a>',
@@ -175,7 +175,7 @@ sub("  for (const b of balls) if (b.ramp && b.ramp.R.layer !== 'lo') drawBall3D(
 sub("  const z = b.ramp ? b.z : 0, r = b.r * (1 + z / 80), k = r / 16, bs = skin('ball');", "  const up = b.ramp, fz = floorZ(b.x, b.y), zz = up ? b.z : fz, z = up ? Math.max(0, b.z - fz) : 0, r = b.r * (1 + z / 80), k = r / 16, bs = skin('ball');\n  g.save(); g.translate(0, -zz * TILT);")
 sub("  sprS(bs.spr, b.x, b.y, 0, k, k, .8 * (1 + z / 10));", "  sprS(bs.spr, b.x, b.y + z * TILT, 0, k, k, .8 * (1 + z / 10));")
 sub("  drawLasers(b, r);\n}", "  drawLasers(b, r);\n  g.restore();\n}")
-sub("window.__BB = { G,", "window.__BB = { COOL, SPIN, TREAD, SB, SB2, SBS, LUNKT, attShot, BENCH, START, DECKGATES, floorZ, railY, PF, circs, segs, XLANE, G,")
+sub("window.__BB = { G,", "window.__BB = { cycleCam, camInfo: () => ({ mode: CAM_MODES[camMode], viewH }), COOL, SPIN, TREAD, SB, SBS, LUNKT, attShot, BENCH, START, DECKGATES, floorZ, railY, PF, circs, segs, XLANE, G,")
 sub("""    const k = .5 + .5 * Math.sin(G.time * 30), cx = MW.bx0 + 9.5, cy = MW.y;
     g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,${120 + k * 70 | 0},20,.75)`; g.fillRect(cx - 7.5, cy - 13, 15, 26); g.restore();
     glow(cx, cy, 34, 'rgba(255,140,0,.6)');
@@ -197,6 +197,62 @@ sub("    const n = 'stand' + st.k, x = st.k === 'CAM' ? st.x - 2 : st.x + 1.5;\n
     "    const n = 'stand' + st.k, fl = st.x < 218 ? -1 : 1, x = st.x - 2 * fl;\n    sprS(n, x, st.y, 0, fl, 1, .5); spr(n, x, st.y, 0, fl);")
 sub("st.k === 'W' ? 'rgba(80,255,80,.7)' : st.k === 'L' ? 'rgba(255,80,80,.7)' : 'rgba(60,230,255,.7)'", "st.k === 'STARE' ? 'rgba(255,120,220,.7)' : 'rgba(200,240,255,.8)'")
 sub("if (hot) glow(q.x, q.y, 20, 'rgba(200,90,255,.6)');", "if (hot) glow(q.x, q.y, 20, 'rgba(90,255,120,.6)');")
+# camera test: Follow (the original), 2 zones or 3 zones, switched in the pause menu (or C on a keyboard) and remembered.
+# Zones split the table into fixed camera stops from the top to the bottom. The camera holds a stop while the ball is
+# comfortably in view, then glides to the next stop with an eased move instead of tracking the ball one to one. A
+# fast ball can still never leave the screen: if it gets near an edge the camera keeps it in view
+sub('      <button class="btn dim" id="chillBtn" type="button">Flashing on</button>',
+    '      <button class="btn dim" id="chillBtn" type="button">Flashing on</button>\n      <button class="btn dim" id="camBtn" type="button">Camera: follow</button>')
+sub("""    cam.y += (ty - cam.y) * (1 - Math.exp(-dt * 4.5));
+    if (G.mode === 'play') {""", """    if (camMode > 0) { camZones(b, dt); return; }
+    camZ.k = -1;
+    cam.y += (ty - cam.y) * (1 - Math.exp(-dt * 4.5));
+    if (G.mode === 'play') {""")
+sub("/* ================= camera: up and down only, fixed zoom ================= */",
+"""/* ================= camera: up and down only, fixed zoom ================= */
+const CAM_MODES = ['follow', '2 zones', '3 zones'];
+let camMode = Math.max(0, CAM_MODES.indexOf(lsGet('bruhball-cam') || 'follow'));
+const camZ = { k: -1, from: 0, to: 0, t: 1 };
+function camZones(b, dt) {
+  const n = camMode + 1, lo = Y_MIN, hi = Y_MAX - viewH, stops = [];
+  for (let i = 0; i < n; i++) stops.push(lo + (hi - lo) * i / (n - 1));
+  const m = Math.min(40, viewH * .14), inZ = (s, mm) => b.y > s + mm && b.y < s + viewH - mm;
+  let k = camZ.k;
+  if (G.mode === 'plunger' || G.mode === 'drain') k = n - 1;
+  else if (k < 0 || !inZ(stops[k], m)) {
+    // the stop that holds the ball most comfortably, else the nearest one
+    let best = -1, bd = 1e9;
+    for (let i = 0; i < n; i++) { const d = Math.abs(b.y - (stops[i] + viewH / 2)); if (inZ(stops[i], m) && d < bd) { bd = d; best = i; } }
+    if (best < 0) for (let i = 0; i < n; i++) { const d = Math.abs(b.y - (stops[i] + viewH / 2)); if (d < bd) { bd = d; best = i; } }
+    k = best;
+  }
+  if (k !== camZ.k) { camZ.k = k; camZ.from = cam.y; camZ.t = 0; }
+  camZ.to = stops[k]; camZ.t = Math.min(1, camZ.t + dt / .5);
+  const e = camZ.t < .5 ? 4 * camZ.t ** 3 : 1 - (-2 * camZ.t + 2) ** 3 / 2;
+  cam.y = camZ.from + (camZ.to - camZ.from) * e;
+  if (G.mode === 'play') {   // never lose a fast ball off the screen; shift the glide with it so it stays smooth
+    const h = m * .5, y0 = cam.y;
+    if (b.y - cam.y < h) cam.y = b.y - h; if (b.y - cam.y > viewH - h) cam.y = b.y - viewH + h;
+    camZ.from += cam.y - y0;
+  }
+  cam.y = clamp(cam.y, Y_MIN, Y_MAX - viewH);
+}
+function cycleCam() { camMode = (camMode + 1) % CAM_MODES.length; camZ.k = -1; lsSet('bruhball-cam', CAM_MODES[camMode]); updateBtns(); }""")
+sub("""  $('#chillBtn').textContent = chill ? 'Flashing off' : 'Flashing on';
+}""", """  $('#chillBtn').textContent = chill ? 'Flashing off' : 'Flashing on';
+  $('#camBtn').textContent = 'Camera: ' + CAM_MODES[camMode];
+}
+$('#camBtn').addEventListener('click', () => cycleCam());""")
+sub("""  if (e.code === 'KeyP' || e.code === 'Escape') {""", """  if (e.code === 'KeyC') { cycleCam(); e.preventDefault(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') {""")
+# the ball: no white ring around it, and the dark backing only fills the sphere (no rim past its edge)
+sub("""  // dark edge and a thin white ring so the ball pops on any part of the table
+  g.beginPath(); g.arc(0, 0, r + 1.5, 0, 6.29); g.fillStyle = 'rgba(20,0,30,.85)'; g.fill();
+""", """  // a dark fill inside the spring so it reads as a sphere, with no outline around it
+  g.beginPath(); g.arc(0, 0, r * .92, 0, 6.29); g.fillStyle = 'rgba(20,0,30,.85)'; g.fill();
+""")
+sub("""  g.beginPath(); g.arc(0, 0, r + .55, 0, 6.29); g.lineWidth = .9; g.strokeStyle = 'rgba(255,255,255,.9)'; g.stroke();
+  if (bs.face) drawFace(b, r);""", """  if (bs.face) drawFace(b, r);""")
 sub("glow(B.x, B.y, B.r * 1.7, 'rgba(255,246,228,.22)');", "glow(B.x, B.y, B.r * 1.5, 'rgba(255,220,120,.14)');")
 sub("glow(B.x, B.y, B.r * (2.4 + f), `rgba(255,252,240,${.5 + f * .45})`);", "glow(B.x, B.y, B.r * (2.2 + f), `rgba(255,214,90,${.45 + f * .4})`);")
 sub("""  sprS('spinner', SPIN.x, SPIN.y, SPIN.a);
