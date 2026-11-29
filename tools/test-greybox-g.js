@@ -1,7 +1,7 @@
 // Gym greybox G test: boots gym-greybox-g/index.html headless, takes screenshots, checks every shot on map G
 // (three ramps to their inlanes, REPS and SUPERSET, both orbits and the SPIN BIKE, the sideways SHAKER into the pops,
 // plates and LUNK ALARM with its power set, the PUMP PARTY circuit and multiball start to finish, the TIRE and its skill
-// shot, the MED BALL slam, speed bag, spotter), sweeps real flipper shots per feel preset, hunts for traps, and checks the fixed step.
+// shot, a full ROWER stroke, speed bag, spotter), sweeps real flipper shots per feel preset, hunts for traps, and checks the fixed step.
 // Setup once: cd tools && npm install @napi-rs/canvas
 // Usage: node tools/test-greybox-g.js gym-greybox-g [width] [height] [screenshot prefix]
 const fs=require('fs'),path=require('path');const {createCanvas,DOMMatrix:NDM}=require('@napi-rs/canvas');
@@ -33,7 +33,7 @@ try{
  const nm=R=>R.name, ride=R=>{const b=B.balls[0];b.x=(R.mx0+R.mx1)/2;b.y=R.my+14;b.vx=0;b.vy=-1000;b.ramp=null;b.hold=0;let on=false;run(3,q=>{if(q.ramp)on=true;else if(on)return 1;});};
  // ramps: each one ends on its inlane
  for(const R of B.RAMPS){const b=put((R.mx0+R.mx1)/2,R.my+14,0,-1000);let rode=false,inl=-1,t=null;run(4,(b,i)=>{if(b.ramp)rode=true;if(rode&&!b.ramp&&t===null)t=i/120;for(let k=0;k<2;k++)if(b.inl[k])inl=k;if(inl>=0)return 1;});console.log('ramp',R.name,'rode',rode,'took',t&&t.toFixed(2)+'s',R.out==='deck'?'ends upstairs':'inlane',R.out==='deck'?'':['left','right'][inl]||'none','lit next',B.RAMPS.filter(q=>q.lit>0).map(nm).join('+')||'none');}
- {const R=B.RAMPS[2];put((R.mx0+R.mx1)/2,R.my+14,0,-1000);const m0=B.MED.slams,h0=B.MED.hits;let up=null,down=null,i0=0;run(5,(b,i)=>{if(!b.ramp&&up===null&&i>5){up=[r0(b.x),r0(b.y)];i0=i;}if(up&&b.y>230){down=[r0(b.x),((i-i0)/120).toFixed(2)];return 1;}});console.log('BULK ends upstairs at',up&&up.join(','),'med hits',B.MED.hits-h0,'slams',B.MED.slams-m0,'back on the floor at x',down&&down[0],'after',down&&down[1]+'s');}
+ {const R=B.RAMPS[2];put((R.mx0+R.mx1)/2,R.my+14,0,-1000);const m0=B.ROW.strokes,h0=B.ROW.hits;let up=null,down=null,i0=0;run(5,(b,i)=>{if(!b.ramp&&up===null&&i>5){up=[r0(b.x),r0(b.y)];i0=i;}if(up&&b.y>230){down=[r0(b.x),((i-i0)/120).toFixed(2)];return 1;}});console.log('BULK ends upstairs at',up&&up.join(','),'row hits',B.ROW.hits-h0,'strokes',B.ROW.strokes-m0,'back on the floor at x',down&&down[0],'after',down&&down[1]+'s');}
  for(const R of B.RAMPS){let s='';for(const v of [350,400,450,500,600]){const b=put((R.mx0+R.mx1)/2,R.my+10,0,-v);let res='-';run(3,b=>{if(b.ramp&&b.ramp.back)res='back';if(b.ramp&&!b.ramp.back&&b.ramp.s>R.crest)res='over';if(res!=='-'&&!b.ramp)return 1;});s+=v+':'+res+' ';}console.log(R.name,'entry speeds',s);}
  // orbits: up one lane, round the top, down the other; weak ones roll back
  for(const O of B.ORBITS){let s='';for(const v of [500,600,700,800,1000,1200]){const x=(O.mx0+O.mx1)/2;const b=put(x,330,0,-v);const o0=B.G.orbits;let res='-';run(4,b=>{if(B.G.orbits>o0){res='round';return 1;}if(b.ramp&&b.ramp.back)res='back';if(res==='back'&&!b.ramp)return 1;});s+=v+':'+res+' ';}console.log('orbit',O.name,s);}
@@ -60,12 +60,12 @@ try{
   console.log('multiball started',mbOn,'most balls',most,'jackpots',B.G.jacks,'ended',ended,'after',(i/120).toFixed(1)+'s','balls left',B.balls.length,'mode',B.G.mode);}
  // TIRE: shots from below heave it, five flip it for the multiplier
  {put(218,200,0,0);const m0=B.G.mult;for(let k=0;k<5;k++){const b=B.balls[0];b.x=218+(k%2?6:-6);b.y=150;b.vx=0;b.vy=-700;b.ramp=null;run(.8);}console.log('5 tire shots -> heaves',B.TIRE.hits,'flips',B.TIRE.flips,'mult',m0,'->',B.G.mult);}
- // MED BALL: knock it up its slot hard and it slams the top; every third slam lights the spotter
- {put(300,500,0,0);B.SPOT.lit=false;let s='';for(let k=0;k<3;k++){const b=B.balls[0];b.x=B.MED.px-B.MED.ax*24;b.y=B.MED.py-B.MED.ay*24;b.vx=B.MED.ax*900;b.vy=B.MED.ay*900;b.ramp=null;run(1.2);s+=B.MED.slams+' ';}console.log('3 med ball shots -> slams',s,'spotter lit',B.SPOT.lit);
-  const b=B.balls[0];b.x=B.MED.px-B.MED.ax*24;b.y=B.MED.py-B.MED.ay*24;b.vx=B.MED.ax*250;b.vy=B.MED.ay*250;const s0=B.MED.slams;run(1);console.log('soft med ball shot slams',B.MED.slams>s0);}
+ // ROWER: knock the seat back along its rail hard and it is a full stroke; every third stroke lights the spotter
+ {put(300,500,0,0);B.SPOT.lit=false;let s='';for(let k=0;k<3;k++){const b=B.balls[0];b.x=B.ROW.px-B.ROW.ax*24;b.y=B.ROW.py-B.ROW.ay*24;b.vx=B.ROW.ax*900;b.vy=B.ROW.ay*900;b.ramp=null;run(1.2);s+=B.ROW.strokes+' ';}console.log('3 rower shots -> strokes',s,'spotter lit',B.SPOT.lit);
+  const b=B.balls[0];b.x=B.ROW.px-B.ROW.ax*24;b.y=B.ROW.py-B.ROW.ay*24;b.vx=B.ROW.ax*250;b.vy=B.ROW.ay*250;const s0=B.ROW.strokes;run(1);console.log('soft rower shot strokes',B.ROW.strokes>s0);}
  // UPSTAIRS: balls dropped all over the deck come back down through the gaps; balls shot up at a gap from below bounce off it
  {let seed=5;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;let n=0,back=0,tsum=0,tmax=0;const via={};
-  for(let k=0;k<200;k++){const x=90+R()*260,y=60+R()*120;if(B.circs.some(c=>Math.hypot(x-c.x,y-c.y)<c.r+10)||Math.hypot(x-B.TIRE.x,y-B.TIRE.y)<30||Math.hypot(x-B.MED.x,y-B.MED.y)<24)continue;{const M=B.MED,a=(x-M.px)*M.ax+(y-M.py)*M.ay,nn=Math.abs((x-M.px)*M.ay-(y-M.py)*M.ax);if(a>-12&&a<M.hi+16&&nn<16)continue;}
+  for(let k=0;k<200;k++){const x=90+R()*260,y=60+R()*120;if(B.circs.some(c=>Math.hypot(x-c.x,y-c.y)<c.r+10)||Math.hypot(x-B.TIRE.x,y-B.TIRE.y)<30||Math.hypot(x-B.ROW.x,y-B.ROW.y)<24)continue;{const M=B.ROW,a=(x-M.px)*M.ax+(y-M.py)*M.ay,nn=Math.abs((x-M.px)*M.ay-(y-M.py)*M.ax);if(a>-12&&a<M.hi+16&&nn<16)continue;}
    const b=put(x,y,(R()-.5)*300,(R()-.5)*300);n++;const r=run(10,(b,i)=>{if(!b.ramp&&b.y>232){back++;tsum+=i/120;tmax=Math.max(tmax,i/120);const k2=b.x<150?'left gap':b.x<246?'stairs':b.x<300?'right gap':'side';via[k2]=(via[k2]||0)+1;return 1;}});if(r!==1)console.log('  upstairs ball not back:',r0(x),r0(y),'->',r,B.balls[0]&&[r0(B.balls[0].x),r0(B.balls[0].y),!!B.balls[0].ramp].join(','));}
   console.log('upstairs drops',n,'back on the floor',back,'avg',(tsum/Math.max(1,back)).toFixed(2)+'s','slowest',tmax.toFixed(2)+'s',JSON.stringify(via));
   let solid=0;for(const D of B.DECK_GAPS){const mx=(D.a[0]+D.b[0])/2,my=(D.a[1]+D.b[1])/2;const b=put(mx,my+40,0,-700);let up=false;run(.4,b=>{if(b.y<my-12)up=true;});if(!up)solid++;}console.log('gaps solid from below',solid+'/'+B.DECK_GAPS.length);}
@@ -80,7 +80,7 @@ try{
    else if(k==='BENCH'){const b=B.balls[0];b.x=B.BENCH.x;b.y=B.BENCH.y-40;b.vx=0;b.vy=300;}
    else if(k==='SPEED'){const b=B.balls[0];b.x=B.SB.x+30;b.y=B.SB.y;b.vx=-500;b.vy=0;}
    else if(k==='ORBIT'){const b=B.balls[0];b.x=44;b.y=330;b.vx=0;b.vy=-1000;}
-   else if(k==='SLAM'){const R=B.RAMPS[2],b=B.balls[0];b.x=(R.mx0+R.mx1)/2;b.y=R.my+14;b.vx=0;b.vy=-1000;}
+   else if(k==='ROW'){const R=B.RAMPS[2],b=B.balls[0];b.x=(R.mx0+R.mx1)/2;b.y=R.my+14;b.vx=0;b.vy=-1000;}
    else{const R=B.RAMPS.find(r=>r.name===k),b=B.balls[0];b.x=(R.mx0+R.mx1)/2;b.y=R.my+14;b.vx=0;b.vy=-1000;}
    B.balls[0].ramp=null;run(4,()=>B.G.att.lights.length?1:null);if(B.G.att.lights[0]===1)ok++;else console.log('  PR shot not counted:',k);}
   console.log('PR shots that count',ok+'/'+B.PR_SHOTS.length);}
@@ -102,17 +102,17 @@ try{
  const feeds=[['left',58,570,.892,.452,'L'],['right',380,568,-.892,.452,'R']];
  for(const [nm,x,y,ux,uy,side] of feeds){const res={};
   for(let d=.30;d<=.80;d+=.005){const b=put(x,y,ux*260,uy*260);B.keys.L=B.keys.R=false;let out='drain/none',flipped=false,t0=-1;
-   B.PLATES.forEach(p=>{p.s.on=true;p.fall=0;});const sb0=B.SB.hits,bn0=B.BENCH.hits,tr0=B.TIRE.hits,md0=B.MED.hits;
+   B.PLATES.forEach(p=>{p.s.on=true;p.fall=0;});const sb0=B.SB.hits,bn0=B.BENCH.hits,tr0=B.TIRE.hits,md0=B.ROW.hits;
    const r=run(2.5,(b,i)=>{if(i/120>=d&&!flipped){B.keys[side]=true;flipped=true;t0=i;}if(flipped&&i-t0>18)B.keys[side]=false;
      if(b.ramp)return b.ramp.R.name;if(b.hold>0)return 'SHAKER';if(B.POPS.some(p=>p.flash>.2))return 'pop';
-     if(B.PLATES.some(p=>!p.s.on))return 'plate';if(B.SB.hits>sb0)return 'bag';if(B.BENCH.hits>bn0)return 'bench';if(B.TIRE.hits>tr0)return 'tire';if(B.MED.hits>md0)return 'med';return null;});
+     if(B.PLATES.some(p=>!p.s.on))return 'plate';if(B.SB.hits>sb0)return 'bag';if(B.BENCH.hits>bn0)return 'bench';if(B.TIRE.hits>tr0)return 'tire';if(B.ROW.hits>md0)return 'row';return null;});
    B.keys.L=B.keys.R=false;out=r||out;res[out]=(res[out]||0)+1;}
   console.log(pre,nm,JSON.stringify(res));}}
  B.applyPreset('bruh');
  }
  if(what==='all'||what==='trap'){
  // trap hunt: drop balls all over with random speed, tap flippers now and then, look for a ball that stops moving
- const inPlay=(x,y)=>{if(x>B.XLANE-8)return false;let c=false;const P=B.PF;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}if(!c)return false;for(const q of B.circs)if(Math.hypot(x-q.x,y-q.y)<q.r+10)return false;for(const s of B.segs){const dx=s.bx-s.ax,dy=s.by-s.ay,L=dx*dx+dy*dy||1;let t=((x-s.ax)*dx+(y-s.ay)*dy)/L;t=Math.max(0,Math.min(1,t));if(Math.hypot(x-s.ax-dx*t,y-s.ay-dy*t)<12)return false;}for(const T of [B.SB,B.BENCH,B.TIRE,B.MED])if(Math.hypot(x-T.x,y-T.y)<T.r+10)return false;return true;};
+ const inPlay=(x,y)=>{if(x>B.XLANE-8)return false;let c=false;const P=B.PF;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}if(!c)return false;for(const q of B.circs)if(Math.hypot(x-q.x,y-q.y)<q.r+10)return false;for(const s of B.segs){const dx=s.bx-s.ax,dy=s.by-s.ay,L=dx*dx+dy*dy||1;let t=((x-s.ax)*dx+(y-s.ay)*dy)/L;t=Math.max(0,Math.min(1,t));if(Math.hypot(x-s.ax-dx*t,y-s.ay-dy*t)<12)return false;}for(const T of [B.SB,B.BENCH,B.TIRE,B.ROW])if(Math.hypot(x-T.x,y-T.y)<T.r+10)return false;return true;};
  let traps=0,unstuck=0,drops=0;const N=+(process.env.DROPS||800);
  for(const sd of [7,11,23]){let seed=sd;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
  for(let k=0;k<N;k++){let x,y;do{x=20+R()*400;y=30+R()*560;}while(!inPlay(x,y));const b=put(x,y,(R()-.5)*500,(R()-.5)*500);drops++;const hist=[];
