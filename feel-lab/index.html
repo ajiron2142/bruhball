@@ -144,7 +144,7 @@ const FEELS = [
 // how each setting reads on screen, next to Bruh's
 const KNOB_NAMES = { grav: 'gravity', drag: 'air drag', qdrag: 'speed drag', maxv: 'top speed', up: 'flipper swing', down: 'flipper fall', ramp: 'flipper whip',
   fe: 'flipper bounce', ce: 'held-flipper bounce', ffr: 'flipper slide loss', fmu: 'flipper bite', power: 'flipper power', shot: 'shot floor', wallE: 'wall bounce', wallFr: 'wall grip', spin: 'ball spin', tip: 'tip power', slingK: 'sling kick', popK: 'pop kick' };
-const FEEL = { stop: 1, shake: 1, kick: 1 };
+const FEEL = { stop: 0, shake: 0, kick: 0 };   // no screen shake, board kick or hit-freeze in the lab, so only the ball is judged (the bots score with these off too)
 // The physics settings. P0 is Bruh exactly: the tables' own numbers. A feel only lists what it changes.
 const P0 = {
   grav: 1,      // gravity, times the tables' 620
@@ -310,7 +310,7 @@ const SFX = {
 { const last = {};
   for (const k of Object.keys(SFX)) { if (k === 'flip' || k === 'flipBack') continue; const f = SFX[k];
     SFX[k] = function () { if (!AC || muted) return; const t = performance.now() / 1000 + G.time; if (last[k] !== undefined && t >= last[k] && t - last[k] < .04) return; last[k] = t; return f.apply(this, arguments); }; } }
-let buzzOn = lsGet('bruhball-buzz') !== '0';
+let buzzOn = lsGet('bruhball-lab-buzz') === '1';   // the lab starts with vibration off; its own setting, so the tables' vibration setting is untouched
 function vibrate(ms) { if (!buzzOn || G.paused) return; try { navigator.vibrate && navigator.vibrate(Math.min(110, 30 + Math.round(ms * 1.5))); } catch (_) {} }
 
 /* ================= canvas & sizing ================= */
@@ -663,7 +663,7 @@ $('#playBtn').addEventListener('click', () => { audioOn(); startLab(); });
 $('#resumeBtn').addEventListener('click', () => togglePause());
 function updateBtns() { $('#soundBtn').textContent = muted ? 'Sound off' : 'Sound on'; $('#buzzBtn').textContent = buzzOn ? 'Vibration on' : 'Vibration off'; }
 $('#soundBtn').addEventListener('click', () => { muted = !muted; lsSet('bruhball-muted', muted ? '1' : '0'); updateBtns(); });
-$('#buzzBtn').addEventListener('click', () => { buzzOn = !buzzOn; lsSet('bruhball-buzz', buzzOn ? '1' : '0'); updateBtns(); });
+$('#buzzBtn').addEventListener('click', () => { buzzOn = !buzzOn; lsSet('bruhball-lab-buzz', buzzOn ? '1' : '0'); updateBtns(); });
 updateBtns();
 for (const id of ['title', 'pause']) $('#' + id).addEventListener('pointerdown', e => e.stopPropagation());
 
