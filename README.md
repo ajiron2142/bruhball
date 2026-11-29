@@ -82,6 +82,18 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 - Test with `node tools/test-greybox-h.js gym-greybox-h` (needs `@napi-rs/canvas`): every ramp landing upstairs and what it hits, the pull-up bar (reps, LUNK ALARM every 5) and its skill shot per preset, the dumbbells and DROP SET, the chalk bucket eject and POWER SET, the circuit and multiball, the TV with all nine PR shots counting and a lamp for each, balls dropped all over the deck coming back down, spotter saves, a flipper sweep per preset, a 2,400-drop trap hunt and the 30/60/144 Hz check.
 - Crash check with `node tools/test-audio-strict.js gym-greybox-h`. The headless tests run without sound, so this one turns on a strict fake sound card; it caught a rower stroke freezing the table.
 
+## Ball feel lab
+
+`feel-lab/index.html`, linked from the title screen as "Ball feel lab". One small plain table (two flippers, two slings, two loop lanes, three pop bumpers, three targets) for trying ball feels side by side. Tap a chip at the top, or press 1 to 5, to switch feel; the ball resets and the counters start over. NEW BALL (or N / Space) serves a fresh ball, and balls never run out.
+
+- **BRUH:** the current default (every knob 1x).
+- **MOON:** low gravity, softer flippers. Long hang time.
+- **STEEL:** heavy, low bounce, hot flippers and very little air drag, so it stays heavy but still flows.
+- **RUBBER:** very bouncy walls and bumpers.
+- **TURBO:** heavy gravity, hot flippers and no air drag. Everything is fast.
+
+Shake, kick and freeze effects are held at Bruh's for every feel, so only the ball and flippers change. Drag (air drag on the ball) is a new knob; the tables would gain it when the winning feel is ported to them.
+
 ## Tools
 
 | File | What it does |
