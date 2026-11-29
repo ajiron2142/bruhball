@@ -65,9 +65,24 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 - **G-A-I-N-S** lanes raise the multiplier and start the shuffle lights. Grunt too much and the lunk alarm goes off.
 - Made by `tools/make-gym.py` with `tools/gym-layout.js` (the layout and floor heights), `tools/gym.js` (rules) and `tools/gymmezz.py` (the art, built on `tools/gymgame.py`). Re-render with `sh tools/render-gym.sh`, and test the physics with `node tools/test-gym.js gym` (needs `@napi-rs/canvas`).
 
+## Gym greybox H
+
+`gym-greybox-h/index.html` is map H: G cleaned up and laid out like a real gym, so every shot is easy to read. It sits beside G and F, and the title screens link to it. The plan is in `design/gym-greybox-H.png` (drawn by `tools/shotmap2.py H`).
+
+- **Zones:** floor signs name each part of the room: the CARDIO DECK upstairs, FREE WEIGHTS in the middle, the FRONT DESK (the TV) at the bottom and the TURF in the SLED lane.
+- **CARDIO DECK (upstairs):** one deck across the back with an angled front edge. Every stretch slopes down into an opening (a GAP on the left, the STAIRS in the middle, a GAP on the right), so a ball upstairs is back on the floor in about 1.1 s on average. The openings are open from above and solid from below. A MIRROR runs along the back wall (decoration only). The tire and the deck pop are gone.
+- **GYM SCALE (replaces the tire):** a floor switch where the plunge comes down. Every ball that rolls onto it is a weigh-in and moves the needle; five fill the dial for +1 multiplier (up to 5x). A plunge that lands on it (a soft one, not full power) is the skill shot. It never touches the ball.
+- **Ramps that never cross:** both left ramps now finish upstairs. LEG DAY (right flipper, the tall, long one) climbs straight up the left wall and drops the ball onto the GYM SCALE. CALF RAISE (right flipper, short and low) is a quick hop onto the left end of the deck, into the DUMBBELLS. BULK (left flipper) is unchanged and drops the ball into the ROWER.
+- **DUMBBELLS:** three stand-up dumbbells on a rack at the left end of the deck, far enough apart that a ball rolls between them. Knock all three for a DROP SET (15K, then 10K more each time).
+- **CHALK BUCKET (replaces the shaker):** same spot and same physics, at the side of a squat rack (floor art only). It catches the ball, puffs chalk and fires it sideways through the pops; it still starts PUMP PARTY multiball and LUNK ALARM.
+- **Pops as weight plates:** the three pops are white 45 lb plates.
+- **Floor lamps:** an arrow in front of every shot. When the TV calls a shot in a PR attempt, that shot's lamp flashes; a ramp an inlane has lit glows steady.
+- Kept as they were in G: the ROWER, the SPIN BIKE and both orbits, the speed bag, the BENCH and SPOTTER, the TV and START, the DEADLIFT plates, the feel presets and the sounds.
+- Test with `node tools/test-greybox-h.js gym-greybox-h` (needs `@napi-rs/canvas`): every ramp landing upstairs and what it hits, the scale and its skill shot per preset, the dumbbells and DROP SET, the chalk bucket eject and POWER SET, the circuit and multiball, the TV with all nine PR shots counting and a lamp for each, balls dropped all over the deck coming back down, spotter saves, a flipper sweep per preset, a 2,400-drop trap hunt and the 30/60/144 Hz check.
+
 ## Gym greybox G
 
-`gym-greybox-g/index.html` is map G, now on two floors: an UPSTAIRS deck across the back (the idea from the gym table's mezzanine) over a floor where the two sides are different. It sits beside F, and both are on the title screens. Earlier versions of G (crossing ramps; then one floor with uneven sides) are in the git history and docs/history.
+`gym-greybox-g/index.html` is map G, now on two floors: an UPSTAIRS deck across the back (the idea from the gym table's mezzanine) over a floor where the two sides are different. It sits beside H and F, and all three are on the title screens. Earlier versions of G (crossing ramps; then one floor with uneven sides) are in the git history and docs/history.
 
 - **UPSTAIRS:** a raised deck across the back with the TIRE, a pop and the ROWER. The plunge lands up here, and BULK drops the ball off up here. Its front edge slopes down into three gaps (a drop over the ramp mouths, the STAIRS over the pops, a drop beside the SHAKER), so a ball upstairs is back on the floor in about 1.4 s on average. The gaps are open from above and solid from below.
 - **Three ramps at three heights:** each mouth starts at a different height and each ramp runs a different length. LEG DAY (far left, the right flipper's tip shot, mouth in the middle) is the long one: over the deck and down the right side onto the right inlane. CALF RAISE (the right flipper's mid shot) runs up a slanted chute to the highest mouth and curls straight back down to the left inlane. BULK (the left flipper's tip shot) has the lowest mouth, under the SHAKER, climbs the right side and drops the ball off upstairs straight into the ROWER. The same ramp again within 6 s is REPS (each one pays more); a different ramp is a SUPERSET.
@@ -120,7 +135,8 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 | `tools/gymmezz.py` | Blender script for the gym table's two-floor layout and its tilt (reuses `gymgame.py`) |
 | `tools/gym-layout.js` | The gym table's layout, floor heights and ramps, spliced in by `make-gym.py` |
 | `tools/trap-gym.js` | Drops balls all over the gym table and reports any spot where one sits still for 3 seconds |
-| `tools/shotmap2.py` | Draws the round 2 gym shot maps (C: two small lofts, D: one open floor, E: balanced but not mirrored) in the playable greybox's own coordinates |
+| `tools/shotmap2.py` | Draws the round 2 gym shot maps (C: two small lofts, D: one open floor, E: balanced but not mirrored, F, and H: G laid out like a gym) in the playable greybox's own coordinates |
+| `tools/test-greybox-h.js` | Headless checks for gym greybox H: every ramp landing upstairs, the GYM SCALE and skill shot, the DUMBBELLS, the CHALK BUCKET, the TV PR attempts and floor lamps, multiball, spotter saves, a flipper sweep per feel preset, a trap hunt, and the same result at 30, 60 and 144 Hz |
 | `tools/test-greybox-g.js` | Headless checks for gym greybox G: every shot, the upstairs deck and its gaps, the TV PR attempts, multiball, spotter saves, a flipper sweep per feel preset, a trap hunt, and the same result at 30, 60 and 144 Hz |
 | `tools/test-greybox-f.js` | Headless checks for gym greybox F: every shot, a flipper sweep per feel preset, a trap hunt, and the same result at 30, 60 and 144 Hz |
 | `tools/test-greybox.js` | Headless checks for the gym greybox: ramps, lanes, treadmill, plates, LUNK ALARM, speed bag, the deck draining, plunger lanes, flipper shots, and the same result at 30, 60 and 144 Hz |

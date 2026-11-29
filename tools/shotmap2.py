@@ -1,7 +1,7 @@
 """Greybox shot maps, round 2, drawn in the game's own coordinates (the playable greybox's cabinet, slings and
 flippers), so a picked map can be built as drawn. Same key as tools/shotmap.py: grey blocks, purple gym toys,
 blue arrows for the left flipper, orange for the right, dashed green for where the ball goes next.
-Usage: python3 tools/shotmap2.py <variant C|D|E|F> <out.png>   (needs Pillow)"""
+Usage: python3 tools/shotmap2.py <variant C|D|E|F|H> <out.png>   (needs Pillow)"""
 import sys, math, textwrap
 from PIL import Image, ImageDraw, ImageFont
 
@@ -299,9 +299,110 @@ def variant_f():
         ('8', 'SPEED BAG, BENCH, SPOTTER', 'Lower half', 'The orbits drop onto the bag and the bench. A FLURRY doubles SPIN BIKE for a while, a BENCH PR relights the SPOTTER.'),
     ]
 
+# ---------------------------------------------------------------- variant H: greybox G cleaned up, laid out like a gym
+def variant_h():
+    """Same flippers, middle and lower half as G. The top is one tidy CARDIO DECK with a straight front edge, no tire and
+    no deck pop. Ramps never cross: two go up the left side (short CALF RAISE, long LEG DAY), one up the right (BULK).
+    Floor signs name each zone, and every shot has a named lamp in front of it that the TV lights."""
+    cabinet()
+    ZONE = '#ece6d6'
+    # zone floors: CARDIO DECK (upstairs, across the back), FREE WEIGHTS (middle), FRONT DESK (TV)
+    # the front edge is angled like the gym table's deck: every stretch slopes down into an opening, so a ball
+    # upstairs rolls straight to a GAP or the STAIRS and drops through fast
+    EDGE = [(76, 178), (150, 210), 'GAP', (180, 210), (189, 196), (198, 210), 'STAIRS', (238, 210), (247, 196), (256, 210), 'GAP', (286, 210), (360, 178)]
+    poly([(76, 40), (360, 40)] + [p for p in EDGE[::-1] if p not in ('GAP', 'STAIRS')], LOFT)
+    for x0, x1, y, nm in ((150, 180, 210, 'GAP'), (198, 238, 210, 'STAIRS'), (256, 286, 210, 'GAP')):
+        rect(x0, y - 6, x1, y + 8, '#f6f3ea'); text((x0 + x1) / 2, y + 1, nm, 6, MUTED, 'Bold')
+        if nm == 'STAIRS':
+            for k in range(3): line([(x0 + 4, y - 3 + k * 4), (x1 - 4, y - 3 + k * 4)], '#c4bfb2', 1)
+    run = []
+    for p in EDGE + ['END']:
+        if isinstance(p, tuple): run.append(p)
+        else:
+            if len(run) > 1: line(run, WALL, 4)
+            run = []
+    text(218, 172, 'CARDIO DECK (upstairs)', 10, '#8d8676', 'Bold')
+    # MIRROR along the back wall: no shot, just makes it read as a gym
+    rect(150, 42, 286, 48, '#cfe3ea'); text(218, 45, 'MIRROR', 5.5, '#6b8a96', 'Bold')
+    # DUMBBELL RACK on the left of the deck: three dumbbells as stand-up targets facing the scale
+    rect(126, 146, 186, 150, '#9a9ca5')
+    for x in (136, 156, 176):
+        line([(x - 6, 140), (x + 6, 140)], '#3b3e45', 2); rect(x - 8, 136, x - 5, 144, TOY); rect(x + 5, 136, x + 8, 144, TOY)
+    text(156, 158, 'DUMBBELLS', 7, TOY, 'Bold')
+    # the orbits: unchanged from G, one lane up each side, joined under the roof
+    orbit = catmull([(44, 346), (40, 150), (32, 110), (50, 58), (102, 36), (218, 30), (334, 36), (386, 58), (404, 110), (396, 150), (392, 346)])
+    line(orbit, '#dcdee2', 34); line(orbit, MUTED, 1.5, (5, 5))
+    line([(76, 346), (76, 196)], WALL, 3); line([(360, 346), (360, 196)], WALL, 3)
+    text(44, 300, 'TURF', 7, '#2e9e5b', 'Bold'); text(44, 358, 'SLED', 8, INK, 'Bold'); text(392, 358, 'SPIN', 8, INK, 'Bold')
+    rect(362, 246, 422, 252, TOY); text(392, 264, 'SPIN BIKE', 6, TOY, 'Bold')
+    # GYM SCALE under the plunge (replaces the tire): a platform the ball rolls over and a big dial whose needle climbs
+    rect(190, 84, 246, 100, '#bfbab0'); text(218, 92, 'STEP ON', 6, INK, 'Bold')
+    circle(218, 64, 17, '#ffffff'); circle(218, 64, 17, None)
+    d.arc([P(201, 47)[0], P(201, 47)[1], P(235, 81)[0], P(235, 81)[1]], 180, 360, fill=INK, width=2 * SS)
+    for k in range(7):
+        a = math.pi + k * math.pi / 6; line([(218 + 13 * math.cos(a), 64 + 13 * math.sin(a)), (218 + 16 * math.cos(a), 64 + 16 * math.sin(a))], INK, 1.5)
+    line([(218, 64), (218 + 13 * math.cos(-.9), 64 + 13 * math.sin(-.9))], '#c0392b', 2.5); circle(218, 64, 2.5, INK)
+    text(218, 76, 'LBS', 6, MUTED, 'Bold'); text(218, 112, 'GYM SCALE', 8, INK, 'Bold')
+    # ROWER on the right end of the deck: rail, seat, flywheel
+    ax, ay = .25, -.968; nx, ny = -ay, ax
+    a0, a1 = (300 - ax * 8, 122 - ay * 8), (300 + ax * 42, 122 + ay * 42)
+    poly([(a0[0] + nx * 12, a0[1] + ny * 12), (a1[0] + nx * 12, a1[1] + ny * 12), (a1[0] - nx * 12, a1[1] - ny * 12), (a0[0] - nx * 12, a0[1] - ny * 12)], '#d6d4cd')
+    line([a0, a1], '#9a9ca5', 2); circle(a1[0] + ax * 3, a1[1] + ay * 3, 7, TOY); rect(292, 114, 308, 130, TOY, 'ROW', sz=6)
+    text(334, 150, 'ROWER', 8, TOY, 'Bold')
+    # ramps, none crossing: LEG DAY up the left wall to the top of the REP lanes, CALF RAISE a short hop onto the
+    # deck's left end, BULK up the right side into the ROWER
+    for pts in ([(76, 346), (82, 346), (82, 320), (76, 316)], [(124, 346), (132, 346), (124, 330)], [(334, 380), (346, 380), (360, 330), (360, 320)]):
+        poly(pts, '#7d8089')
+    ramp([(102, 330), (98, 260), (96, 190), (104, 120), (124, 96), (152, 88), (186, 92)], 'LEG DAY', w=22, lab_at=.18)
+    ramp([(140, 290), (138, 250), (134, 214), (132, 170)], None, w=20)
+    text(156, 262, 'CALF', 8, INK, 'Bold'); text(156, 272, 'RAISE', 8, INK, 'Bold')
+    ramp([(316, 370), (326, 320), (338, 268), (344, 222), (336, 190), (318, 176), (305, 160)], 'BULK', w=22, lab_at=.3)
+    # FREE WEIGHTS: pops (the gym bros) under the stairs, SHAKER bar, DEADLIFT plates, BAG, BENCH; as in G
+    for x, y in ((202, 284), (174, 236), (230, 236)): circle(x, y, 15, BLOCK, 'POP', sz=7)
+    # CHALK BUCKET (replaces the shaker) at the foot of a squat rack with a loaded bar, where you'd chalk up to lift
+    # the rack stands just left of the bucket, the bar racked on it; the bucket sits at its side, where you chalk up
+    for x in (254, 278): rect(x - 2, 244, x + 2, 296, '#6e7079')
+    line([(246, 254), (286, 254)], '#3b3e45', 3)
+    for x in (249, 283): rect(x - 2.5, 246, x + 2.5, 262, '#3b3e45')
+    text(266, 304, 'SQUAT RACK', 6, MUTED, 'Bold')
+    circle(300, 286, 11, '#ffffff'); circle(300, 286, 7, '#3b3e45'); text(304, 304, 'CHALK', 7, INK, 'Bold')
+    for x, y in ((92, 440), (106.5, 436.1), (121, 432.2)): line([(x - 2, y - 7.5), (x + 2, y + 7.5)], '#6e7079', 6)
+    text(106, 458, 'DEADLIFT', 8, INK, 'Bold')
+    text(218, 396, 'FREE WEIGHTS', 11, '#8d8676', 'Bold')
+    line([(XL, 398), (27, 398)], TOY, 3); circle(40, 398, 13, TOY, 'BAG', sz=7)
+    circle(397, 424, 11, TOY, 'BENCH', sz=6); line([(397, 436), (397, 454)], '#6e7079', 3)
+    rect(16, 616, 36, 624, '#2e9e5b'); text(26, 606, 'SPOTTER', 6, '#2e9e5b', 'Bold')
+    # FRONT DESK: START and the TV, which names the next shot and lights its lamp
+    circle(218, 448, 7, '#c9c5bb'); text(218, 462, 'START', 7, INK, 'Bold')
+    rect(170, 483, 266, 531, '#24262c'); text(218, 500, 'HIT: BULK', 9, '#ffe100', 'Bold'); text(218, 516, '0:14', 8, '#ffffff', 'Bold')
+    text(218, 546, 'FRONT DESK', 8, '#8d8676', 'Bold')
+    # one named lamp in front of every shot; the TV lights the one it calls
+    for x, y, a, nm in ((44, 380, -90, 'SLED'), (102, 352, -92, 'LEG'), (140, 312, -90, 'CALF'), (316, 392, -80, 'BULK'),
+                        (276, 324, -60, 'CHALK'), (392, 380, -90, 'SPIN'), (106, 474, -110, ''), (397, 470, -90, '')):
+        lamp(x, y, a)
+        if nm: text(x, y + 14, nm, 5.5, '#8a6d16', 'Bold')
+    # where the ball goes next: plunge into the lanes, deck back down through the gaps and stairs
+    ret([(436, 140), (430, 70), (380, 44), (300, 60), (250, 86)])
+    ret([(165, 186), (165, 222)], False); ret([(218, 186), (218, 220)], False); ret([(271, 186), (271, 226)], False)
+    for tgt, bend in (((376, 350), -36), ((316, 380), -10), ((276, 330), -4)): arrow(LF, tgt, LCOL, bend)
+    for tgt, bend in (((SLED_X, 350), 36), ((102, 340), 14), ((140, 300), 8)): arrow(RF, tgt, RCOL, bend)
+    # the front desk goes on top of the aim arrows, so the TV stays readable
+    rect(170, 483, 266, 531, '#24262c'); text(218, 500, 'HIT: BULK', 9, '#ffe100', 'Bold'); text(218, 516, '0:14', 8, '#ffffff', 'Bold')
+    for n, (x, y) in enumerate(((84, 236), (152, 240), (352, 300), (252, 66), (322, 104), (236, 318), (44, 330), (68, 470)), 1): badge(x, y, n)
+    return [
+        ('1', 'LEG DAY ramp, the long one', 'Right flipper', 'Highest ramp. Straight up the left wall onto the CARDIO DECK and drops the ball onto the GYM SCALE.'),
+        ('2', 'CALF RAISE ramp, the short one', 'Right flipper', 'Lowest ramp. A quick hop onto the left end of the deck, then back down the left gap in about a second.'),
+        ('3', 'BULK ramp', 'Left flipper', 'The only ramp on the right. Climbs the right side and drops you onto the ROWER for a stroke.'),
+        ('4', 'GYM SCALE (replaces the tire)', 'Plunger and LEG DAY', 'Every ball over the platform pushes the needle up. A full needle is the next multiplier, up to 5x. A soft plunge that stops on it is the skill shot.'),
+        ('5', 'ROWER and DUMBBELLS', 'Via BULK, and balls on the deck', 'ROWER stays on the right end of the deck, above the SPIN BIKE. Three full strokes light the SPOTTER. A DUMBBELL RACK fills the left end: three stand-up dumbbells, and knocking all three is a DROP SET bonus.'),
+        ('6', 'Pops and the CHALK BUCKET', 'Left flipper', 'The bucket replaces the shaker, in the same spot, beside a squat rack. It catches the ball, puffs chalk and fires it through the pops; it still starts multiball.'),
+        ('7', 'SLED and SPIN CLASS orbits, SPIN BIKE', 'Either flipper', 'Unchanged from G.'),
+        ('8', 'DEADLIFT, BAG, BENCH, SPOTTER, TV', 'Lower half', 'Unchanged from G. The TV names a shot, and that shot\'s lamp flashes so you can see where to aim.'),
+    ]
+
 variant = sys.argv[1].upper(); out = sys.argv[2]
-shots = {'C': variant_c, 'D': variant_d, 'E': variant_e, 'F': variant_f}[variant]()
-title = {'C': 'Gym greybox C: two small lofts, mirrored ramps', 'D': 'Gym greybox D: one open floor, orbit and ramps', 'E': 'Gym greybox E: balanced, not mirrored', 'F': 'Gym greybox F: an orbit, two built-in ramps, pops in the line of fire'}[variant]
+shots = {'C': variant_c, 'D': variant_d, 'E': variant_e, 'F': variant_f, 'H': variant_h}[variant]()
+title = {'C': 'Gym greybox C: two small lofts, mirrored ramps', 'D': 'Gym greybox D: one open floor, orbit and ramps', 'E': 'Gym greybox E: balanced, not mirrored', 'F': 'Gym greybox F: an orbit, two built-in ramps, pops in the line of fire', 'H': 'Gym greybox H: G cleaned up, laid out like a gym'}[variant]
 itext(36, 28, title, 26, INK, 'SemiBold')
 itext(36, 64, 'Plain blocks, no art, two flippers. Purple is this table\'s own toys, yellow arrows are floor lamps.', 15, MUTED)
 LX = 830; y = 112
