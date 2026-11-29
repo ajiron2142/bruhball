@@ -24,7 +24,7 @@ sub('<li class="more"><b>Microwave the ball</b> (left side) to deep fry the tabl
     '      <li class="more"><b>LUNK target</b> (upstairs, under the alarm): knock it down for LUNK ALARM mode: 15 s of double aura with the alarm sounding, and every ramp climbs the LUNK jackpot and adds 3 s.</li>')
 sub('<li class="more"><b>Spell B-R-U-H</b> up top to raise your multiplier.</li>', '<li class="more"><b>Spell G-A-I-N-S</b> up top to raise your multiplier. We\'re all gonna make it, bruh.</li>')
 sub('<a class="btn dim tableLink" href="gas/index.html">Gas station table</a><a class="btn dim tableLink" href="stonks/index.html">Stonks table</a><a class="btn dim tableLink" href="gym/index.html">Gym table</a>',
-    '<a class="btn dim tableLink" href="../index.html">Classic table</a><a class="btn dim tableLink" href="../gas/index.html">Gas station table</a><a class="btn dim tableLink" href="../stonks/index.html">Stonks table</a><a class="btn dim tableLink" href="../gym-greybox-e/index.html">Gym greybox E</a>')
+    '<a class="btn dim tableLink" href="../index.html">Classic table</a><a class="btn dim tableLink" href="../gas/index.html">Gas station table</a><a class="btn dim tableLink" href="../stonks/index.html">Stonks table</a><a class="btn dim tableLink" href="../gym-greybox-f/index.html">Gym greybox F</a>')
 sub("const FONT = \"Anton", "const TABLE = 'gym';\nconst FONT = \"Anton")
 src = src.replace("'bruhball3d-best'", "'bruhgym-best'")
 
