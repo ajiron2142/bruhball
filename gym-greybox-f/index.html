@@ -89,7 +89,7 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:
     <div class="stat"><span>Best aura</span><span id="bestTitle">0</span></div>
     <div class="row"><button class="btn" id="playBtn" type="button">Play</button>
     <button class="btn alt" id="feelTitle" type="button">Feel</button></div>
-    <div class="row"><a class="btn dim" href="../gym-greybox/index.html">Greybox B</a><a class="btn dim" href="../gym/index.html">Gym table with art</a><a class="btn dim" href="../index.html">Main table</a></div>
+    <div class="row"><a class="btn dim" href="../gym-greybox-g/index.html">Greybox G</a><a class="btn dim" href="../gym-greybox/index.html">Greybox B</a><a class="btn dim" href="../gym/index.html">Gym table with art</a><a class="btn dim" href="../index.html">Main table</a></div>
     <button class="btn dim fsBtn" id="fsTitle" type="button">Fullscreen</button>
     <p class="note fsnote" hidden></p>
     <p class="turn">Turn your phone sideways to play.</p>
@@ -234,7 +234,9 @@ POPS.forEach((p, i) => { p.flash = 0; p.cool = 0; circs.push({ x: p.x, y: p.y, r
 const PU = [.894, -.447], PN = [.447, .894];
 const PL = 6;   // half the face of one plate
 // an invisible one-way skin just behind the row, so a ball landing from above rolls off it instead of dropping into a dropped plate's slot
-seg(146.4, 391.2, 185.2, 371.8, { oneway: true, t: 2, draw: false, kind: 'post' });
+// Hidden cover over the middle plate's slot, used only while that slot is a closed notch (middle down, both
+// outer plates standing), so a ball can't sit in it. Any other time it is off, so dropped plates are fully open.
+const SKIN = seg(146.4, 391.2, 185.2, 371.8, { oneway: true, t: 2, draw: false, kind: 'post' });
 const PLATES = [[154, 393], [168, 386], [182, 379]].map(([x, y], i) => ({ x, y, fall: 0, s: seg(x - PU[0] * PL, y - PU[1] * PL, x + PU[0] * PL, y + PU[1] * PL, { kind: 'plate', id: i, t: 3, e: .35, draw: false }) }));
 // SPEED BAG: hangs off the left wall under the SLED lane, where orbits come down, springs back at the ball
 const SB = { push: [300, -160], rest: 0, px: 40, py: 398, ax: 1, ay: 0, K: 420, r: 13, d: 0, v: 0, lo: -6, hi: 9, x: 40, y: 398, vx: 0, vy: 0, wob: 0, cool: 0, flash: 0, hits: 0, rattles: 0, flurry: 0, flurryT: -9 };
@@ -287,6 +289,11 @@ const ORBITS = [
 const RIDES = [...RAMPS, ...ORBITS];
 // inlane rollovers: the left one lights BULK, the right one lights LEG DAY (each sets up the other flipper's ramp)
 const INLANES = [{ x: 97, y: 591, ramp: 1, flash: 0 }, { x: 339, y: 591, ramp: 0, flash: 0 }];
+// SPOTTER lift: the bag hangs over the top of the left outlane, so a plain kick straight up could hit it and fall
+// back down. Instead the spotter carries the ball up the outlane on a short wire, over the guide, and drops it
+// back into play heading for the middle of the table.
+const SPOT_RIDE = mkRamp({ name: 'SPOTTER', rail: true, spot: true, mx0: 0, mx1: 0, my: -999, h: 22, zEnd: 2, drop: 50, crest: 0, out: 'spot',
+  ctrl: [[26, 624], [26, 560], [27, 490], [34, 448], [52, 430], [76, 430], [98, 436]] });
 const DRAIN_Y = 684;
 const X_MIN = -10, X_MAX = 470, Y_MIN = -40, Y_MAX = 720, VIEW_W = X_MAX - X_MIN;
 const PF = [[XL, 684], [XL, 110], ...ARC, [XR, 110], [XR, 684]];
@@ -554,6 +561,7 @@ function rampFumble(b) {
 }
 function rampDone(b) {
   const R = b.ramp.R, v = b.ramp.v, end = R.pts[R.pts.length - 1], pre = R.pts[R.pts.length - 4]; b.ramp = null; b.z = 0;
+  if (R.spot) { const dx = end[0] - pre[0], dy = end[1] - pre[1], L = Math.hypot(dx, dy) || 1; b.x = end[0]; b.y = end[1]; b.vx = dx / L * 440; b.vy = dy / L * 440; return; }
   if (R.out === 'deck') { const dx = end[0] - pre[0], dy = end[1] - pre[1], L = Math.hypot(dx, dy) || 1, sp = Math.max(320, v * .8); b.x = end[0]; b.y = end[1]; b.vx = dx / L * sp; b.vy = dy / L * sp; }
   else if (R.out === 'inR') { const sp = Math.max(220, v * .7); b.x = MX(58); b.y = 570; b.vx = -.892 * sp; b.vy = .452 * sp; }
   else { const sp = Math.max(220, v * .7); b.x = 58; b.y = 570; b.vx = .892 * sp; b.vy = .452 * sp; }
@@ -590,7 +598,7 @@ function spinTick(dt) {
   }
 }
 function spotterKick(b) {
-  SPOT.lit = false; SPOT.flash = .5; b.vx = 25; b.vy = -980; addScore(1000, b.x, b.y, false);
+  SPOT.lit = false; SPOT.flash = .5; b.ramp = { R: SPOT_RIDE, s: 0, v: 620, back: false }; b.vx = 0; b.vy = -620; addScore(1000, b.x, b.y, false);
   cap('SPOTTER', '#2f7d4f', 1.05, 1.3); SFX.launch(.8); shake(4); stopFor(.04); vibrate(30);
 }
 function laneShot(name, pts, x, y) { addScore(pts, x, y + 20); cap(name, '#1d1d22', .85, 1); SFX.lane(); vibrate(10); lunkShot(x, y + 40); }
@@ -738,6 +746,7 @@ function update(dt) {
   for (const q of INLANES) q.flash -= dt;
   for (const R of RAMPS) if (R.lit > 0) R.lit -= dt;
   for (const p of PLATES) if (p.fall > 0) p.fall = Math.min(1, p.fall + dt * 4);
+  SKIN.on = PLATES[0].s.on && PLATES[2].s.on && !PLATES[1].s.on;
   if (G.comboT > 0) G.comboT -= dt;
   if (G.skillT > 0) G.skillT -= dt;
   LUNK.cool -= dt; LUNK.flash -= dt; SB.cool -= dt; SB.flash -= dt; BENCH.cool -= dt; BENCH.flash -= dt; G.boomCool -= dt;
@@ -850,7 +859,8 @@ function drawWorld() {
   line([[BENCH.px, BENCH.py + BENCH.hi + 16], [BENCH.x, BENCH.y]], 3, '#6e7079');
   g.beginPath(); g.arc(BENCH.x, BENCH.y, BENCH.r, 0, 6.29); g.fillStyle = BENCH.flash > 0 ? '#ffffff' : C.toy; g.fill(); label('BENCH', BENCH.x, BENCH.y, 5, BENCH.flash > 0 ? C.toy : '#ffffff');
   label((BENCH.reps % 10) + '/10', BENCH.px, BENCH.py + BENCH.hi + 24, 5.5);
-  // SPOTTER kickback
+  // SPOTTER kickback and its lift wire
+  line(SPOT_RIDE.pts, 4, SPOT.lit ? '#a9dcbc' : '#cfcdc6');
   g.fillStyle = SPOT.flash > 0 ? '#ffffff' : SPOT.lit ? '#2e9e5b' : '#7f8a83'; g.fillRect(SPOT.x - 10, SPOT.y + 6, 20, 7); label('SPOTTER', SPOT.x, SPOT.y - 2, 5, SPOT.lit ? '#2e9e5b' : C.text);
   // flippers
   for (const f of FLIP) {

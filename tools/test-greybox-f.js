@@ -43,10 +43,17 @@ try{
   console.log('plates down',B.PLATES.filter(p=>!p.s.on).length,'LUNK lit',B.LUNK.lit);
   const lit=B.LUNK.lit;const L=B.LUNK;const b=put(L.x+L.nx*30,L.y+L.ny*30,-L.nx*700,-L.ny*700);B.LUNK.lit=lit;B.PLATES.forEach(p=>{p.s.on=false;});run(.6);console.log('LUNK ALARM lunkT',B.G.lunkT.toFixed(1),'plates reset',B.PLATES.every(p=>p.s.on));}
  {const p=B.PLATES[1];put(p.x-10,p.y-40,0,300);run(.6);console.log('plate hit from behind stays up',B.PLATES.every(q=>q.s.on));}
+ // dropped plates are open: with all three down, balls dropped from behind cross the row without bouncing
+ {let pass=0;const P=B.PLATES;for(let k=0;k<3;k++){const p=P[k];put(p.x-.447*30,p.y-.894*30,0,250);P.forEach(q=>{q.s.on=false;q.fall=1;});B.LUNK.lit=true;let ok=null;run(.6,b=>{const d=(b.x-p.x)*.447+(b.y-p.y)*.894,vn=b.vx*.447+b.vy*.894;if(vn<0&&d>-20){ok=false;return 1;}if(d>12){ok=true;return 1;}});if(ok)pass++;}console.log('all down: balls from behind pass through',pass+'/3');}
  // speed bag flurry doubles the spin bike
  {const S=B.SB;B.startGame();B.launch(1);B.update(F);S.flurry=3;S.flurryT=B.G.time;const b2=B.balls[0];b2.x=S.x+30;b2.y=S.y;b2.vx=-500;b2.vy=0;b2.ramp=null;run(.4);console.log('4th quick hit doubles spin',B.G.spinBoostT>0);}
- // spotter
- {const b=put(26,560,0,200);let up=false;run(1.5,b=>{if(b.vy<-500)up=true;});console.log('spotter kicked',up,'lit after',B.SPOT.lit);const b2=put(26,560,0,200);B.SPOT.lit=false;const r=run(2);console.log('unlit spotter: ball',r);}
+ // spotter: fire the save 60 times per feel, from all over the outlane, and check the ball always comes back into play
+ {for(const pr of Object.keys(B.PRESETS)){B.applyPreset(pr);let back=0,kicks=0,again=0;
+  for(let k=0;k<60;k++){put(15+(k%12)*2,520,((k*7)%9-4)*25,150+(k%5)*80);B.SPOT.lit=true;let kicked=false,ok=false;
+   run(6,(q,i)=>{if(!kicked&&!B.SPOT.lit)kicked=true;if(kicked&&!q.ramp&&q.x>80&&q.y<560){ok=true;return 1;}});
+   if(kicked)kicks++;if(ok){back++;if(run(1,q=>q.x<40&&q.y>560?1:null)===1)again++;}}
+  console.log('spotter',pr,'saves',kicks,'back in play',back,'fell straight back down the outlane',again);}B.applyPreset('bruh');
+  const b2=put(26,560,0,200);B.SPOT.lit=false;const r=run(2);console.log('unlit spotter: ball',r);}
  // skill shot
  {let s='';for(let p=.5;p<=1.001;p+=.05){B.startGame();B.update(F);B.launch(p);const b=B.balls[0];let lane=-1;for(let i=0;i<4*120;i++){B.update(F);for(let k=0;k<4;k++)if(b.laneIn&&b.laneIn[k])lane=k;if(lane>=0)break;}s+=p.toFixed(2)+':'+(lane<0?'-':'GAIN'[lane])+' ';}console.log('plunge -> lane',s);}
  }
