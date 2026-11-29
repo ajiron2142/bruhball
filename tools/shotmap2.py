@@ -1,7 +1,7 @@
 """Greybox shot maps, round 2, drawn in the game's own coordinates (the playable greybox's cabinet, slings and
 flippers), so a picked map can be built as drawn. Same key as tools/shotmap.py: grey blocks, purple gym toys,
 blue arrows for the left flipper, orange for the right, dashed green for where the ball goes next.
-Usage: python3 tools/shotmap2.py <variant C|D|E> <out.png>   (needs Pillow)"""
+Usage: python3 tools/shotmap2.py <variant C|D|E|F> <out.png>   (needs Pillow)"""
 import sys, math, textwrap
 from PIL import Image, ImageDraw, ImageFont
 
@@ -244,9 +244,64 @@ def variant_e():
         ('8', 'BENCH (captive ball)', 'Lower right', 'A captive ball in a short slot above the right sling. Each knock up the slot is a rep; 10 is a BENCH PR. Floor lamps show lit shots, and the left outlane has a SPOTTER kickback.'),
     ]
 
+# ---------------------------------------------------------------- variant F: orbits, crossing ramps, pops in the line of fire
+def variant_f():
+    """No treadmill and no loft. Two orbit lanes join over the top, the two ramps cross over the pops, and the pops,
+    plates and LUNK all sit right on flipper lines. Each ramp's mouth is one solid block with its lane wall."""
+    cabinet()
+    # the orbit: a playfield lane up one side, round under the cabinet roof and down the other (no ramp, no box)
+    orbit = catmull([(SLED_X, 346), (SLED_X, 190), (40, 120), (62, 58), (120, 30), (218, 25), (316, 30), (374, 58), (396, 120), (392, 190), (M(SLED_X), 346)])
+    line(orbit, '#dcdee2', 40)
+    line(orbit, MUTED, 1.5, (5, 5))
+    line([(76, 346), (76, 186)], WALL, 3); line([(360, 346), (360, 186)], WALL, 3)
+    text(SLED_X, 358, 'SLED', 8, INK, 'Bold'); text(M(SLED_X), 358, 'SPIN', 8, INK, 'Bold')
+    # SPIN BIKE: a spinner across the right lane
+    rect(370, 246, 414, 252, TOY); circle(370, 249, 3, '#3b3e45'); circle(414, 249, 3, '#3b3e45')
+    text(390, 266, 'SPIN BIKE', 6, TOY, 'Bold')
+    # GAIN lanes under the orbit
+    for i in range(5): rect(184 + i * 28, 48, 188 + i * 28, 74, BLOCK)
+    for i, c in enumerate('GAIN'): text(200 + i * 28, 66, c, 8, INK, 'Bold')
+    # pops straight up the middle, where a clean centre hit goes
+    for x, y in ((218, 252), (190, 206), (246, 206)): circle(x, y, 15, BLOCK, 'POP', sz=7)
+    # built-in ramp mouths: one solid block from the lane wall to each mouth, and a wedge on the inside; no gap, no loose posts
+    for pts in ([(76, 346), (96, 346), (96, 300), (76, 290)], [(132, 346), (146, 346), (132, 304)],
+                [(360, 346), (340, 346), (340, 300), (360, 290)], [(304, 346), (290, 346), (304, 304)]):
+        poly(pts, '#7d8089')
+    # LEG DAY: a tight hook up the left, round over the top-left and back down the left lane wall to the left inlane
+    ramp([(LEG_X, 346), (LEG_X, 262), (124, 196), (136, 146), (124, 108), (98, 98), (80, 118), (76, 180), (76, 420), (80, 520), (94, 572)], 'LEG DAY', w=24, lab_at=.04)
+    # BULK: the long one, a big lasso round the pops, across the top and down the right lane wall to the right inlane
+    ramp([(M(LEG_X), 346), (M(LEG_X), 270), (306, 206), (268, 160), (214, 148), (168, 162), (152, 132), (176, 102), (240, 94), (316, 100), (352, 124), (360, 190), (360, 420), (356, 520), (342, 572)], 'BULK', w=24, lab_at=.04)
+    # DEADLIFT plates on the right flipper's mid line, LUNK on the left flipper's mid line
+    for x, y in ((158, 393), (172, 386), (186, 379)):
+        line([(x - 5.4, y + 2.7), (x + 5.4, y - 2.7)], '#6e7079', 7)
+    text(166, 412, 'DEADLIFT', 8, INK, 'Bold')
+    line([(254, 381), (274, 391)], '#c0392b', 8); text(294, 392, 'LUNK', 8, '#c0392b', 'Bold')
+    # lower half
+    line([(XL, 404), (27, 404)], TOY, 3); circle(40, 404, 13, TOY, 'BAG', sz=7); text(44, 428, 'SPEED BAG', 7, TOY, 'Bold')
+    circle(398, 428, 11, TOY, 'BENCH', sz=6); line([(398, 440), (398, 456)], '#6e7079', 3)
+    rect(16, 616, 36, 624, '#2e9e5b'); text(26, 606, 'SPOTTER', 6, '#2e9e5b', 'Bold')
+    for x, y, a in ((44, 378, -90), (114, 378, -92), (218, 300, -90), (172, 428, -120), (264, 428, -60), (322, 378, -88), (392, 378, -90)): lamp(x, y, a)
+    # where the ball goes next
+    ret([(398, 366), (398, 410)], False)
+    ret([(40, 366), (40, 384)], False)
+    ret([(236, 270), (246, 330), (238, 410)], False)
+    for tgt, bend in (((376, 350), -36), ((M(LEG_X), 350), -12), ((218, 330), 0), ((264, 400), -6)): arrow(LF, tgt, LCOL, bend)
+    for tgt, bend in (((SLED_X, 350), 36), ((LEG_X, 350), 12), ((210, 330), 0), ((172, 400), 6)): arrow(RF, tgt, RCOL, bend)
+    for n, (x, y) in enumerate(((SLED_X, 326), (LEG_X, 394), (196, 282), (144, 374), (258, 366), (M(LEG_X), 394), (M(SLED_X), 326), (112, 470)), 1): badge(x, y, n)
+    return [
+        ('1', 'SLED orbit', 'Right flipper', 'Up the left lane, round under the roof and down the right lane through the SPIN BIKE, onto the BENCH. No box to drain out of.'),
+        ('2', 'LEG DAY ramp', 'Right flipper', 'A tight hook round the top-left, then down the left lane wall to the LEFT inlane, which sets up BULK on the left flipper.'),
+        ('3', 'Pops, straight up the middle', 'Either flipper', 'Three pops right in front of a clean centre hit. Part of the normal loop now, and they spill straight back down to the flippers.'),
+        ('4', 'DEADLIFT plates', 'Right flipper', 'Three drop plates on the right flipper\'s mid line. Drop all three to light LUNK.'),
+        ('5', 'LUNK', 'Left flipper', 'On the left flipper\'s mid line, so lighting it and cashing it uses both flippers. Lit LUNK starts LUNK ALARM.'),
+        ('6', 'BULK ramp, the long one', 'Left flipper', 'The long one: a big lasso round the pops, across the top and down the right lane wall to the RIGHT inlane, which sets up LEG DAY. Alternating is a SUPERSET.'),
+        ('7', 'SPIN CLASS orbit and the SPIN BIKE', 'Left flipper', 'The treadmill\'s replacement: a spinner across the right lane. A hard shot spins it fast for RPM, goes round the top and drops onto the speed bag.'),
+        ('8', 'SPEED BAG, BENCH, SPOTTER', 'Lower half', 'The orbits drop onto the bag and the bench. A FLURRY doubles SPIN BIKE for a while, a BENCH PR relights the SPOTTER.'),
+    ]
+
 variant = sys.argv[1].upper(); out = sys.argv[2]
-shots = {'C': variant_c, 'D': variant_d, 'E': variant_e}[variant]()
-title = {'C': 'Gym greybox C: two small lofts, mirrored ramps', 'D': 'Gym greybox D: one open floor, orbit and ramps', 'E': 'Gym greybox E: balanced, not mirrored'}[variant]
+shots = {'C': variant_c, 'D': variant_d, 'E': variant_e, 'F': variant_f}[variant]()
+title = {'C': 'Gym greybox C: two small lofts, mirrored ramps', 'D': 'Gym greybox D: one open floor, orbit and ramps', 'E': 'Gym greybox E: balanced, not mirrored', 'F': 'Gym greybox F: an orbit, two built-in ramps, pops in the line of fire'}[variant]
 itext(36, 28, title, 26, INK, 'SemiBold')
 itext(36, 64, 'Plain blocks, no art, two flippers. Purple is this table\'s own toys, yellow arrows are floor lamps.', 15, MUTED)
 LX = 830; y = 112
