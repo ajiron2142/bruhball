@@ -80,7 +80,7 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:
   <div class="brand">
     <div class="eyebrow">Bruhball · feel lab</div>
     <h1>FEEL LAB</h1>
-    <p>One small table, Bruh and four challengers picked by bots playing 1,600 feels. Play each one and pick the feel every table gets built around.</p>
+    <p>One small table, Bruh and four challengers picked by bots playing 900 feels, three of them takes on a Grip that cradles without sticking. Play each one and pick the feel every table gets built around.</p>
   </div>
   <div class="card">
     <ul class="help">
@@ -113,27 +113,30 @@ function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
 const FONT = "Anton, Impact, 'Arial Black', sans-serif", UIF = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
 
 /* ================= the feels ================= */
-// Bruh plus four feels picked by tools/feel-sim.js: bots played 1,600 feels on this table in four families and the
-// best of each family made it here. sc = the sim scores (0 to 100) and what they measured:
-//   catch = share of balls a held-up flipper can catch and cradle; aim = how wide the timing window is for each key shot
-//   (8 frames, 67 ms, counts as full marks); flow = time at a lively readable speed; life = how long a ball lasts
-//   against a simple bot (about a minute is best); punch = a full flip's speed next to Bruh's; total = all of it weighted.
+// Round 3. Bruh plus four feels picked by tools/feel-sim.js: bots played 900 feels on this table in six families
+// (three of them Grip variations) and the best made it here, all scored under the same rules. sc = the sim scores:
+//   catch = share of balls a held-up flipper catches (40% already counts as full marks, so glue can't buy score);
+//   aim = how wide the timing window is for each key shot (8 frames, 67 ms, is full marks); cradle = catch, settle,
+//   let go and flip again: how many key shots that makes and how forgiving it is; roll = how freely a ball rolls down
+//   a held flipper next to a real rolling ball (Bruh rolls at 79%, the old sticky Grip at 11%); nov = how long a
+//   sloppy beginner bot keeps a ball; gap = how many times more points per ball a skilled bot scores than the
+//   beginner (easy to pick up, hard to master); punch = a full flip's speed next to Bruh's; total = all of it weighted.
 // The sims rank stand-ins for "satisfying". Your hands make the call.
 const FEELS = [
   { id: 'bruh', name: 'BRUH', note: 'The gold standard: the tables\' own feel, untouched.',
-    v: {}, sc: { total: 65, catch: 10, aim: 56, flow: 78, life: 41, punch: 1.00 } },
-  { id: 'bruhplus', name: 'BRUH+', note: 'Bruh, fine-tuned: a touch heavier, a slower swing that hits harder, deader walls. Same feel, about twice the aim window.',
-    v: { grav: 1.07, drag: .037, up: 31, power: 1.14, fe: .265, ce: .234, wallE: .91 }, sc: { total: 77, catch: 10, aim: 97, flow: 76, life: 57, punch: 1.03 } },
-  { id: 'grip', name: 'GRIP', note: 'Sticky rubber: a held-up flipper kills the ball dead so you can catch it, and the rubber grips so it leaves where you aim.',
-    v: { ce: 0, ffr: .04, fe: .286, up: 37, power: .94, wallFr: .0019 }, sc: { total: 80, catch: 60, aim: 75, flow: 75, life: 44, punch: .98 } },
-  { id: 'whip', name: 'WHIP', note: 'The flipper starts slow and snaps at the end of its swing, so late, full flips crack hardest. Weak tip hits still make it up.',
-    v: { grav: 1.05, ramp: 2070, up: 39, power: .87, shot: 120, fe: .333 }, sc: { total: 75, catch: 10, aim: 91, flow: 77, life: 55, punch: 1.06 } },
-  { id: 'cruise', name: 'CRUISE', note: 'Heavier ball, but drag grows with speed: hard shots ease off before the top and slow balls keep rolling. Steady and readable.',
-    v: { grav: 1.19, qdrag: .233, drag: .028, maxv: 1900, shot: 300, power: 1.1, wallE: 1.05 }, sc: { total: 77, catch: 10, aim: 100, flow: 75, life: 50, punch: 1.08 } },
+    v: {}, sc: { total: 76, catch: 10, aim: 56, cradle: 37, roll: 79, nov: 32, gap: 5.1, punch: 1.00 } },
+  { id: 'grip', name: 'GRIP', note: 'Grip, fixed: a held-up flipper soaks up a falling ball so you can cradle it, then it rolls off freely. The rubber bites on a hit, never while it rolls.',
+    v: { grav: 1.1, drag: .0427, ce: .0673, fmu: .325, ffr: .0039, fe: .301, up: 39.1, power: .995 }, sc: { total: 90, catch: 60, aim: 94, cradle: 63, roll: 80, nov: 24, gap: 8.9, punch: .96 } },
+  { id: 'griplite', name: 'GRIP LITE', note: 'A lighter bite: about 4 in 10 falling balls stop on a held flipper, the rest stay lively. A bit heavier ball, and drag that grows with speed.',
+    v: { grav: 1.14, ce: .00958, fmu: .145, ffr: .00361, qdrag: .0513, drag: .0432, shot: 138, power: 1.14 }, sc: { total: 87, catch: 40, aim: 84, cradle: 65, roll: 83, nov: 22, gap: 7.2, punch: 1.00 } },
+  { id: 'snap', name: 'SNAP', note: 'Catch, cradle, snap: Grip\'s catch plus a flipper that starts slow and cracks at the end of its swing. Cradle it, let it roll, then hit it.',
+    v: { grav: .978, ce: .118, fmu: .369, ffr: .00157, ramp: 2690, up: 51.2, power: .938, shot: 246, fe: .311 }, sc: { total: 87, catch: 60, aim: 78, cradle: 54, roll: 100, nov: 41, gap: 3.4, punch: 1.12 } },
+  { id: 'glide', name: 'GLIDE', note: 'No grip, Bruh\'s catch: a heavier ball with drag that grows with speed, so hard shots ease off near the top. Steady and readable.',
+    v: { grav: 1.14, qdrag: .0926, drag: .0364, maxv: 1930, shot: 301, power: 1.11, wallE: .875 }, sc: { total: 81, catch: 10, aim: 94, cradle: 65, roll: 79, nov: 41, gap: 2.0, punch: 1.09 } },
 ];
 // how each setting reads on screen, next to Bruh's
 const KNOB_NAMES = { grav: 'gravity', drag: 'air drag', qdrag: 'speed drag', maxv: 'top speed', up: 'flipper swing', down: 'flipper fall', ramp: 'flipper whip',
-  fe: 'flipper bounce', ce: 'held-flipper bounce', ffr: 'flipper grip', power: 'flipper power', shot: 'shot floor', wallE: 'wall bounce', wallFr: 'wall grip' };
+  fe: 'flipper bounce', ce: 'held-flipper bounce', ffr: 'flipper slide loss', fmu: 'flipper bite', power: 'flipper power', shot: 'shot floor', wallE: 'wall bounce', wallFr: 'wall grip' };
 const FEEL = { stop: 1, shake: 1, kick: 1 };
 // The physics settings. P0 is Bruh exactly: the tables' own numbers. A feel only lists what it changes.
 const P0 = {
@@ -146,7 +149,8 @@ const P0 = {
   ramp: 0,      // 0 = the flipper hits full speed at once; above 0 it speeds up through the swing (a whip)
   fe: .24,      // flipper bounce while it swings
   ce: .24,      // flipper bounce while it sits still (lower = the ball dies on it, easier to catch)
-  ffr: .004,    // flipper grip: how much the flipper's rubber holds the ball's sideways slide
+  ffr: .004,    // flipper slide loss: a little speed lost every physics step the ball touches a flipper (keep it small: this is what made the first GRIP feel glued)
+  fmu: 0,       // flipper grip on a hit: rubber that bites when the ball hits or is hit, so shots leave true, but never holds a rolling ball
   power: 1,     // how much of the flipper's speed goes into the ball
   shot: 0,      // the slowest a ball can leave a swinging flipper (0 = no floor): weak tip hits still make it up
   wallE: 1,     // wall and target bounce, times the tables'
@@ -368,12 +372,19 @@ function readInput() {
 }
 
 /* ================= physics: the tables' own code ================= */
-function resolve(b, nx, ny, pen, e, svx, svy, fr) {
+// fr: a small slide loss every physics step the ball touches (the tables' own). mu: grip that acts only on a real hit,
+// in proportion to how hard the hit is, so a rolling or resting ball is never held back by it.
+const HIT_VN = 60;
+function resolve(b, nx, ny, pen, e, svx, svy, fr, mu = 0) {
   b.x += nx * pen; b.y += ny * pen;
   const rvx = b.vx - svx, rvy = b.vy - svy, vn = rvx * nx + rvy * ny;
   if (vn < 0) {
     b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny;
     const tvx = rvx - vn * nx, tvy = rvy - vn * ny; b.vx -= tvx * fr; b.vy -= tvy * fr;
+    if (mu > 0 && vn < -HIT_VN) {
+      const tl = Math.hypot(tvx, tvy) * (1 - fr);
+      if (tl > 1e-6) { const d = Math.min(tl, mu * (1 + e) * -vn) / tl * (1 - fr); b.vx -= tvx * d; b.vy -= tvy * d; }
+    }
   }
   return vn;
 }
@@ -418,7 +429,7 @@ function stepBall(b, dt) {
     if (d2 >= R * R) continue;
     const d = Math.sqrt(d2) || 1e-4, nx = ex / d, ny = ey / d, cx = qx + nx * r, cy = qy + ny * r;
     const moving = Math.abs(f.w) > 1;
-    const vn = resolve(b, nx, ny, R - d, moving ? P.fe : P.ce, -f.w * (cy - f.py) * P.power, f.w * (cx - f.px) * P.power, P.ffr);
+    const vn = resolve(b, nx, ny, R - d, moving ? P.fe : P.ce, -f.w * (cy - f.py) * P.power, f.w * (cx - f.px) * P.power, P.ffr, P.fmu);
     if (moving && P.shot > 0 && vn < 0 && f.a !== f.rest && Math.sign(f.w) === Math.sign(f.up - f.rest)) {
       const s2 = Math.hypot(b.vx, b.vy); if (s2 < P.shot && s2 > 1) { b.vx *= P.shot / s2; b.vy *= P.shot / s2; }
     }
@@ -513,7 +524,7 @@ function updateCamera(dt) {
     ty = b.y - viewH * .55 + look;
     if (G.mode === 'serve') ty = Y_MAX - viewH;
     cam.y += (ty - cam.y) * (1 - Math.exp(-dt * 4.5));
-    if (G.mode === 'play') { const m = Math.min(40, viewH * .14), mt = Math.min(viewH * .3, Math.max(m, (78 * u + 12) / S)); if (b.y - cam.y < mt) cam.y = b.y - mt; if (b.y - cam.y > viewH - m) cam.y = b.y - viewH + m; }
+    if (G.mode === 'play') { const m = Math.min(40, viewH * .14), mt = Math.min(viewH * .3, Math.max(m, (88 * u + 12) / S)); if (b.y - cam.y < mt) cam.y = b.y - mt; if (b.y - cam.y > viewH - m) cam.y = b.y - viewH + m; }
   }
   cam.y = clamp(cam.y, Y_MIN, Y_MAX - viewH);
 }
@@ -576,13 +587,14 @@ function drawHud() {
   hits.length = 0;
   if (G.mode === 'title') return;
   const pad = 10 * u, L = Math.max(pad, safeL + 8 * u), Rr = devW - Math.max(pad, safeR + 8 * u), T = pad + safeTop * .5, barH = T + 44 * u;
-  cg.fillStyle = 'rgba(32,32,38,.82)'; cg.fillRect(0, 0, devW, barH + 37 * u);
+  cg.fillStyle = 'rgba(32,32,38,.82)'; cg.fillRect(0, 0, devW, barH + 46 * u);
   // the feel chips: tap one to switch (keys 1 to 5)
-  const cw = 66 * u, ch = 28 * u, gap = 6 * u, n = FEELS.length, x0 = devW / 2 - (n * cw + (n - 1) * gap) / 2, cy = T + 6 * u;
+  const cw = 76 * u, ch = 28 * u, gap = 6 * u, n = FEELS.length, x0 = devW / 2 - (n * cw + (n - 1) * gap) / 2, cy = T + 6 * u;
   FEELS.forEach((F, i) => {
     const x = x0 + i * (cw + gap), on = i === feelI;
     rbox(x, cy, cw, ch, 6 * u, on ? '#8e5be8' : '#3a3a44');
-    outlined(cg, F.name, x + cw / 2, cy + ch / 2 + 1 * u, 14 * u, on ? '#ffffff' : '#d8d7de', 'center', FONT, 0);
+    cg.font = `${14 * u}px ${FONT}`; const tw = cg.measureText(F.name).width;
+    outlined(cg, F.name, x + cw / 2, cy + ch / 2 + 1 * u, 14 * u * Math.min(1, (cw - 10 * u) / (tw || 1)), on ? '#ffffff' : '#d8d7de', 'center', FONT, 0);
     hits.push({ x0: x - gap / 2, x1: x + cw + gap / 2, y0: 0, y1: cy + ch + 10 * u, go: () => setFeel(i) });
   });
   // left: NEW BALL. right: pause.
@@ -599,8 +611,9 @@ function drawHud() {
   cg.font = `${12 * u}px ${UIF}`; const nw = cg.measureText(nums).width, room = devW - 2 * Math.max(pad, safeL + 8 * u, safeR + 8 * u);
   outlined(cg, nums, devW / 2, y1, 12 * u * Math.min(1, room / (nw || 1)), '#f3c35a', 'center', UIF, 0);
   const B = FEELS[0].sc, q = F.sc;
-  const sims = 'sims: catch ' + q.catch + '%  ·  aim ' + q.aim + '  ·  flow ' + q.flow + '  ·  ball life ' + q.life + 's  ·  punch ' + q.punch.toFixed(2) + 'x  ·  score ' + q.total + (feelI ? ' (Bruh ' + B.total + ')' : '');
-  outlined(cg, sims, devW / 2, y1 + 15 * u, 12 * u, '#b9a3f5', 'center', UIF, 0);
+  const sims = 'sims: catch ' + q.catch + '%  ·  aim ' + q.aim + '  ·  cradle shot ' + q.cradle + '  ·  rolls ' + q.roll + '%  ·  beginner ' + q.nov + 's a ball, pro ' + q.gap.toFixed(1) + 'x the points  ·  punch ' + q.punch.toFixed(2) + 'x  ·  score ' + q.total + (feelI ? ' (Bruh ' + B.total + ')' : '');
+  cg.font = `${12 * u}px ${UIF}`; const sw = cg.measureText(sims).width;
+  outlined(cg, sims, devW / 2, y1 + 15 * u, 12 * u * Math.min(1, room / (sw || 1)), '#b9a3f5', 'center', UIF, 0);
   const st = 'loops ' + STATS.loops + '  ·  targets ' + STATS.targets + '  ·  pops ' + STATS.pops + '  ·  drains ' + STATS.drains + '  ·  this ball ' + mmss(G.ballT) + '  ·  longest ' + mmss(STATS.longest);
   outlined(cg, st, devW / 2, y2, 12 * u, '#c9c8d2', 'center', UIF, 0);
   if (innerHeight > innerWidth) outlined(cg, 'turn sideways to play', devW / 2, devH - 16 * u, 14 * u, '#1d1d22', 'center', UIF, .3);

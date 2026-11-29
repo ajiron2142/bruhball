@@ -2,10 +2,13 @@
 //
 // Loads the lab's own physics, then plays it with bots and scores a feel on things you can measure:
 //   control  how often a ball coming down an inlane or the middle can be caught and cradled on a held-up flipper
+//   cradle   catch, settle, let go and flip again: how many key shots that makes and how forgiving the timing is
+//   natural  a ball on a held flipper rolls down it like a real ball (low = sticky)
 //   aim      how wide the timing window is for each key shot (up a loop lane, each target), from a cradle and on the fly
 //   reach    how many of those key shots can be made at all
 //   flow     share of time the ball moves at a lively, readable speed up in the playfield
 //   life     how long a ball lasts against a simple human-like bot (too short is unfair, too long is boring)
+//   skill    easy to pick up, hard to master: a sloppy novice bot still lasts, a skilled one does clearly better
 //   punch    how hard a full flip sends the ball, next to Bruh's (Bruh is the gold standard, so close to it is best)
 // These are stand-ins for "satisfying". They rank feels; hands on the flippers make the call.
 //
@@ -70,13 +73,13 @@ function tryCatch(side, x, y, vx, vy) {
   L.keys[side] = false; return { ok: false };
 }
 function control() {
-  const res = []; let cradle = {};
+  const res = []; let cradle = {}; const caught = { L: null, R: null };
   for (const side of ['L', 'R']) {
     const [x, y, ux, uy] = SIDES[side].inlane;
-    for (const v of [150, 260, 380, 520]) { const r = tryCatch(side, x, y, ux * v, uy * v); res.push(r); if (v === 260 && r.ok) cradle[side] = r.st; }
+    for (const v of [150, 260, 380, 520]) { const r = tryCatch(side, x, y, ux * v, uy * v); res.push(r); if (r.ok && !caught[side]) caught[side] = r.st; }
   }
   for (const x of [150, 178, 200, 236, 258, 286]) for (const vy of [220, 480]) {
-    const side = x < 218 ? 'L' : 'R'; res.push(tryCatch(side, x, 470, (x < 218 ? -1 : 1) * 40, vy));
+    const side = x < 218 ? 'L' : 'R', r = tryCatch(side, x, 470, (x < 218 ? -1 : 1) * 40, vy); res.push(r); if (r.ok && !caught[side]) caught[side] = r.st;
   }
   const ok = res.filter(r => r.ok);
   // the trap the aim test shoots from: the ball sitting still on the held-up flipper, two fifths of the way out.
@@ -86,7 +89,7 @@ function control() {
     const nx = side === 'L' ? sa : -sa, ny = side === 'L' ? -ca : ca; // the flipper's top side
     cradle[side] = { x: f.px + ca * t + nx * (r + 8.2), y: f.py + sa * t + ny * (r + 8.2) };
   }
-  return { rate: ok.length / res.length, t: ok.length ? ok.reduce((a, r) => a + r.t, 0) / ok.length : 3, cradle };
+  return { rate: ok.length / res.length, t: ok.length ? ok.reduce((a, r) => a + r.t, 0) / ok.length : 3, cradle, caught };
 }
 
 // AIM: the same shot timed every frame (8.3 ms apart). A wide run of frames that all make a shot = forgiving aim.
@@ -138,22 +141,64 @@ function aim(cradle) {
   return { per, wscore, reach, punch };
 }
 
+// CRADLE SHOT: what good players do. Catch the ball, let it settle on the held flipper, let go, and flip
+// again as it rolls down, to aim a shot. Starts from where this feel's own catches really came to rest,
+// so a feel that can't catch scores 0 here. A wide run of frames that makes a key shot = an easy, repeatable shot.
+function cradleShot(caught) {
+  let tot = 0; const per = {}, plan = {};
+  for (const side of ['L', 'R']) {
+    const c = caught[side]; if (!c) continue;
+    const f = L.FLIP[SIDES[side].i], list = [];
+    for (let k = 1; k <= 80; k++) {
+      list.push(shoot(() => { put(c.x, c.y, 0, 0); f.a = f.up; L.keys[side] = true; for (let n = 0; n < 30; n++) step(); L.keys[side] = false; }, side, k));
+    }
+    const w = windows(list);
+    for (const k of KEY) per[side + k] = w[k] || 0;
+    plan[side] = [];
+    for (const key of KEY) { let best = 0, at = -1, run = 0; list.forEach((r, j) => { run = r.e === key ? run + 1 : 0; if (run > best) { best = run; at = j; } });
+      if (best >= 2) plan[side].push({ key, k: 1 + at - Math.floor((best - 1) / 2) }); }
+    tot += KEY.reduce((a, k) => a + Math.min(w[k] || 0, 6) / 6, 0) / KEY.length;
+  }
+  return { score: tot / 2, per, plan };
+}
+
 // FLOW and LIFE: a simple player. Flips when the ball comes near a flipper, a bit late or early at random.
-function flow(seed, secs) {
+// The same player at three skill levels, for the learning curve:
+//   human   flips 1 to 6 frames after the ball gets near (the everyday bot behind flow and life)
+//   novice  sloppy: anywhere from 0 to 14 frames late, misses one ball in eight, never cradles
+//   skilled tight timing, and catches slow balls, lets them settle, then lets go and flips at the frame
+//           this feel's own cradle test found best, aiming at a different key shot each time
+function flow(seed, secs, style = 'human', plan = null) {
   let rs = seed; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
-  L.startLab(); setFeel(CUR); L.STATS.drains = 0; L.serve(true);
-  const st = L.FLIP.map(() => ({ t: 0, wait: -1 }));
+  L.startLab(); setFeel(CUR); L.STATS.drains = 0; L.serve(true); L.G.score = 0;
+  const st = L.FLIP.map(() => ({ t: 0, wait: -1, hold: 0, calm: 0, rel: -1, aimN: 0 }));
   let good = 0, upT = 0, dead = 0, n = 0;
   const s0 = { ...L.STATS };
   for (let k = 0; k < secs * 120; k++) {
     const b = ball();
     if (b && L.G.mode === 'play') {
       L.FLIP.forEach((f, i) => {
-        const s = st[i], tipx = f.px + Math.cos(f.rest) * 22, tipy = f.py + Math.sin(f.rest) * 22;
-        const near = Math.hypot(b.x - tipx, b.y - tipy) < 40 && b.vy > -50;
-        if (s.wait < 0 && s.t <= 0 && near) s.wait = 1 + Math.floor(rnd() * 6);
-        if (s.wait >= 0 && --s.wait < 0) s.t = 18;
-        L.keys[i ? 'R' : 'L'] = s.t > 0; s.t--;
+        const s = st[i], side = i ? 'R' : 'L', tipx = f.px + Math.cos(f.rest) * 22, tipy = f.py + Math.sin(f.rest) * 22;
+        const d = Math.hypot(b.x - tipx, b.y - tipy), near = d < 40 && b.vy > -50, sp = Math.hypot(b.vx, b.vy);
+        const shots = plan && plan[side];
+        if (style === 'skilled' && shots && shots.length) {
+          // cradling: hold up, wait for the ball to settle, let go, flip again at the planned frame
+          if (s.rel >= 0) { if (--s.rel < 0) s.t = 18; L.keys[side] = s.t > 0; s.t--; return; }
+          if (s.hold > 0) {
+            s.hold--; s.calm = sp < 20 && d < 70 ? s.calm + 1 : 0;
+            if (s.calm >= 30) { const sh = shots[s.aimN++ % shots.length]; s.hold = 0; s.calm = 0; s.rel = sh.k; L.keys[side] = false; return; }
+            if (d > 90 || b.vy < -200) s.hold = 0; // it bounced away: back to normal play
+            L.keys[side] = s.hold > 0; return;
+          }
+          if (s.wait < 0 && s.t <= 0 && near && sp < 420 && b.vy > 0) { s.hold = 240; L.keys[side] = true; return; }
+        }
+        if (s.wait < 0 && s.t <= 0 && near) {
+          if (style === 'novice') s.wait = rnd() < .125 ? 9999 : Math.floor(rnd() * 15);
+          else if (style === 'skilled') s.wait = 1 + Math.floor(rnd() * 2);
+          else s.wait = 1 + Math.floor(rnd() * 6);
+        }
+        if (s.wait >= 0 && (!near && s.wait > 40 ? (s.wait = -1, false) : --s.wait < 0)) s.t = 18;
+        L.keys[side] = s.t > 0; s.t--;
       });
       const sp = Math.hypot(b.vx, b.vy);
       if (b.y < 560 && b.x < 424) { upT++; if (sp > 250 && sp < 1100) good++; }
@@ -163,42 +208,86 @@ function flow(seed, secs) {
     step();
   }
   L.keys.L = L.keys.R = false;
-  const S = L.STATS, mins = secs / 60;
-  return { flow: upT ? good / upT : 0, dead: n ? dead / n : 0, drainsPerMin: (S.drains - s0.drains) / mins, actionPerMin: (S.loops + S.targets + S.pops - s0.loops - s0.targets - s0.pops) / mins, loopsPerMin: (S.loops - s0.loops) / mins };
+  const S = L.STATS, mins = secs / 60, drains = S.drains - s0.drains;
+  return { flow: upT ? good / upT : 0, dead: n ? dead / n : 0, drainsPerMin: drains / mins, actionPerMin: (S.loops + S.targets + S.pops - s0.loops - s0.targets - s0.pops) / mins, loopsPerMin: (S.loops - s0.loops) / mins,
+    perBall: L.G.score / Math.max(1, drains) };
 }
 
+// NATURAL: a ball set at the tip of a held-up flipper should roll down it like a real ball, picking up speed.
+// Compared with a perfectly rolling ball (5/7 of a frictionless slide). Low = sticky, glued, molasses.
+function rollTest(c) {
+  const run = cc => {
+    setFeel(cc); let sum = 0;
+    for (const side of ['L', 'R']) {
+      const f = L.FLIP[SIDES[side].i], ca = Math.cos(f.up), sa = Math.sin(f.up), t = .9 * f.len, r = f.r1 + (f.r2 - f.r1) * .9;
+      const nx = side === 'L' ? sa : -sa, ny = side === 'L' ? -ca : ca;
+      put(f.px + ca * t + nx * (r + 8.2), f.py + sa * t + ny * (r + 8.2), 0, 0); f.a = f.up; L.keys[side] = true;
+      for (let k = 0; k < 40; k++) step();
+      sum += Math.hypot(ball().vx, ball().vy); L.keys[side] = false;
+    }
+    return sum / 2;
+  };
+  const got = run(c), free = run({ ...c, ffr: 0, fmu: 0 });
+  setFeel(c);
+  return free > 0 ? got / (free * 5 / 7) : 1;
+}
 let CUR = {}, BRUH_PUNCH = null;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 function evaluate(c, opts = {}) {
   CUR = c; L.startLab(); setFeel(c);
+  const roll = rollTest(c);
   const ctl = control(); setFeel(c);
   const a = aim(ctl.cradle);
+  const cs = cradleShot(ctl.caught); setFeel(c);
   const fl = [];
-  for (const seed of opts.seeds || [7, 99]) fl.push(flow(seed, opts.secs || 150));
-  const avg = k => fl.reduce((s, r) => s + r[k], 0) / fl.length;
-  const m = { control: ctl.rate, catchT: ctl.t, aim: a.wscore, reach: a.reach, windows: a.per, punch: a.punch,
-    flow: avg('flow'), dead: avg('dead'), drainsPerMin: avg('drainsPerMin'), actionPerMin: avg('actionPerMin'), loopsPerMin: avg('loopsPerMin') };
+  const nv = [], sk = [];
+  for (const seed of opts.seeds || [7, 99]) {
+    fl.push(flow(seed, opts.secs || 150));
+    nv.push(flow(seed + 1, opts.secs || 150, 'novice'));
+    sk.push(flow(seed + 2, opts.secs || 150, 'skilled', cs.plan));
+  }
+  const avg = (k, a = fl) => a.reduce((s, r) => s + r[k], 0) / a.length;
+  const lifeOf = a => { const d = avg('drainsPerMin', a); return d > 0 ? 60 / d : 600; };
+  const novice = { life: lifeOf(nv), perBall: avg('perBall', nv) }, skilled = { life: lifeOf(sk), perBall: avg('perBall', sk) };
+  const m = { roll, cradle: cs.score, cradleWin: cs.per, control: ctl.rate, catchT: ctl.t, aim: a.wscore, reach: a.reach, windows: a.per, punch: a.punch,
+    flow: avg('flow'), dead: avg('dead'), drainsPerMin: avg('drainsPerMin'), novice, skilled, actionPerMin: avg('actionPerMin'), loopsPerMin: avg('loopsPerMin') };
   const life = m.drainsPerMin > 0 ? 60 / m.drainsPerMin : 600;
   const ratio = BRUH_PUNCH ? m.punch / BRUH_PUNCH : 1;
   const sc = {
-    control: 100 * m.control,
+    // a ball rolls down a held flipper at 80%+ of real rolling speed = full marks
+    natural: 100 * clamp((m.roll - .4) / .4, 0, 1),
+    // capped: catching 40% of balls is full marks, and a catch only counts as much as the flipper rolls naturally,
+    // so glue can't buy score
+    control: 100 * clamp(m.control / .4, 0, 1) * clamp((m.roll - .4) / .4, 0, 1),
     aim: 100 * m.aim,
+    // catch, settle, let go, flip: how many key shots that makes and how forgiving the timing is (both sides);
+    // like the catch, it only counts as much as the ball rolls naturally
+    cradle: 100 * m.cradle * clamp((m.roll - .4) / .4, 0, 1),
     reach: 100 * m.reach,
     flow: 100 * clamp((m.flow - .4) / .4, 0, 1),
     life: 100 * clamp(1 - Math.abs(Math.log(life / 60)) / Math.log(4), 0, 1),
     calm: 100 * clamp(1 - m.dead * 8, 0, 1),
     punch: 100 * (ratio >= .95 && ratio <= 1.2 ? 1 : clamp(1 - (ratio < .95 ? .95 - ratio : ratio - 1.2) / .3, 0, 1)),
   };
-  const W = { control: .2, aim: .25, reach: .1, flow: .15, life: .1, calm: .05, punch: .15 };
+  // EASY TO PICK UP, HARD TO MASTER: a sloppy novice still keeps a ball 20 s+ (full marks at 30 s), and the
+  // skilled bot scores clearly more per ball (full marks at 2.5x the novice). Both have to be true, so a feel
+  // where everyone does the same, or where beginners drain at once, scores low. Glue doesn't count either.
+  const pickup = clamp((novice.life - 10) / 20, 0, 1), gap = skilled.perBall / Math.max(1, novice.perBall), master = clamp((gap - 1) / 1.5, 0, 1);
+  m.gap = gap; m.pickup = pickup; m.master = master;
+  sc.skill = 100 * Math.sqrt(pickup * master) * clamp((m.roll - .4) / .4, 0, 1);
+  const W = { control: .1, aim: .15, cradle: .1, reach: .05, flow: .1, life: .1, calm: .05, punch: .15, natural: .1, skill: .1 };
   sc.total = Object.keys(W).reduce((s, k) => s + W[k] * sc[k], 0);
   return { m, sc, life };
 }
 
-// The four families of feel the search looks in. Gravity stays near Bruh's and walls never go rubbery:
+// The families of feel the search looks in. Gravity stays near Bruh's and walls never go rubbery:
 // one grounded feel for every table.
 const FAM = {
   tune:  { grav: [.92, 1.1], drag: [.03, .09], up: [30, 42], power: [.9, 1.15], fe: [.18, .3], ce: [.18, .3], wallE: [.9, 1.08] },
-  grip:  { grav: [.95, 1.12], ce: [.0, .14], ffr: [.006, .05], fe: [.15, .3], up: [30, 42], power: [.9, 1.2], wallFr: [.0015, .006] },
+  // grip feels: a dead held flipper (ce) for catching, grip that bites only on a hit (fmu), and a small slide loss capped near Bruh's
+  grip:  { grav: [.95, 1.1], drag: [.03, .08], ce: [0, .18], fmu: [0, .6], ffr: [.001, .006], fe: [.15, .32], up: [30, 42], power: [.9, 1.2] },
+  gripwhip: { grav: [.95, 1.1], ce: [0, .18], fmu: [0, .5], ffr: [.001, .006], ramp: [500, 3000], up: [34, 60], power: [.85, 1.2], shot: [0, 400], fe: [.18, .33] },
+  gripglide: { grav: [.95, 1.2], ce: [0, .18], fmu: [0, .5], ffr: [.001, .006], qdrag: [.02, .25], drag: [0, .06], shot: [0, 500], power: [.9, 1.25] },
   whip:  { grav: [.95, 1.15], ramp: [500, 3000], up: [34, 62], power: [.85, 1.2], shot: [0, 650], fe: [.18, .35] },
   glide: { grav: [.95, 1.2], qdrag: [.02, .25], drag: [0, .06], maxv: [1300, 2100], shot: [250, 700], power: [.9, 1.3], wallE: [.85, 1.05] },
 };
@@ -230,7 +319,7 @@ else if (cmd === 'final') {
   // score a named set of feels the same way: {"NAME": {settings}, ...}
   const set = JSON.parse(fs.readFileSync(args[0], 'utf8')), opts = { seeds: [7, 99, 123, 555, 2024, 31337], secs: 200 };
   BRUH_PUNCH = bruhBase().m.punch;
-  for (const [name, c] of Object.entries(set)) { const e = evaluate(c, opts); console.log(JSON.stringify({ name, c, total: Math.round(e.sc.total), sc: Object.fromEntries(Object.entries(e.sc).map(([k, v]) => [k, Math.round(v)])), windows: e.m.windows, catch: e.m.control, punch: Math.round(e.m.punch), punchRatio: +(e.m.punch / BRUH_PUNCH).toFixed(2), life: Math.round(e.life), loopsPerMin: +e.m.loopsPerMin.toFixed(1), actionPerMin: Math.round(e.m.actionPerMin), flow: +e.m.flow.toFixed(2) })); }
+  for (const [name, c] of Object.entries(set)) { const e = evaluate(c, opts); console.log(JSON.stringify({ name, c, total: Math.round(e.sc.total), sc: Object.fromEntries(Object.entries(e.sc).map(([k, v]) => [k, Math.round(v)])), windows: e.m.windows, catch: e.m.control, punch: Math.round(e.m.punch), punchRatio: +(e.m.punch / BRUH_PUNCH).toFixed(2), life: Math.round(e.life), loopsPerMin: +e.m.loopsPerMin.toFixed(1), actionPerMin: Math.round(e.m.actionPerMin), flow: +e.m.flow.toFixed(2), novLife: Math.round(e.m.novice.life), skLife: Math.round(e.m.skilled.life), gap: +e.m.gap.toFixed(1), roll: +e.m.roll.toFixed(2) })); }
 }
 else if (cmd === 'lab') { bruhBase(); for (const F of L.FEELS) { const r = evaluate(F.v, { seeds: [7, 99, 123, 555, 2024, 31337], secs: 200 }); console.log(F.name.padEnd(8), JSON.stringify(Object.fromEntries(Object.entries(r.sc).map(([k, v]) => [k, Math.round(v)]))), 'life', Math.round(r.life) + 's'); } }
 module.exports = { evaluate, FAM };
