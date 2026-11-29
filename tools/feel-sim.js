@@ -272,41 +272,18 @@ function rollTest(c) {
   return free > 0 ? got / (free * 5 / 7) : 1;
 }
 // OTHER TABLES: the same feel on real tables, so a feel isn't tuned to the lab alone. Loads the table's own page,
-// swaps its ball physics for the lab's (same code, same settings) and plays it with the same three bots.
+// sets the shared core physics to the feel under test and plays it with the same three bots.
 // Nothing is written back to the tables.
-const LP = global.__LP = {};
+// The tables play with the shared core physics (core/physics.js). Load it once; LP is its live settings object,
+// so a test can set any feel on a table without touching the table's code.
+(0, eval)(fs.readFileSync(path.join(__dirname, '..', 'core', 'physics.js'), 'utf8'));
+const LP = global.__LP = window.BB.CORE;
 const TABLES = {};
 function bootTable(rel) {
   if (TABLES[rel]) return TABLES[rel];
-  let js = /<script>([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(__dirname, '..', rel), 'utf8'))[1];
-  const need = (re, to) => { if (!re.test(js)) throw new Error(rel + ': no match for ' + re); js = js.replace(re, to); };
-  need(/function resolve\(b, nx, ny, pen, e, svx, svy, fr\) \{[\s\S]*?\n\}/, `function resolve(b, nx, ny, pen, e, svx, svy, fr, mu = 0) {
-  b.x += nx * pen; b.y += ny * pen;
-  const rvx = b.vx - svx, rvy = b.vy - svy, vn = rvx * nx + rvy * ny;
-  if (vn < 0) {
-    b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny;
-    const tvx = rvx - vn * nx, tvy = rvy - vn * ny; b.vx -= tvx * fr; b.vy -= tvy * fr;
-    if (mu > 0 && vn < -60) { const tl = Math.hypot(tvx, tvy) * (1 - fr); if (tl > 1e-6) { const d = Math.min(tl, mu * (1 + e) * -vn) / tl * (1 - fr); b.vx -= tvx * d; b.vy -= tvy * d; } }
-    if (LP.spin > 0) { const tx = -ny, ty = nx, slip = ((b.vx - svx) * tx + (b.vy - svy) * ty) - (b.w || 0) * b.r, k = Math.min(1, LP.spin) * slip; b.vx -= tx * k * 2 / 7; b.vy -= ty * k * 2 / 7; b.w = (b.w || 0) + k * 5 / 7 / b.r; }
-  }
-  return vn;
-}`);
-  need(/sp = pressed \? 34[^,]*: 22, prev = f\.a;\n(\s*)const dir = Math\.sign\(target - f\.a\); f\.a \+= dir \* sp \* dt; if \(\(target - f\.a\) \* dir < 0\) f\.a = target;/,
-    `prev = f.a; let sp = pressed ? LP.up : LP.down;\n$1if (pressed && LP.ramp > 0) { f.sv = Math.min(LP.up, (f.sv || 0) + LP.ramp * dt); sp = f.sv; } else f.sv = 0;\n$1const dir = Math.sign(target - f.a); f.a += dir * sp * dt; if ((target - f.a) * dir < 0) { f.a = target; f.sv = 0; }`);
-  need(/b\.vy \+= GRAV0 \* (\w+)\.grav \* dt;/, 'b.vy += GRAV0 * $1.grav * LP.grav * dt;');
-  need(/const damp = 1 - \.06 \* dt; b\.vx \*= damp; b\.vy \*= damp;/, 'const damp = 1 - (LP.drag + LP.qdrag * Math.hypot(b.vx, b.vy) / 1000) * dt; b.vx *= damp; b.vy *= damp; b.w = (b.w || 0) * damp;');
-  js = js.split(', 0, 0, .0015)').join(', 0, 0, LP.wallFr)');
-  if (/e \* FEEL\.bounce\)/.test(js)) js = js.replace('e * FEEL.bounce)', 'e * FEEL.bounce * LP.wallE)');
-  else need(/return ev\.bounce \? \.93 : e \* \(/, 'return ev.bounce ? .93 : e * LP.wallE * (');
-  need(/const vn = resolve\(b, nx, ny, R - d, \.24, -f\.w \* \(cy - f\.py\)( \* FEEL\.power)?, f\.w \* \(cx - f\.px\)( \* FEEL\.power)?, (FLIP_FR|\.004)\);/,
-    `const pw = LP.power * (1 + LP.tip * (t - .5)), moving = Math.abs(f.w) > 1;
-    const vn = resolve(b, nx, ny, R - d, moving ? LP.fe : LP.ce, -f.w * (cy - f.py) * pw, f.w * (cx - f.px) * pw, LP.ffr, LP.fmu);
-    if (moving && LP.shot > 0 && vn < 0 && f.a !== f.rest && Math.sign(f.w) === Math.sign(f.up - f.rest)) { const s2 = Math.hypot(b.vx, b.vy); if (s2 < LP.shot && s2 > 1) { b.vx *= LP.shot / s2; b.vy *= LP.shot / s2; } }`);
-  js = js.split('MAXV0 * MAXV0) { const k = MAXV0').join('LP.maxv * LP.maxv) { const k = LP.maxv');
-  js = js.split('b.vx += nx * 360; b.vy += ny * 360;').join('b.vx += nx * 360 * LP.slingK; b.vy += ny * 360 * LP.slingK;');
-  js = js.split('want = 520;').join('want = 520 * LP.popK;');
+  const js = /<script>([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(__dirname, '..', rel), 'utf8'))[1];
   if (!global.Image) global.Image = class { set src(v) {} };
-  (0, eval)('(function () { const LP = globalThis.__LP;\n' + js + '\n})()');
+  (0, eval)('(function () {\n' + js + '\n})()');
   return (TABLES[rel] = window.__BB);
 }
 function tablePlay(T, seed, secs, style) {
@@ -445,7 +422,8 @@ else if (cmd === 'lab') { bruhBase(); for (const F of L.FEELS) { const r = evalu
 else if (cmd === 'tables') {
   // a set of feels {"NAME": {settings}} on the gym greybox and the Bruh table
   const set = JSON.parse(fs.readFileSync(args[0], 'utf8'));
-  for (const rel of ['gym-greybox-h/index.html', 'index.html'])
+  // TBL=a/index.html,b/index.html picks other tables
+  for (const rel of (process.env.TBL || 'gym-greybox-h/index.html,index.html').split(','))
     for (const [name, c] of Object.entries(set)) { const r = tableCheck(rel, c); console.log(JSON.stringify({ table: rel, name, ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +v.toFixed(2)])) })); }
 }
 else if (cmd === 'confirm') {

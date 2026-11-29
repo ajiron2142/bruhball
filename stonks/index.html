@@ -144,6 +144,7 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow
   </div>
 </div>
 
+<script src="../core/physics.js"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -688,22 +689,15 @@ function readInput() {
 }
 
 /* ================= physics ================= */
-function resolve(b, nx, ny, pen, e, svx, svy, fr) {
-  b.x += nx * pen; b.y += ny * pen;
-  const rvx = b.vx - svx, rvy = b.vy - svy, vn = rvx * nx + rvy * ny;
-  if (vn < 0) {
-    b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny;
-    const tvx = rvx - vn * nx, tvy = rvy - vn * ny; b.vx -= tvx * fr; b.vy -= tvy * fr;
-  }
-  return vn;
-}
-// walls are a little unpredictable on purpose
-function wallE(e) { return ev.bounce ? .93 : e * (.75 + Math.random() * .55); }
+// ball physics is shared by every table: core/physics.js
+function resolve(b, nx, ny, pen, e, svx, svy, fr, mu) { return BB.resolve(b, nx, ny, pen, e, svx, svy, fr, mu); }
+// wall bounce is shared by every table (core/physics.js); the BOUNCY event still makes walls springy
+function wallE(e) { return ev.bounce ? .93 : BB.wall(e); }
 function squash(b, vn, nx, ny) { const s = Math.min(.42, -vn / 1700); if (s > b.sq) { b.sq = s; b.sqx = nx; b.sqy = ny; } }
 function moveFlippers(dt) {
   for (const f of FLIP) {
-    const pressed = (f.side ? inR : inL) && !(f.side === 0 && G.lockT > 0), target = pressed ? f.up : f.rest, sp = pressed ? 34 : 22, prev = f.a;
-    const dir = Math.sign(target - f.a); f.a += dir * sp * dt; if ((target - f.a) * dir < 0) f.a = target; f.w = (f.a - prev) / dt;
+    const pressed = (f.side ? inR : inL) && !(f.side === 0 && G.lockT > 0);
+    BB.flip(f, pressed, dt);
     f.len += (f.L0 * ev.flipLen - f.len) * Math.min(1, dt * 6);
   }
   SPIN.a += SPIN.w * dt; SPIN.w += (SPIN.base - SPIN.w) * Math.min(1, .7 * dt);
@@ -712,8 +706,7 @@ function stepBall(b, dt) {
   if (b === G.held) return;
   if (b.ramp) { rideRamp(b, dt); return; }
   const px = b.x, py = b.y;
-  b.vy += GRAV0 * ev.grav * dt; b.vx += ev.gx * dt;
-  const damp = 1 - .06 * dt; b.vx *= damp; b.vy *= damp;
+  BB.fall(b, dt, ev.grav); b.vx += ev.gx * dt;
   if (ev.zoomies) { const s = Math.hypot(b.vx, b.vy); if (s > 1 && s < 1000) { const k = 1 + 1.4 * dt; b.vx *= k; b.vy *= k; } }
   b.x += b.vx * dt; b.y += b.vy * dt;
   const R0 = b.r;
@@ -724,14 +717,14 @@ function stepBall(b, dt) {
     if (d2 >= R * R) continue;
     if (s.oneway && (b.vx * s.nx + b.vy * s.ny >= 0 || (b.x - s.ax) * s.nx + (b.y - s.ay) * s.ny < 0)) continue;
     const d = Math.sqrt(d2) || 1e-4, nx = ex / d, ny = ey / d;
-    const vn = resolve(b, nx, ny, R - d, s.kind === 'wall' || s.kind === 'post' ? wallE(s.e) : s.e, 0, 0, .0015);
+    const vn = resolve(b, nx, ny, R - d, s.kind === 'wall' || s.kind === 'post' ? wallE(s.e) : s.e, 0, 0, BB.CORE.wallFr);
     squash(b, vn, nx, ny); onSeg(b, s, vn, nx, ny);
   }
   for (const c of circs) {
     const ex = b.x - c.x, ey = b.y - c.y, d2 = ex * ex + ey * ey, R = R0 + c.r;
     if (d2 >= R * R) continue;
     const d = Math.sqrt(d2) || 1e-4, nx = ex / d, ny = ey / d;
-    const vn = resolve(b, nx, ny, R - d, c.e, 0, 0, .0015); squash(b, vn, nx, ny);
+    const vn = resolve(b, nx, ny, R - d, c.e, 0, 0, BB.CORE.wallFr); squash(b, vn, nx, ny);
     if (c.kind === 'bumper') onBumper(b, c.id, vn, nx, ny);
   }
   for (const f of FLIP) {
@@ -740,7 +733,7 @@ function stepBall(b, dt) {
     const r = f.r1 + (f.r2 - f.r1) * t, qx = f.px + dx * t, qy = f.py + dy * t, ex = b.x - qx, ey = b.y - qy, d2 = ex * ex + ey * ey, R = R0 + r;
     if (d2 >= R * R) continue;
     const d = Math.sqrt(d2) || 1e-4, nx = ex / d, ny = ey / d, cx = qx + nx * r, cy = qy + ny * r;
-    const vn = resolve(b, nx, ny, R - d, .24, -f.w * (cy - f.py), f.w * (cx - f.px), .004);
+    const vn = BB.flipHit(b, f, t, nx, ny, R - d, cx, cy);
     if (vn < -420 && Math.abs(f.w) > 1) { squash(b, vn, nx, ny); SFX.thock(Math.min(1, -vn / 1200)); vibrate(6 + 14 * Math.min(1, -vn / 1200)); burst(cx, cy, 4, ['#39ff14', '#fff'], 60, 0, .25); if (vn < -900) hitStop = Math.max(hitStop, .015); }
   }
   // fidget spinner: hub plus three arms that move
@@ -761,7 +754,7 @@ function stepBall(b, dt) {
       }
     }
   }
-  const mv = ev.zoomies ? 2300 : MAXV0, sp2 = b.vx * b.vx + b.vy * b.vy;
+  const mv = ev.zoomies ? 2300 : BB.CORE.maxv, sp2 = b.vx * b.vx + b.vy * b.vy;
   if (sp2 > mv * mv) { const k = mv / Math.sqrt(sp2); b.vx *= k; b.vy *= k; }
   // ball size follows the current chaos (not in the plunger lane, and not in the channels behind the slingshots: a big ball would get stuck)
   const mx = b.x > 218 ? 436 - b.x : b.x, behindSling = b.y > 470 && mx < 160 && (mx < 60 || b.y > 546 + (mx - 54) * .52);
@@ -1181,7 +1174,7 @@ function onSeg(b, s, vn, nx, ny) {
     const sl = SLING[s.id];
     if (s.id === 0 && G.buyOffT > 0) { if (vn < -30 && sl.cool <= 0) { sl.cool = .4; SFX.fizzle(); float(b.x, b.y - 16, pick(['button disabled', 'sell only lol', 'buying is paused']), '#bbb'); } }
     else if (vn < -30 && sl.cool <= 0) {
-      b.vx += nx * 360; b.vy += ny * 360; sl.flash = .16; sl.cool = .08;
+      b.vx += nx * 360 * BB.CORE.slingK; b.vy += ny * 360 * BB.CORE.slingK; sl.flash = .16; sl.cool = .08;
       addScore(30, b.x, b.y, false); SFX.yeet(); shake(3); hitStop = Math.max(hitStop, .016); vibrate(10);
       burst(b.x - nx * 6, b.y - ny * 6, 8, ['#39ff14', '#fff', '#ffe100'], 80, 0, .35);
       if (s.id === 0) { pump(1.03, b.x, b.y); if (G.buyOffT <= 0) buy('RUG', b.x, b.y, 50, true); } else if (G.mode === 'play') { sellRug(b.x, b.y); setPrice(G.price * .97); }

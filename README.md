@@ -107,7 +107,16 @@ What the physics can tune (all at Bruh's values unless a feel changes them): gra
 
 Round 3 fixed the first GRIP, which was glued (it lost speed every physics step a ball touched the flipper): flipper grip now only bites when the ball hits or is hit, the catch score is capped at a 40% catch rate, and catch, cradle shot, moves and the skill check only count as much as a ball rolls naturally down a held flipper.
 
-The board never shakes, jolts or freezes in the lab, and the camera's look-ahead eases in so a hit never jerks the view, so only the ball is judged; phone vibration stays. The bots always scored with shake, jolt and freeze off, so the scores are unchanged. The physics settings live in `P0` in `feel-lab/index.html`; the winning feel's settings get ported to every table.
+The board never shakes, jolts or freezes in the lab, and the camera's look-ahead eases in so a hit never jerks the view, so only the ball is judged; phone vibration stays. The bots always scored with shake, jolt and freeze off, so the scores are unchanged. The physics settings live in `P0` in `feel-lab/index.html`.
+
+## Shared core physics
+
+`core/physics.js` holds the one ball and flipper feel every table plays with: old Grip (round 3's fixed Grip). Bruh, gas station, stonks, the gym table and gym greybox H all load it, and none of them changes it, so a flip, a bounce and a drop feel the same on every table. A table can still change how things look and its own toys (ramps, the BOUNCY and ZOOMIES events, ramp and tower gravity on the gym), just not the core feel. The lab keeps its own copy of each feel so feels can be compared side by side.
+
+- What lives there: gravity and drag, flipper swing and drop, flipper hits (bounce, slide loss, bite, power), wall bounce and grip, top speed, sling and pop kick.
+- Changes that came with it: the Bruh-style tables used to give walls a random bounce (0.75x to 1.3x each hit), which is gone, so a wall shot plays the same every time; and gym greybox H's panel no longer has physics knobs (snap, power, gravity, bounce): its presets only change screen effects now.
+- `tools/make-gym.py`, `make-gas.py` and `make-stonks.py` point their tables at `../core/physics.js`.
+- `node tools/feel-sim.js tables <set.json>` plays bots on the tables with any core settings (pick tables with `TBL=index.html,gym/index.html,...`) without changing the tables.
 
 ## Tools
 
