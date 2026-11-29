@@ -17,10 +17,10 @@ sub('<div class="eyebrow">3D Edition</div>', '<div class="eyebrow">Gym Edition �
 sub('<p>Fresh out the box. Microwave it to deep fry the whole table.</p>', "<p>Spell G-A-I-N-S, chase the pump at the pre-workout scoop, and whatever you do, never skip leg day.</p>")
 sub('<div class="emo" aria-hidden="true">😂🔥💯💀</div>', '<div class="emo" aria-hidden="true">💪🏋️🦵🥤</div>')
 sub('<li class="more"><b>Microwave the ball</b> (left side) to deep fry the table. More fry, more aura.</li>',
-    '<li class="more"><b>Two floors.</b> LEG DAY (left ramp), the turf sled lane and the plunger take the ball upstairs. It comes back down the stairs, the turf lane or the COOL DOWN rail, which sets it down by the kettlebell swinger.</li>\n'
+    '<li class="more"><b>Two floors.</b> LEG DAY (left ramp), the turf sled lane and the plunger take the ball upstairs. It comes back down the stairs, the turf lane or the COOL DOWN rail, which drops it onto the right speed bag.</li>\n'
     '      <li class="more"><b>LEG DAY ramp</b>: hit it every ball, or the table counts it as a skipped leg day. Light L-E-G on the deck front for Never Skip Leg Day mode.</li>\n'
     '      <li class="more"><b>START</b> (centre) loads a PR attempt on the TV. Three referee lights, one timed shot each: two whites is a GOOD LIFT, two reds is NO LIFT. Hit the plates on the racked bench bar for reps (10 is a bench PR), knock down the three deadlift plates (left), and the BULK ramp feeds the pre-workout scoop upstairs.</li>\n'
-    '      <li class="more"><b>Walking treadmill</b> (under the bench): the belt drags the ball sideways and flips every ride. <b>Kettlebell swinger</b> (right): the bell bats the ball back into play. <b>Speed bag</b> (left wall): hit it to set it rattling, and it can punch the ball back. Four quick hits is a FLURRY.</li>\n'
+    '      <li class="more"><b>Treadmill</b> (under the bench): the belt grabs the ball and throws it sideways, flips every ride and speeds up as the rides add up. <b>Speed bags</b> (one on each wall): hit one to set it rattling, and it can punch the ball back. Four quick hits on one bag is a FLURRY.</li>\n'
     '      <li class="more"><b>LUNK target</b> (upstairs, under the alarm): knock it down for LUNK ALARM mode, 22 s of double aura, and every ramp climbs the LUNK jackpot.</li>')
 sub('<li class="more"><b>Spell B-R-U-H</b> up top to raise your multiplier.</li>', '<li class="more"><b>Spell G-A-I-N-S</b> up top to raise your multiplier. We\'re all gonna make it, bruh.</li>')
 sub('<a class="btn dim tableLink" href="gas/index.html">Gas station table</a><a class="btn dim tableLink" href="stonks/index.html">Stonks table</a><a class="btn dim tableLink" href="gym/index.html">Gym table</a>',
@@ -175,7 +175,7 @@ sub("  for (const b of balls) if (b.ramp && b.ramp.R.layer !== 'lo') drawBall3D(
 sub("  const z = b.ramp ? b.z : 0, r = b.r * (1 + z / 80), k = r / 16, bs = skin('ball');", "  const up = b.ramp, fz = floorZ(b.x, b.y), zz = up ? b.z : fz, z = up ? Math.max(0, b.z - fz) : 0, r = b.r * (1 + z / 80), k = r / 16, bs = skin('ball');\n  g.save(); g.translate(0, -zz * TILT);")
 sub("  sprS(bs.spr, b.x, b.y, 0, k, k, .8 * (1 + z / 10));", "  sprS(bs.spr, b.x, b.y + z * TILT, 0, k, k, .8 * (1 + z / 10));")
 sub("  drawLasers(b, r);\n}", "  drawLasers(b, r);\n  g.restore();\n}")
-sub("window.__BB = { G,", "window.__BB = { COOL, SPIN, KB, TREAD, SB, LUNKT, attShot, BENCH, START, DECKGATES, floorZ, railY, PF, circs, segs, XLANE, G,")
+sub("window.__BB = { G,", "window.__BB = { COOL, SPIN, TREAD, SB, SB2, SBS, LUNKT, attShot, BENCH, START, DECKGATES, floorZ, railY, PF, circs, segs, XLANE, G,")
 sub("""    const k = .5 + .5 * Math.sin(G.time * 30), cx = MW.bx0 + 9.5, cy = MW.y;
     g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = `rgba(255,${120 + k * 70 | 0},20,.75)`; g.fillRect(cx - 7.5, cy - 13, 15, 26); g.restore();
     glow(cx, cy, 34, 'rgba(255,140,0,.6)');
@@ -202,15 +202,10 @@ sub("glow(B.x, B.y, B.r * (2.4 + f), `rgba(255,252,240,${.5 + f * .45})`);", "gl
 sub("""  sprS('spinner', SPIN.x, SPIN.y, SPIN.a);
   if (Math.abs(SPIN.w) > 6 && !chill) { g.globalAlpha = .35; spr('spinner', SPIN.x, SPIN.y, SPIN.a - SPIN.w * .025); g.globalAlpha = 1; }
   spr('spinner', SPIN.x, SPIN.y, SPIN.a);
-""", """  // the kettlebell swinger: the bell swings out from his hands and back
-  { const ang = Math.atan2(KB.dy, KB.dx) - Math.PI / 2;
-    sprS('kbGuy', KB.px, KB.py, ang, 1, 1, .6); spr('kbGuy', KB.px, KB.py, ang);
-    g.strokeStyle = '#2a2b33'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(KB.px + KB.dx * 6, KB.py + KB.dy * 6); g.lineTo(KB.x, KB.y); g.stroke();
-    sprS('kettlebell', KB.x, KB.y, ang, 1, 1, .7); spr('kettlebell', KB.x, KB.y, ang); }
-  // the speed bag: a short swivel chain from the board, the bag rattling out and back, jiggling after a hit
-  { const wy = SB.wob * Math.sin(G.time * 31), ang = SB.d * .05 + wy * .05;
-    g.strokeStyle = '#9aa0ad'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(SB.px - 5, SB.py - 4); g.lineTo(SB.x - 1, SB.y - 4 + wy); g.stroke();
-    sprS('speedBag', SB.x, SB.y + wy, ang, 1, 1, .6); spr('speedBag', SB.x, SB.y + wy, ang); }
+""", """  // the speed bags: a short swivel chain from the board, the bag rattling out and back, jiggling after a hit
+  for (const S of SBS) { const wy = S.wob * Math.sin(G.time * 31), ang = S.ax * (S.d * .05 + wy * .05);
+    g.strokeStyle = '#9aa0ad'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(S.px - 5 * S.ax, S.py - 4); g.lineTo(S.x - S.ax, S.y - 4 + wy); g.stroke();
+    sprS('speedBag', S.x, S.y + wy, ang, 1, 1, .6); spr('speedBag', S.x, S.y + wy, ang); }
 """)
 sub("pick(['fidget god', 'spin to win', 'wheee', 'aura +∞'])", "pick(['spin class', 'clip in bro', 'feel the burn', 'RPM up', 'peloton who'])")
 # drain: a gym bag. Its zipper zips shut across the mouth on a drain

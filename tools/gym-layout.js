@@ -1,9 +1,9 @@
 // ================= gym table layout: THE MEZZANINE (spliced in by tools/make-gym.py) =================
 // Two floors. Upstairs is a raised deck across the back (G A I N S lanes, plate-stack bumpers, the pre-workout
 // scoop and the lunk alarm). Downstairs is the gym floor (the bench press in the middle, a walking treadmill under it,
-// the deadlift on the left, the kettlebell swinger on the right, the TV at the bottom). The ball gets upstairs by the LEG DAY ramp, the
+// the deadlift on the left, a speed bag on each wall, the treadmill under the bench, the TV at the bottom). The ball gets upstairs by the LEG DAY ramp, the
 // turf sled lane on the left or the plunger, and comes back down the stairs, the turf lane or the COOL DOWN rail,
-// which sets it down on the floor heading into the kettlebell swinger. Nothing leaves the floor.
+// which sets it down on the floor right over the right speed bag. Nothing leaves the floor.
 // The art is drawn with a slight tilt: anything at height z shows TILT * z units further up the screen.
 const DECK_Z = 30, TILT = .35, DK = DECK_Z * TILT;
 const smooth01 = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
@@ -73,17 +73,18 @@ const STANDS = [
 ].map((st, i) => Object.assign(st, { cool: 0, flash: 0, s: seg(st.x, st.y - 8, st.x, st.y + 8, { kind: 'stand', id: i, t: 2, e: .45, draw: false }) }));
 // no spinner on this table (the engine's spinner is parked off the table)
 const SPIN = { x: -999, y: -999, a: 0, w: 0, base: 0, len: 24, t: 4, hub: 8, cool: 0 };
-// the kettlebell swinger on the right of the gym floor: a guy swinging a kettlebell back and forth toward the middle.
-// He is a fixed post (circ), the bell is a moving circle that bats the ball (see gymMoving). The COOL DOWN rail feeds him
-const KB = { px: 374, py: 364, dx: -.41, dy: .912, L0: 17, A: 11, w: 3.4, ph: 0, r: 8.5, x: 0, y: 0, vx: 0, vy: 0, swings: 0, flash: 0, cool: 0, guyCool: 0 };
-circs.push({ x: KB.px, y: KB.py, r: 9, e: .6, kind: 'kbguy', id: 0 });
-// a speed bag on the left wall where the turf lane comes out, above the left sling: a small teardrop bag hanging under a round rebound board. The bag
-// hangs far enough off the wall that the ball can always roll between them. A hit sets it rattling back and forth
-// against the board, and while it swings out it can punch the ball back (see sbStep and sbTouch in gym.js)
-const SB = { px: 43, py: 456, lo: -3, hi: 4, d: 0, v: 0, r: 6.5, x: 43, y: 506, vx: 0, vy: 0, wob: 0, hits: 0, rattles: 0, flurry: 0, flurryT: -9, cool: 0, flash: 0 };
-// a walking treadmill flush in the floor under the bench: its belt pushes a ball that rolls over it sideways, and flips
-// direction each time the ball comes back. Open at both ends, so nothing can pin the ball on it
-const TREAD = { x0: 166, x1: 270, y0: 392, y1: 410, dir: -1, v: 60, rides: 0, steps: 0, inside: false, flash: 0, belt: 0 };
+// two speed bags, one on each wall: a small teardrop bag hanging under a round rebound board. The left one is where the
+// turf lane comes out above the left sling, the right one is on the plunger lane wall under the end of the COOL DOWN rail.
+// Each bag hangs far enough off its wall that the ball can always roll between them. A hit sets it rattling back and
+// forth against the board, and while it swings out it can punch the ball back (see sbStep and sbTouch in gym.js).
+// ax is the way out from the wall: d is how far the bag is out from rest
+const SB = { px: 43, py: 456, ax: 1, lo: -3, hi: 4, d: 0, v: 0, r: 6.5, x: 43, y: 456, vx: 0, vy: 0, wob: 0, hits: 0, rattles: 0, flurry: 0, flurryT: -9, cool: 0, flash: 0 };
+const SB2 = Object.assign({}, SB, { px: 380, py: 370, ax: -1, x: 380, y: 370 });
+const SBS = [SB, SB2];
+// a treadmill flush in the floor under the bench: its belt grabs a ball that rolls over it and throws it sideways, and
+// flips direction each time the ball comes back. It speeds up as the rides add up (up to a sprint). Open at both ends,
+// so nothing can pin the ball on it
+const TREAD = { x0: 158, x1: 278, y0: 384, y1: 418, dir: -1, v: 120, rides: 0, steps: 0, inside: false, flash: 0, belt: 0 };
 // the bench press in the middle: the bar is racked high on the uprights at the head of the bench, so the ball rolls
 // under the bar and over the pad (the pad is a low bump in the floor, not a wall). Only the plates are in play: each hit is a rep
 const BENCH_PAD = [207, 304, 229, 352];
@@ -124,7 +125,7 @@ const DRAIN_Y = 684, TOILET = { x: 218, y: 676 };
 const X_MIN = -10, X_MAX = 470, Y_MIN = -40, Y_MAX = 720, VIEW_W = X_MAX - X_MIN;
 const PF = [[158, 634], [XL, 560], [XL, 110], ...ARC, [XR, 110], [XR, 700], [XLANE, 700], [XLANE, 560], [278, 634], [268, 716], [168, 716]];
 const RAMPS_ART = [...RAMPS, COOL];
-const GEOX = { TABLE: 'gym', LAYOUT: 'mezz', DECK_Z, TILT, RAIL, ORBIT, MW, LUNK, LUNKT: { x: 338, y: 58 }, BENCH, CHALK, START, TV, TOILET, KB, TREAD, SB,
+const GEOX = { TABLE: 'gym', LAYOUT: 'mezz', DECK_Z, TILT, RAIL, ORBIT, MW, LUNK, LUNKT: { x: 338, y: 58 }, BENCH, CHALK, START, TV, TOILET, TREAD, SB, SB2,
   NPCS: NPCS.map(n => n.y), STANDS: STANDS.map(st => ({ x: st.x, y: st.y, k: st.k })),
   RAMPS: RAMPS_ART.map(R => ({ name: R.name, mx0: R.mx0, mx1: R.mx1, my: R.my, h: R.h, out: R.out, layer: R.layer, pts: R.pts })),
   INLANES: INLANES.map(q => ({ x: q.x, y: q.y })), SUS: SUS.map(q => ({ x: q.x, y: q.y, ch: q.ch })) };

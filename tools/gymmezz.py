@@ -187,29 +187,27 @@ def bench():
         tube([(px + sxn*6, yo, bz), (px + sxn*8.6, yo, bz)], 2.2, 'chromeP', res=5)
     label('BENCH', cx, y1 + 10, 5.2, 'white', z=.15); text('10 REPS = PR', cx, y1 + 18, .12, 3.4, 'pYel', depth=.1)
 def speed_bag_mount():
-    """The speed bag's rebound board on the left wall below the turf lane: a round board on two steel arms, up at
-    head height (the bag itself is a sprite that hangs under its front edge), and SPEED BAG on the floor below."""
-    sb = g['SB']; x, y, zb = sb['px'], sb['py'], 22
-    yb = y - zb*K   # sheared back down so the board's front edge sits right over the bag
-    rbox(XL + 1.2, yb, 0, 2.4, 30, zb + 5, 'iron', .6)
-    for dy in (-9, 9): tube([(XL + 2, yb + dy, zb + 1), (x - 6, yb + dy*.6, zb + 1)], 1.1, 'chromeP', res=6)
-    disc(x - 7, yb, zb, 12.5, 2.6, 'boardW', .8, 48); disc(x - 7, yb, zb + 2.6, 9, .4, 'iron', .2, 40)
-    label('SPEED BAG', x - 6, y + 20, 4.6, 'white')
+    """A speed bag's rebound board on each wall (the left wall below the turf lane, the plunger lane wall under the
+    end of the COOL DOWN rail): a round board on two steel arms, up at head height (the bag itself is a sprite that
+    hangs under its front edge), and SPEED BAG on the floor below."""
+    for key, wall in (('SB', XL), ('SB2', XLANE)):
+        sb = g[key]; x, y, zb, a = sb['px'], sb['py'], 22, sb['ax']
+        yb = y - zb*K   # sheared back down so the board's front edge sits right over the bag
+        rbox(wall + 1.2*a, yb, 0, 2.4, 30, zb + 5, 'iron', .6)
+        for dy in (-9, 9): tube([(wall + 2*a, yb + dy, zb + 1), (x - 6*a, yb + dy*.6, zb + 1)], 1.1, 'chromeP', res=6)
+        disc(x - 7*a, yb, zb, 12.5, 2.6, 'boardW', .8, 48); disc(x - 7*a, yb, zb + 2.6, 9, .4, 'iron', .2, 40)
+        label('SPEED BAG', x - 6*a, y + 20, 4.6, 'white')
 def walking_pad():
-    """The walking treadmill under the bench: a belt flush with the floor, open at both ends so the ball rides
-    straight across. The game draws the moving slats and arrows on top."""
+    """The treadmill under the bench: a wide belt flush with the floor, open at both ends so the ball rides straight
+    across, framed by glowing cyan rails so it reads from across the table, with TREADMILL on the front rail.
+    The game draws the moving slats and chevrons on top."""
     T = g['TREAD']; x0, x1, y0, y1 = T['x0'], T['x1'], T['y0'], T['y1']; cx = (x0 + x1)/2
     rbox(cx, (y0 + y1)/2, 0, x1 - x0, y1 - y0, .3, node_mat('belt', belt_mat), .1)
-    for yy in (y0 - 2, y1 + 2): rbox(cx, yy, 0, x1 - x0 + 6, 3.4, .5, 'alu', .2)
+    rbox(cx, y0 - 2, 0, x1 - x0 + 6, 3.4, .5, 'alu', .2)
+    rbox(cx, y1 + 3, 0, x1 - x0 + 6, 5.4, .5, 'console', .3)
+    text('TREADMILL', cx, y1 + 3.2, .55, 4, 'neoncy', depth=.1)
+    for yy in (y0 - 4.2, y1 + 6.2): tube([(x0 - 3, yy, .6), (x1 + 3, yy, .6)], .7, 'neoncy', res=6)
     for xx in (x0 + 1, x1 - 1): tube([(xx, y0, .5), (xx, y1, .5)], .9, 'chromeP', res=5)
-    rbox(cx, y1 + 7.5, 0, 34, 6, .35, 'console', .3); text('WALKING PAD', cx - 3, y1 + 7.5, .4, 3.2, 'neoncy', depth=.1)
-    disc(cx + 14, y1 + 7.5, .35, 1.4, .4, 'ledred', .1, 12)
-def kb_corner():
-    """Where the kettlebell swinger stands: a round rubber mat with a red ring. He and his bell are sprites."""
-    x, y = g['KB']['px'], g['KB']['py'] + 10
-    disc(x, y, 0, 25, .5, 'rubberblk', .2, 64)
-    tube(ellipse_pts(x, y, 23.4, 23.4, .6, 64), .7, 'pRed', cyclic=True)
-    label('KETTLEBELL', x, y + 32, 4, 'white', italic=True, z=.15)
 def ramp_entry(R):
     """A clean entry for a ramp: a steel plate between two smooth blade walls that flare out from the ramp rails
     along the guide walls, with no knobs or collars on them."""
@@ -295,7 +293,7 @@ def build_table_mezz():
     me = bpy.data.meshes.new('floor'); bm = bmesh.new(); vs = [bm.verts.new(V(x, y, 0)) for x, y in g['PF']]
     f = bm.faces.new(vs); bmesh.ops.triangulate(bm, faces=[f], quad_method='BEAUTY', ngon_method='EAR_CLIP')
     bm.to_mesh(me); bm.free(); link(bpy.data.objects.new('floor', me), node_mat('floor', floor_gym))
-    deck(); turf_and_lane(); wall_rails(); upstairs(); bench(); walking_pad(); kb_corner(); speed_bag_mount(); deadlift_left()
+    deck(); turf_and_lane(); wall_rails(); upstairs(); bench(); walking_pad(); speed_bag_mount(); deadlift_left()
     chalk_bucket(g['CHALK']['x'], g['CHALK']['y']); tv_and_start(); bottom_and_mouths()
     shear_scene()
 
@@ -336,24 +334,6 @@ def plate_stack(hot):
     o.append(disc(0, 0, z, 3.6, 1.6, 'chromeP', .5, 24))
     o += text('45', 0, 6.4, z + .1, 5.4, 'white' if not hot else 'ink', depth=.3)
     return o
-def kb_guy():
-    """The kettlebell swinger from above: broad shoulders in a black tank, a red cap, arms reaching down to the
-    bell's handle (the sprite's +y points at the bell). An original character."""
-    o = [sphere(0, -2, 5, 9.2, 'tank', (1.25, .72, .65), 32)]
-    for sx_ in (-1, 1):
-        o.append(sphere(sx_*8.6, -1, 8, 3.6, 'skin', (1, 1, 1), 20))
-        o.append(tube([(sx_*8.6, 0, 8), (sx_*6.4, 6, 6.6), (sx_*2.2, 9.4, 5.4)], 2.2, 'skin', res=8))
-    o.append(sphere(0, -2.6, 13.4, 4.8, 'skin', (1, 1, 1), 24))
-    o.append(sphere(0, -3.4, 15.4, 4.9, 'pRed', (1, 1.02, .55), 24)); o.append(rbox(0, -8.4, 15.2, 6, 3.6, .9, 'pRed', .6))
-    return o
-SPR.append(('kbGuy', 40, 40, 20, 20, kb_guy))
-def kb_bell():
-    """The swinging kettlebell from above: a yellow competition bell with a chrome handle toward the swinger."""
-    o = [lathe([(0, 0), (5.4, 0), (8.2, 2), (8.8, 5.5), (7.6, 9), (4.4, 11), (0, 11.4)], 0, 0, 0, 'pYel', 48)]
-    o.append(tube([(-4.6, -2, 9.4), (-6, -6.2, 11.6), (0, -9.4, 12.6), (6, -6.2, 11.6), (4.6, -2, 9.4)], 1.3, 'chromeP', res=6))
-    o += text('16', 0, 2.6, 11.2, 5.6, 'ink', depth=.3)
-    return o
-SPR.append(('kettlebell', 24, 24, 12, 12, kb_bell))
 def ball_spring():
     """The ball as a hollow spring-steel coil, no core: four wide turns, so the floor shows through between them,
     with the coil's axis across the ball so it reads as a spring from above and its turns roll by as it spins.

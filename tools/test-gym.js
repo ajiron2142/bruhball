@@ -1,4 +1,4 @@
-// Gym table test: the headless play test plus checks of the two floors (stairs, rails, turf lane, ramps, COOL DOWN onto the floor by the kettlebell, the PR attempt's referee lights, reps, the treadmill, the kettlebell, the speed bag, LUNK ALARM).
+// Gym table test: the headless play test plus checks of the two floors (stairs, rails, turf lane, ramps, COOL DOWN onto the floor by the right speed bag, the PR attempt's referee lights, reps, the treadmill, both speed bags, LUNK ALARM).
 // Setup once: cd tools && npm install @napi-rs/canvas
 // Usage: node tools/test.js <folder with index.html> [width] [height] [screenshot prefix]
 const fs=require('fs'),path=require('path');const {createCanvas,Image:NImage,DOMMatrix:NDM}=require('@napi-rs/canvas');
@@ -36,8 +36,8 @@ setTimeout(()=>{
   const run=(b,sec,f)=>{for(let i=0;i<sec*120;i++){B.update(1/120);if(f&&f(b,i))return i;}return -1;};
   for(const R of B.RAMPS){const b=put((R.mx0+R.mx1)/2,R.my+10,0,-1100);let rode=false;run(b,4,b=>{if(b.ramp)rode=true;return rode&&!b.ramp;});
     console.log('ramp',R.name,'rode',rode,'end',Math.round(b.x),Math.round(b.y),'held',!!B.G.held,'deck?',b.y<B.railY(b.x));}
-  {const b=put(404,224,20,60);let cool=false,spun=0,i=run(b,4,b=>{if(b.ramp&&b.ramp.R===B.COOL)cool=true;if(!b.ramp&&cool&&Math.hypot(b.x-B.KB.px,b.y-B.KB.py)<44)spun=1;return cool&&!b.ramp&&b.y>360;});
-    console.log('cool',cool,'off the rail on the floor at',Math.round(b.x),Math.round(b.y),'near kettlebell',!!spun,'z',b.z|0,'frames',i);}
+  {const h0=B.SB2.hits;const b=put(404,224,20,60);let cool=false,near=0,i=run(b,4,b=>{if(b.ramp&&b.ramp.R===B.COOL)cool=true;if(!b.ramp&&cool&&Math.hypot(b.x-B.SB2.px,b.y-B.SB2.py)<44)near=1;return cool&&!b.ramp&&b.y>380;});
+    console.log('cool',cool,'off the rail on the floor at',Math.round(b.x),Math.round(b.y),'near right speed bag',!!near,'right bag hits',B.SB2.hits-h0,'z',b.z|0,'frames',i);}
   {const b=put(218,340,0,-700);let minY=999;run(b,.6,b=>{minY=Math.min(minY,b.y)});console.log('under the racked bar: minY',Math.round(minY),'(want <270)');}
   {const b=put(218,210,0,80);run(b,.6);console.log('stairs down: y',Math.round(b.y),'(want >240)');}
   {const b=put(218,262,0,-900);let minY=999;run(b,.5,b=>{minY=Math.min(minY,b.y)});console.log('stairs from below: minY',Math.round(minY),'(want >222)');}
@@ -50,10 +50,13 @@ setTimeout(()=>{
       for(let i=0;i<400&&B.G.att;i++)B.update(1/120);B.G.attCool=0;const b2=put(218,470,0,-500);run(b2,.4);const A2=B.G.att;console.log('second attempt lb',A2&&A2.lb);
       if(A2){A2.t=.001;B.update(1/120);if(!A2.done){A2.t=.001;B.update(1/120);}console.log('timeouts: lights',A2.lights.join(''),'done',!!A2.done);}}}
   {const b=put(218,401,0,-40);const r0=B.TREAD.rides;let vx=0;run(b,.25,b=>{vx=b.vx});console.log('treadmill: vx',Math.round(vx),'dir',B.TREAD.dir,'rides',B.TREAD.rides-r0);}
-  {const s0=B.KB.swings;let hit=0;for(let k=0;k<3&&!hit;k++){const K=B.KB,b=put(K.px+K.dx*52,K.py+K.dy*52,-K.dx*300,-K.dy*300);run(b,.5,()=>{if(B.KB.swings>s0)return hit=1;});}console.log('kettlebell swings',B.KB.swings-s0);}
+  {const b=put(218,360,0,260);let out=0;run(b,.6,b=>{if(b.y>B.TREAD.y1+8){out=b.vx;return 1;}});console.log('treadmill crossing at 260: vx after',Math.round(out),'(want |vx|>60)');}
   {const S=B.SB,h0=S.hits,r0=S.rattles,b=put(120,500,0,0),dx=S.px-120,dy=S.py-500,L=Math.hypot(dx,dy);b.vx=dx/L*320;b.vy=dy/L*320;let back=0;
     run(b,1.2,()=>{if(b.vx>40)back=1;});console.log('speed bag hits',S.hits-h0,'rattles',S.rattles-r0,'ball knocked back',!!back,'bag d',S.d.toFixed(1));}
   {const b=put(21,420,0,60);run(b,2.5,()=>b.y>485);console.log('wall gap past the speed bag: y',Math.round(b.y),'(want >485)');}
+  {const S=B.SB2,h0=S.hits,r0=S.rattles,b=put(S.px-70,S.py+30,0,0),dx=70,dy=-30-24,L=Math.hypot(dx,dy);b.vx=dx/L*520;b.vy=dy/L*520;let back=0;
+    run(b,1.2,()=>{if(b.vx<-40)back=1;});console.log('right speed bag hits',S.hits-h0,'rattles',S.rattles-r0,'ball knocked back',!!back,'bag d',S.d.toFixed(1));}
+  {const b=put(410,330,0,60);run(b,2.5,()=>b.y>395);console.log('right wall gap past the speed bag: y',Math.round(b.y),'(want >395)');}
   {const b=put(336,110,0,-700);run(b,.4);console.log('LUNK target: lunkT',B.G.lunkT.toFixed(1),'target up',B.LUNKT.s.on);run(b,1.2);B.cam.y=0;B.render();fs.writeFileSync(outp+'-lunk.png',cv.toBuffer('image/png'));B.cam.y=450;B.render();fs.writeFileSync(outp+'-lunk2.png',cv.toBuffer('image/png'));
     for(let i=0;i<25*120&&B.G.lunkT>0;i++){B.update(1/120);if(B.G.mode!=='play')break;}console.log('lunk after: lunkT',B.G.lunkT.toFixed(1),'mode',B.G.mode);}
   {const r0=B.G.reps;const b=put(174,340,0,-700);run(b,.3);console.log('reps',B.G.reps-r0);}

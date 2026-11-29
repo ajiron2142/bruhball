@@ -13,15 +13,15 @@ const GYM_TV = [
 ];
 const LEG_EXCUSES = ['legs are tomorrow', 'my knee is acting up', 'running is leg day', 'I play soccer, legs are fine', 'leg day? I do cardio', 'jeans won\'t fit', 'legs are genetic bro', 'saving legs for summer'];
 // PR attempts: START loads the bar, and each of three referee lights is one timed shot
-const PR_SHOTS = [['LEG DAY', 'the LEG DAY ramp'], ['BULK', 'the BULK ramp'], ['BENCH', 'the bench plates'], ['KB', 'the kettlebell'], ['DEADLIFT', 'a deadlift plate'], ['TREAD', 'the treadmill'], ['SPEED', 'the speed bag']];
+const PR_SHOTS = [['LEG DAY', 'the LEG DAY ramp'], ['BULK', 'the BULK ramp'], ['BENCH', 'the bench plates'], ['DEADLIFT', 'a deadlift plate'], ['TREAD', 'the treadmill'], ['SPEED', 'a speed bag']];
 const PR_TIME = 14;
 function gymReset() {
   Object.assign(G, { legDay: false, skipped: 0, legDays: 0, neverT: 0, jellyT: 0, cardio: 0, crush: 0, creatine: 0, plates: 0, wagmi: 0,
     shuffleT: 0, stares: 0, selfies: 0, windowT: 0, tvT: 0, tvI: (Math.random() * GYM_TV.length) | 0, gruntCool: 0, alarmT: 0,
     reps: 0, prs: 0, lunkT: 0, lunkPot: 0, lunkShots: 0, lunkWhoop: 0, att: null, attCool: 0, prLb: 315, liftsGood: 0, tvMsg: null });
   LUNKT.s.on = true; LUNKT.fall = 0; LUNKT.resetT = 0;
-  KB.swings = 0; TREAD.rides = 0; TREAD.steps = 0; TREAD.dir = -1;
-  Object.assign(SB, { d: 0, v: 0, wob: 0, hits: 0, rattles: 0, flurry: 0, flurryT: -9 });
+  TREAD.rides = 0; TREAD.steps = 0; TREAD.dir = -1;
+  for (const S of SBS) Object.assign(S, { d: 0, v: 0, wob: 0, hits: 0, rattles: 0, flurry: 0, flurryT: -9 });
 }
 // the TV shows one thing at a time: a message beats the scrolling announcements, a PR attempt beats a message
 function tvMsg(text, col = '#fff', dur = 1.6, sub = '') { G.tvMsg = { text, col, t: dur, sub }; }
@@ -57,7 +57,6 @@ function deckDrop(b, R) {
 function gymCirc(b, c, vn, nx, ny) {
   if (c.kind === 'rep') repHit(b, c.id, vn);
   else if (c.kind === 'chalk') chalkHit(b, vn);
-  else if (c.kind === 'kbguy') kbGuyHit(b, vn);
 }
 function repHit(b, i, vn) {
   if (vn > -60 || BENCH.cool[i] > 0) return;
@@ -154,80 +153,52 @@ function lunkTick(dt) {
     }
   } else if (LUNKT.resetT > 0) { LUNKT.resetT -= dt; if (LUNKT.resetT <= 0) { LUNKT.s.on = true; LUNKT.fall = 0; } }
 }
-// the kettlebell swinger: the bell swings toward the middle and back; it bats the ball, and the guy is a fixed post
-function kbStep(dt) {
-  KB.ph += KB.w * dt; const s = Math.sin(KB.ph), c = Math.cos(KB.ph), d = KB.L0 + KB.A * (1 + s) / 2;
-  KB.x = KB.px + KB.dx * d; KB.y = KB.py + KB.dy * d;
-  const v = KB.A * KB.w * c / 2; KB.vx = KB.dx * v; KB.vy = KB.dy * v;
-}
-kbStep(0);
-// the speed bag: a stiff spring with stops at the rebound board, so a hit rattles it back and forth a few times
+// a speed bag: a stiff spring with stops at the rebound board, so a hit rattles it back and forth a few times
 // (ta-ka-ta) before it settles. It only moves out from the wall and back, never far enough in to pin the ball
-function sbStep(dt) {
+function sbStep(S, dt) {
   const K = 420, C = 1.5;
-  SB.v += (-K * SB.d - C * SB.v) * dt; SB.d += SB.v * dt;
-  if (SB.d < SB.lo) { SB.d = SB.lo; if (SB.v < 0) { if (SB.v < -30) sbRattle(); SB.v = -SB.v * .85; } }
-  if (SB.d > SB.hi) { SB.d = SB.hi; if (SB.v > 0) { if (SB.v > 30) sbRattle(); SB.v = -SB.v * .85; } }
-  SB.wob *= Math.exp(-4 * dt);
-  SB.x = SB.px + SB.d; SB.y = SB.py; SB.vx = SB.v; SB.vy = 0;
+  S.v += (-K * S.d - C * S.v) * dt; S.d += S.v * dt;
+  if (S.d < S.lo) { S.d = S.lo; if (S.v < 0) { if (S.v < -30) sbRattle(S); S.v = -S.v * .85; } }
+  if (S.d > S.hi) { S.d = S.hi; if (S.v > 0) { if (S.v > 30) sbRattle(S); S.v = -S.v * .85; } }
+  S.wob *= Math.exp(-4 * dt);
+  S.x = S.px + S.ax * S.d; S.y = S.py; S.vx = S.ax * S.v; S.vy = 0;
 }
-function sbRattle() {
-  SB.rattles++; SB.flash = .1; SFX.rattle();
-  if (G.mode === 'play') addScore(200, SB.x, SB.y - 12);
+function sbRattle(S) {
+  S.rattles++; S.flash = .1; SFX.rattle();
+  if (G.mode === 'play') addScore(200, S.x, S.y - 12);
 }
-function sbTouch(b, R0) {
-  const ex = b.x - SB.x, ey = b.y - SB.y, d2 = ex * ex + ey * ey, R = R0 + SB.r;
+function sbTouch(S, b, R0) {
+  const ex = b.x - S.x, ey = b.y - S.y, d2 = ex * ex + ey * ey, R = R0 + S.r;
   if (d2 >= R * R) return;
   const d = Math.sqrt(d2) || 1e-4, nx = ex / d, ny = ey / d;
-  const close = (b.vx - SB.vx) * nx + (b.vy - SB.vy) * ny, jab = SB.v * nx;
-  const vn = resolve(b, nx, ny, R - d, .55, SB.vx, SB.vy, .002); squash(b, vn, nx, ny);
-  if (close < -25) sbHit(b, -close, nx, jab);
+  const close = (b.vx - S.vx) * nx + (b.vy - S.vy) * ny, jab = S.vx * nx;
+  const vn = resolve(b, nx, ny, R - d, .55, S.vx, S.vy, .002); squash(b, vn, nx, ny);
+  if (close < -25) sbHit(S, b, -close, nx, jab);
 }
-function sbHit(b, sp, nx, jab) {
-  SB.v -= nx * Math.min(260, sp); SB.wob = Math.min(3, sp / 70);
-  if (SB.cool > 0) return;
-  SB.cool = .15; SB.flash = .25; SB.hits++; SFX.rattle(); vibrate(8); burst(SB.x, SB.y, 5, ['#ff4a4a', '#ffffff'], 60, 0, .3);
+function sbHit(S, b, sp, nx, jab) {
+  S.v -= S.ax * nx * Math.min(260, sp); S.wob = Math.min(3, sp / 70);
+  if (S.cool > 0) return;
+  S.cool = .15; S.flash = .25; S.hits++; SFX.rattle(); vibrate(8); burst(S.x, S.y, 5, ['#ff4a4a', '#ffffff'], 60, 0, .3);
   attShot('SPEED');
-  if (jab > 40) { addScore(2500, SB.x, SB.y - 16); float(SB.x + 6, SB.y - 22, pick(['jab!', 'counterpunch', 'it hit back', 'one-two']), '#ffe100'); }
-  else addScore(1000, SB.x, SB.y - 16);
-  SB.flurry = G.time - SB.flurryT < 3 ? SB.flurry + 1 : 1; SB.flurryT = G.time;
-  if (SB.flurry === 4) { addScore(15000, SB.x, SB.y - 30); cap('SPEED BAG FLURRY', '🥊', '#ff4a4a', 1.05, 1.6); SFX.airhorn(); tvMsg('FLURRY', '#ff4a4a', 1.8, 'hands too fast'); }
+  if (jab > 40) { addScore(2500, S.x, S.y - 16); float(S.x + 6 * S.ax, S.y - 22, pick(['jab!', 'counterpunch', 'it hit back', 'one-two']), '#ffe100'); }
+  else addScore(1000, S.x, S.y - 16);
+  S.flurry = G.time - S.flurryT < 3 ? S.flurry + 1 : 1; S.flurryT = G.time;
+  if (S.flurry === 4) { addScore(15000, S.x, S.y - 30); cap('SPEED BAG FLURRY', '🥊', '#ff4a4a', 1.05, 1.6); SFX.airhorn(); tvMsg('FLURRY', '#ff4a4a', 1.8, 'hands too fast'); }
 }
 SFX.rattle = () => { for (let i = 0; i < 3; i++) { noise(.03, .28, 'bandpass', 900, 600, 3, i * .055); tone(170, 110, .04, 'square', .035, i * .055); } };
-function gymMoving(b, R0) {
-  sbTouch(b, R0);
-  const ex = b.x - KB.x, ey = b.y - KB.y, d2 = ex * ex + ey * ey, R = R0 + KB.r;
-  if (d2 >= R * R) return;
-  const d = Math.sqrt(d2) || 1e-4, nx = ex / d, ny = ey / d;
-  const vn = resolve(b, nx, ny, R - d, .6, KB.vx, KB.vy, .002); squash(b, vn, nx, ny);
-  kbHit(b, vn, nx * KB.vx + ny * KB.vy);
-}
-function kbHit(b, vn, push) {
-  if (KB.cool > 0) return;
-  KB.cool = .2; KB.flash = .3; SFX.clank(); vibrate(10); burst(KB.x, KB.y, 6, ['#c9ccd8', '#ffffff'], 70, 0, .3);
-  if (G.mode !== 'play') return;
-  KB.swings++; attShot('KB');
-  if (push > 15) { addScore(2500, KB.x, KB.y - 16); float(KB.x - 10, KB.y - 22, pick(['hip hinge', 'snap the hips', 'swing it', 'HIIT']), '#ffe100'); }
-  else addScore(800, KB.x, KB.y - 16);
-  if (KB.swings % 10 === 0) { addScore(10000 + 1000 * KB.swings, KB.x, KB.y - 30); cap(KB.swings + ' KETTLEBELL SWINGS', '🔔', '#ffe100', 1.05, 1.6); SFX.airhorn(); tvMsg(KB.swings + ' SWINGS', '#ffe100', 1.8, 'posterior chain on fire'); }
-}
-function kbGuyHit(b, vn) {
-  if (vn > -60 || KB.guyCool > 0 || G.mode !== 'play') return;
-  KB.guyCool = .8; addScore(300, KB.px, KB.py - 14);
-  float(KB.px - 16, KB.py - 20, pick(['bro is swinging in the walkway', 'watch the bell', 'personal space bro', 'he films every set', 'ok kettlebell guy']), '#d9e6ff');
-}
-// the walking treadmill: a ball on the belt is pulled along with it, sideways. Each ride flips the belt and counts steps
+function gymMoving(b, R0) { for (const S of SBS) sbTouch(S, b, R0); }
+// the treadmill: a ball on the belt is grabbed and thrown along with it, sideways. Each ride flips the belt, counts steps and speeds it up
 function gymTread(b, dt) {
   const T = TREAD, on = b.x > T.x0 && b.x < T.x1 && b.y > T.y0 && b.y < T.y1 && !b.ramp;
   if (on) {
-    const bv = T.dir * T.v * (1 + Math.min(1.5, T.rides * .08));
-    b.vx += (bv - b.vx) * Math.min(1, 5 * dt);
+    const bv = T.dir * T.v * (1 + Math.min(1, T.rides * .06));
+    b.vx += (bv - b.vx) * Math.min(1, 9 * dt);
     T.steps += Math.abs(bv) * dt * .4;
   }
   if (b !== balls[0]) return;
   if (on && !T.inside && G.mode === 'play') {
     T.rides++; T.flash = .4; SFX.whoosh(); attShot('TREAD'); addScore(600, b.x, T.y0 - 6);
-    float(b.x, T.y0 - 10, pick(['walking pad', '12-3-30', 'zone 2', 'incline walk', 'cardio is a lie', '10k steps']), '#7fe8ff');
+    float(b.x, T.y0 - 10, pick(['treadmill', '12-3-30', 'zone 2', 'incline walk', 'cardio is a lie', '10k steps']), '#7fe8ff');
     if (T.rides % 8 === 0) { addScore(8000, 218, T.y0 - 20); cap('12-3-30 COMPLETE', '🚶', '#7fe8ff', 1, 1.6); tvMsg('INCLINE ' + (12 + T.rides / 8 | 0), '#7fe8ff', 1.8, 'speed 3, 30 min'); }
   }
   if (!on && T.inside) T.dir = -T.dir;
@@ -281,9 +252,9 @@ function gymTick(dt) {
     if (G.jellyF <= 0 && G.mode === 'play') { G.jellyF = 1.4; float(FLIP[0].px + 22, FLIP[0].py - 22, 'jelly legs 🦵', '#ffd0f0'); float(FLIP[1].px - 22, FLIP[1].py - 22, 'jelly legs 🦵', '#ffd0f0'); }
   }
   for (const k of ['shuffleT', 'windowT', 'gruntCool', 'alarmT', 'attCool']) if (G[k] > 0) G[k] -= dt;
-  KB.cool -= dt; KB.flash -= dt; KB.guyCool -= dt; TREAD.flash -= dt; SB.cool -= dt; SB.flash -= dt;
-  TREAD.belt += TREAD.dir * TREAD.v * (1 + Math.min(1.5, TREAD.rides * .08)) * dt;
-  attTick(dt); lunkTick(dt); kbStep(dt); sbStep(dt);
+  TREAD.flash -= dt; for (const S of SBS) { S.cool -= dt; S.flash -= dt; sbStep(S, dt); }
+  TREAD.belt += TREAD.dir * TREAD.v * (1 + Math.min(1, TREAD.rides * .06)) * dt;
+  attTick(dt); lunkTick(dt);
   BENCH.cool[0] -= dt; BENCH.cool[1] -= dt; BENCH.flash[0] -= dt; BENCH.flash[1] -= dt;
   CHALK.cool -= dt; CHALK.flash -= dt; START.flash -= dt;
   for (const p of CHALK.puffs) { p.t += dt; const d = Math.exp(-2.2 * dt); p.vx *= d; p.vy = p.vy * d - 6 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
@@ -354,20 +325,20 @@ function drawGym() {
   }
   // the PR attempt's shot glows where it is
   if (G.att && !G.att.done && Math.sin(G.time * 7) > 0) {
-    const k = G.att.shot[0], P = k === 'BENCH' ? BENCH.plates : k === 'KB' ? [[KB.x, KB.y]] : k === 'DEADLIFT' ? [[70, 290]] : k === 'TREAD' ? [[218, 401]] : k === 'SPEED' ? [[SB.x, SB.y]] : [];
+    const k = G.att.shot[0], P = k === 'BENCH' ? BENCH.plates : k === 'DEADLIFT' ? [[70, 290]] : k === 'TREAD' ? [[218, 401]] : k === 'SPEED' ? SBS.map(S => [S.x, S.y]) : [];
     for (const [x, y] of P) glow(x, y, 26, 'rgba(255,255,255,.55)');
   }
-  // the treadmill belt: slats roll with the belt, and the console reads the pace
-  { const T = TREAD, sp = 7, o = ((T.belt % sp) + sp) % sp;
+  // the treadmill belt: bright slats and chevrons roll with the belt, so its direction and speed read at a glance
+  { const T = TREAD, sp = 9, o = ((T.belt % sp) + sp) % sp, my = (T.y0 + T.y1) / 2, hh = (T.y1 - T.y0) / 2 - 4, pulse = .55 + .25 * Math.sin(G.time * 6);
     g.save(); g.beginPath(); g.rect(T.x0, T.y0 + 2, T.x1 - T.x0, T.y1 - T.y0 - 4); g.clip();
-    g.strokeStyle = 'rgba(255,255,255,.13)'; g.lineWidth = 1;
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1.2;
     for (let x = T.x0 - sp + o; x < T.x1 + sp; x += sp) { g.beginPath(); g.moveTo(x, T.y0 + 2); g.lineTo(x, T.y1 - 2); g.stroke(); }
-    g.fillStyle = 'rgba(127,232,255,.75)'; g.font = `5px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (let i = 0; i < 3; i++) { const ax = T.x0 + (T.x1 - T.x0) * (i + .5) / 3 + (o - sp / 2) * T.dir * .6; g.fillText(T.dir > 0 ? '›' : '‹', ax, (T.y0 + T.y1) / 2); }
+    const cs = 26, co = ((T.belt % cs) + cs) % cs;
+    g.strokeStyle = `rgba(127,232,255,${pulse})`; g.lineWidth = 3; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (let x = T.x0 - cs + co; x < T.x1 + cs; x += cs) { const t = 7 * T.dir; g.beginPath(); g.moveTo(x - t, my - hh * .75); g.lineTo(x, my); g.lineTo(x - t, my + hh * .75); g.stroke(); }
     g.restore();
     if (T.flash > 0) glow(218, (T.y0 + T.y1) / 2, 40, 'rgba(127,232,255,.35)'); }
-  if (KB.flash > 0) glow(KB.x, KB.y, 20, 'rgba(255,255,255,.45)');
-  if (SB.flash > 0) glow(SB.x, SB.y, 16, 'rgba(255,90,90,.5)');
+  for (const S of SBS) if (S.flash > 0) glow(S.x, S.y, 16, 'rgba(255,90,90,.5)');
   // shuffle lights after G-A-I-N-S
   if (G.shuffleT > 0 && !chill) {
     const a = Math.min(1, G.shuffleT / 2);
