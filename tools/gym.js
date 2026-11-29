@@ -18,7 +18,7 @@ const PR_TIME = 14;
 function gymReset() {
   Object.assign(G, { legDay: false, skipped: 0, legDays: 0, neverT: 0, jellyT: 0, cardio: 0, crush: 0, creatine: 0, plates: 0, wagmi: 0,
     shuffleT: 0, stares: 0, selfies: 0, windowT: 0, tvT: 0, tvI: (Math.random() * GYM_TV.length) | 0, gruntCool: 0, alarmT: 0,
-    reps: 0, prs: 0, lunkT: 0, lunkPot: 0, lunkShots: 0, lunkWhoop: 0, att: null, attCool: 0, prLb: 315, liftsGood: 0, tvMsg: null });
+    reps: 0, prs: 0, lunkT: 0, lunkAge: 0, lunkPot: 0, lunkShots: 0, lunkWhoop: 0, att: null, attCool: 0, prLb: 315, liftsGood: 0, tvMsg: null });
   LUNKT.s.on = true; LUNKT.fall = 0; LUNKT.resetT = 0;
   TREAD.rides = 0; TREAD.steps = 0; TREAD.dir = -1;
   for (const S of SBS) Object.assign(S, { d: 0, v: 0, wob: 0, hits: 0, rattles: 0, flurry: 0, flurryT: -9 });
@@ -125,14 +125,15 @@ function attTick(dt) {
 }
 // LUNK ALARM mode: the LUNK target under the alarm drops, the lights go down to a purple glow, the alarm's beacon
 // sweeps the gym, every point is doubled, and each ramp in the mode pays the LUNK CLIMB jackpot, which climbs each time
-const LUNK_TIME = 22;
+// 15 s to start, each ramp in the mode adds 3 s, up to 24 s in all
+const LUNK_TIME = 15, LUNK_MAX = 24;
 function lunkHit(b, vn) {
   if (vn > -25 || !LUNKT.s.on) return;
   LUNKT.s.on = false; LUNKT.fall = .001; SFX.clank(); shake(4); vibrate(18);
   burst(LUNKT.x, LUNKT.y - DK, 10, ['#b46bff', '#ff4040', '#ffffff'], 80, 0, .5);
   if (G.mode !== 'play') { LUNKT.resetT = 3; return; }
   addScore(5000, LUNKT.x, LUNKT.y);
-  G.lunkT = LUNK_TIME; G.lunkPot = 15000; G.lunkShots = 0; G.lunkWhoop = 2.6; G.alarmT = 0;
+  G.lunkT = LUNK_TIME; G.lunkAge = 0; G.lunkPot = 15000; G.lunkShots = 0; G.lunkWhoop = 1.4; G.alarmT = 0;
   SFX.siren(); cap('LUNK ALARM', '🚨', '#c58bff', 1.25, 2.2); tvMsg('LUNK ALARM', '#ff4040', 2.6, 'double aura · ramps climb');
   float(LUNKT.x - 20, LUNKT.y - 30, pick(['who dropped the deadlift', 'GRUNT DETECTED', 'too much chalk', 'lunk spotted']), '#e0c8ff');
   setTimeout(() => G.lunkT > 0 && cap('2X AURA · HIT THE RAMPS', '💜', '#c58bff', 1, 1.5), 1300);
@@ -140,13 +141,18 @@ function lunkHit(b, vn) {
 function lunkShot(R) {
   if (!(G.lunkT > 0) || G.mode !== 'play') return;
   G.lunkShots++; const e = R.pts[R.pts.length - 1]; addScore(G.lunkPot, e[0], e[1] - 30);
-  cap('LUNK CLIMB ' + (G.lunkPot / 1000) + 'K', '🧗', '#c58bff', 1.05, 1.3); SFX.win(); G.lunkPot += 10000; G.lunkT = Math.min(LUNK_TIME, G.lunkT + 3);
+  cap('LUNK CLIMB ' + (G.lunkPot / 1000) + 'K', '🧗', '#c58bff', 1.05, 1.3); SFX.win(); G.lunkPot += 10000; G.lunkT = Math.min(LUNK_MAX, G.lunkT + 3);
+}
+function lunkKlaxon(l) {
+  hold(740, 740, l, 'square', .035); hold(554, 554, l, 'square', .035, l);
+  hold(370, 370, l, 'sawtooth', .025); hold(277, 277, l, 'sawtooth', .025, l);
 }
 function lunkTick(dt) {
   if (LUNKT.fall > 0 && LUNKT.fall < 1) LUNKT.fall = Math.min(1, LUNKT.fall + dt * 4);
   if (G.lunkT > 0) {
-    G.lunkT -= dt; G.lunkWhoop -= dt;
-    if (G.lunkWhoop <= 0) { G.lunkWhoop = 2.6; tone(620, 940, .3, 'sawtooth', .022); tone(940, 620, .3, 'sawtooth', .022, .3); }
+    G.lunkT -= dt; G.lunkAge += dt; G.lunkWhoop -= dt;
+    // the alarm sounds the whole time the mode runs, a two-tone klaxon that hurries up in the last 4 seconds
+    if (G.lunkWhoop <= 0) { const hurry = G.lunkT < 4; G.lunkWhoop = hurry ? .6 : 1.1; lunkKlaxon(hurry ? .14 : .24); }
     if (G.lunkT <= 0 || G.mode !== 'play') {
       G.lunkT = 0; LUNKT.resetT = 6;
       if (G.mode === 'play') { cap('LUNK ALARM OFF · ' + G.lunkShots + ' CLIMBS', '🚨', '#c58bff', 1, 1.5); SFX.oneDown(); }
@@ -363,7 +369,7 @@ function drawGymTop() {
 }
 // LUNK ALARM mode: the gym goes dark purple, the alarm's two beams sweep round, and the balls glow so they stay easy to see
 function drawLunkMode() {
-  const k = Math.min(1, (LUNK_TIME - G.lunkT) / .5, G.lunkT / .8, 1), ax = LUNK.x, ay = LUNK.y - DK - 2, a0 = G.time * 2.6, R = 560;
+  const k = Math.min(1, (G.lunkAge || 0) / .5, G.lunkT / .8, 1), ax = LUNK.x, ay = LUNK.y - DK - 2, a0 = G.time * 2.6, R = 560;
   g.save();
   g.globalCompositeOperation = 'multiply';
   g.fillStyle = `rgb(${255 - 125 * k | 0},${255 - 165 * k | 0},${255 - 60 * k | 0})`; g.fillRect(X_MIN, Y_MIN, VIEW_W, Y_MAX - Y_MIN);

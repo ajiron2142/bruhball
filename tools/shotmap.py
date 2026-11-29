@@ -121,8 +121,8 @@ def variant_b():
     for i, c in enumerate('GAIN'): rect(150 + i * 34, 52, 166 + i * 34, 80, BLOCK); text(158 + i * 34, 92, c, 9, INK, 'Bold')
     skill_shot((262, 50))
     for x, y in ((250, 128), (300, 116), (284, 168)): circle(x, y, 14, BLOCK, 'POP', sz=7)
-    line([(80, 200), (122, 186)], '#3b3e45', 10); circle(80, 200, 4, '#3b3e45'); text(104, 172, 'UPPER FLIPPER', 7, INK, 'Bold')
-    rect(150, 104, 196, 114, BLOCK, None); text(173, 124, 'LUNK TARGET', 7, INK, 'Bold')
+    # no upper flipper: the LUNK target sits on the deck edge at the top of the treadmill, facing down the belt
+    rect(184, 238, 232, 250, '#c0392b', 'LUNK', sz=8)
     rect(330, 196, 386, 206, '#8f939c'); text(358, 186, 'COOL DOWN', 7, INK, 'Bold')
     # floor shots
     line([(33, 330), (33, 220)], '#b8bbc2', 26); line([(52, 330), (52, 236)], WALL, 3); text(33, 345, 'SLED', 8, INK, 'Bold')
@@ -136,29 +136,28 @@ def variant_b():
     circle(330, 420, 11, TOY, 'BAG', sz=7); line([(XR - 2, 420), (342, 420)], TOY, 3)
     # BULK wireform back down to the right inlane; the COOL DOWN rail crosses over to the left inlane
     line([(300, 180), (340, 160), (392, 240), (392, 470), (376, 520)], RET, 3, (9, 7)); head((392, 470), (376, 520), RET)
-    line([(96, 210), (100, 196)], RET, 3, (9, 7)); head((96, 210), (100, 196), RET)
+    line([(96, 210), (150, 186), (236, 146)], RET, 3, (9, 7)); head((150, 186), (236, 146), RET)
     line([(33, 220), (60, 200)], RET, 3, (9, 7)); head((33, 220), (60, 200), RET)
-    line([(208, 258), (208, 236)], RET, 3, (9, 7)); head((208, 258), (208, 236), RET)
+    line([(240, 252), (246, 330), (232, 600)], RET, 3, (9, 7)); head((246, 330), (232, 600), RET)
     line([(334, 206), (240, 236), (60, 380), (40, 520)], RET, 3, (9, 7)); head((60, 380), (40, 520), RET)
     line([(383, 250), (360, 236), (300, 236)], RET, 3, (9, 7)); head((360, 236), (300, 236), RET)
-    arrow((122, 186), (173, 116), LCOL, -10, 2.6)
     for tgt, bend in (((383, 335), -40), ((304, 338), -14), ((212, 334), 0), ((330, 432), -10)): arrow(LF, tgt, LCOL, bend)
     for tgt, bend in (((33, 335), 40), ((112, 338), 14), ((204, 334), 0), ((150, 410), 10)): arrow(RF, tgt, RCOL, bend)
-    for n, (x, y) in enumerate(((33, 360), (112, 360), (208, 350), (304, 360), (383, 360), (330, 446), (150, 438), (173, 140)), 1): badge(x, y, n)
+    for n, (x, y) in enumerate(((33, 360), (112, 360), (208, 350), (304, 360), (383, 360), (330, 446), (150, 438), (166, 244)), 1): badge(x, y, n)
     return [
         ('1', 'SLED PUSH lane', 'Right flipper', 'Up the left side onto the deck. Short of the top, it rolls back down to you.'),
-        ('2', 'LEG DAY ramp', 'Right flipper', 'Onto the deck, right to the upper flipper.'),
-        ('3', 'TREADMILL (centre)', 'Either flipper', 'The way up the middle. The belt runs against the ball: a clean, hard shot runs it onto the deck, a weak one is thrown back.'),
+        ('2', 'LEG DAY ramp', 'Right flipper', 'Up onto the deck and down into the pops. Everything on the deck leaves by the COOL DOWN rail, which crosses to the left inlane, set up for BULK.'),
+        ('3', 'TREADMILL (centre)', 'Either flipper', 'The belt runs against the ball. A clean, hard shot runs the whole belt and hits the LUNK target at the top; a weak one is thrown back.'),
         ('4', 'BULK ramp', 'Left flipper', 'Over the deck and back down to the RIGHT inlane, so the right flipper is set up for LEG DAY. BULK, LEG DAY in a row is a SUPERSET.'),
         ('5', 'Right lane', 'Left flipper', 'Up the right side into the pops.'),
         ('6', 'SPEED BAG', 'Left flipper', 'Right side, under the COOL DOWN exit. It rattles back at the ball; 4 hits is a FLURRY.'),
         ('7', 'DEADLIFT plates', 'Right flipper', 'Three drop plates angled across from the right flipper. All three down lights the LUNK target.'),
-        ('8', 'LUNK target (upstairs)', 'Upper flipper', 'The skill shot on the deck. Lit, it starts LUNK ALARM. Everything up here leaves by the COOL DOWN rail, which crosses to the left inlane, set up for BULK.'),
+        ('8', 'LUNK target (top of the treadmill)', 'Either flipper', 'The hardest shot on the table: only a full treadmill run reaches it. Lit by the DEADLIFT plates, it starts LUNK ALARM, and the ball comes back down the belt to the flippers.'),
     ]
 
 variant = sys.argv[1].upper(); out = sys.argv[2]
 shots = variant_a() if variant == 'A' else variant_b()
-title = {'A': 'Gym table greybox, variant A: one floor, classic flow', 'B': 'Gym table greybox, variant B: two floors, keeps the deck'}[variant]
+title = {'A': 'Gym table greybox, variant A: one floor, classic flow', 'B': 'Gym table greybox, variant B: two floors, two flippers'}[variant]
 itext(40, 30, title, 26, INK, 'SemiBold')
 itext(40, 64, 'Plain blocks, no art. Purple is this table\'s own toys. Mark it up: move, cut or add anything.', 15, MUTED)
 LX = 860; y = 120
