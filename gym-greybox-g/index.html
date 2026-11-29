@@ -2,13 +2,16 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Bruhball Gym Greybox G</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap">
 <style>
-/* Gym table, greybox of map F (orbit lanes, two built-in ramps, pops on the centre line): plain blocks so the shots, toys and flow can be judged
+/* Gym table, greybox G (uneven sides: two ramps on the left, one ramp and a sideways SHAKER on the right): plain blocks so the shots, toys and flow can be judged
    before any art. One full-screen canvas; HTML panels for title, pause, the feel panel and game over.
    A single neutral look on purpose (it is a block-out), so it ignores light/dark themes and sets every color itself. */
 :root{
@@ -72,18 +75,18 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:
 
 <div class="overlay" id="title">
   <div class="brand">
-    <div class="eyebrow">Gym table · greybox G · built for fun</div>
+    <div class="eyebrow">Gym table · greybox G · uneven sides</div>
     <h1>BRUHBALL</h1>
     <p>Plain blocks, real shots. Judge the flow and the feel before any art goes on.</p>
   </div>
   <div class="card">
     <ul class="help">
       <li><b>Tap left or right</b> to flip that side. <b>Hold</b> to pull the plunger.</li>
-      <li class="more"><b>Skill shot:</b> plunge through the lit GAIN lane. Flip to move it.</li>
-      <li class="more"><b>Ramps cross over</b> and come back to the flipper that shot them. Same ramp again is REPS, swap sides for a SUPERSET.</li>
-      <li class="more"><b>Shoot the middle</b> to sink the SHAKER. It fires the ball into the pops.</li>
-      <li class="more"><b>Three ramps or orbits</b> light PUMP PARTY. Sink the SHAKER for 3-ball multiball: every ramp is a JACKPOT.</li>
-      <li class="more"><b>Drop the three DEADLIFT plates</b>, then sink the SHAKER for LUNK ALARM.</li>
+      <li class="more"><b>Skill shot:</b> plunge so the ball drops onto the TIRE. Five hits flip it for a bigger multiplier.</li>
+      <li class="more"><b>Three ramps:</b> LEG DAY and CALF RAISE on the left, BULK on the right. Same ramp again is REPS, a different one is a SUPERSET.</li>
+      <li class="more"><b>The SHAKER</b> (right, beside BULK) fires the ball sideways into the pops. The pops in the middle can also be hit straight on.</li>
+      <li class="more"><b>Hit all three ramps and an orbit</b> to light PUMP PARTY, then sink the SHAKER for 3-ball multiball.</li>
+      <li class="more"><b>Drop the three DEADLIFT plates</b> (low left), then sink the SHAKER: LUNK ALARM, and a power shot through all the pops.</li>
     </ul>
     <div class="presets" role="group" aria-label="Feel"><button class="btn dim" type="button" data-preset="bruh">Bruh</button><button class="btn dim" type="button" data-preset="arcade">Arcade</button><button class="btn dim" type="button" data-preset="real">Real</button><button class="btn dim" type="button" data-preset="fried">Deep fried</button></div>
     <p class="presetNote"></p>
@@ -212,40 +215,48 @@ SLING.forEach((s, i) => { seg(...s.A, ...s.B, { e: .4 }); seg(...s.B, ...s.C, { 
 const LANE_TOP = 196, MX = x => 436 - x;
 chain([[76, 346], [76, LANE_TOP]], { t: 2.5 });
 chain([[360, 346], [360, LANE_TOP]], { t: 2.5 });
-// built-in ramp mouths: one solid block from each lane wall to its ramp, and a wedge on the inside. No gaps, no loose posts.
-// Block tops slope down toward the mouth, so nothing can sit on them.
+// built-in ramp mouths: solid blocks between the mouths, peaked on top so nothing can sit on them. No gaps, no loose posts.
+// The left side has two ramps side by side (LEG DAY outside, CALF RAISE inside); the right has BULK beside the SHAKER.
 const BLOCKS = [
-  [[76, 280], [102, 298], [102, 330], [94, 346], [76, 346]],
-  [[170, 310], [170, 330], [176, 346], [184, 346]],
+  [[124, 346], [124, 324], [130, 298], [136, 324], [136, 346]],      // between LEG DAY and CALF RAISE
+  [[176, 346], [176, 322], [182, 300], [190, 346]],                  // inside CALF RAISE
+  [[312, 346], [312, 320], [318, 312], [324, 346]],                  // between the SHAKER and BULK
 ];
-BLOCKS.push(...BLOCKS.map(P => P.map(([x, y]) => [MX(x), y])));
 for (const P of BLOCKS) chain([...P, P[0]], { t: 2.5, draw: false });
 // SPIN BIKE: a spinner across the SPIN CLASS lane. Every turn pays; a hard shot through it is a SWEAT.
 const SPIN = { y: 249, x0: 362, x1: 422, ang: 0, w: 0, turns: 0, flash: 0 };
 // LUNK has no target of its own here: the DEADLIFT plates light it, and the SHAKER cashes it in.
-const LUNK = { x: 218, y: 290, lit: false, cool: 0, flash: 0 };
-// SHAKER: a scoop straight up the middle, where a centre shot from either flipper goes. It holds the ball for a
-// moment, shakes, then fires it up into the pop nest. It also starts PUMP PARTY (multiball) and LUNK ALARM.
-const SHAKER = { x: 218, y: 290, ex: 218, ey: 250, ux: .2, uy: -.98, sp: 700, side: 1, flash: 0, sinks: 0, queue: 0, queueT: 0,
-  walls: [[194, 314], [202, 302], [202, 280], [218, 268], [234, 280], [234, 302], [242, 314]] };
+const LUNK = { x: 296, y: 286, lit: false, cool: 0, flash: 0 };
+// SHAKER: a scoop on the right, on the left flipper's upper shot (the one just inside BULK). It holds the ball for a
+// moment, shakes, then fires it SIDEWAYS across the table into the pops. It starts PUMP PARTY and LUNK ALARM.
+// Lit LUNK makes the eject a POWER SET: harder, and it pays double on every pop it touches for a few seconds.
+const SHAKER = { x: 296, y: 286, ex: 278, ey: 258, ux: -.731, uy: -.682, sp: 560, power: 950, side: 1, flash: 0, sinks: 0, queue: 0, queueT: 0, powerT: 0,
+  walls: [[272, 314], [280, 302], [280, 280], [296, 268], [312, 280], [312, 302], [312, 312]] };
 chain(SHAKER.walls, { t: 2.5, e: .3, draw: false });
-// GAIN lanes across the top
-const LANE_X = [200, 228, 256, 284], LANE_Y = 62, LETTERS = 'GAIN';
-for (const x of [186, 214, 242, 270, 298]) seg(x, 48, x, 76, { t: 2.5, e: 0.5, kind: 'post' });
-// the pop nest sits right above the SHAKER: each sink fires the ball between the low pair into the top one, so it sprays round all three
-const POPS = [{ x: 188, y: 206, r: 15 }, { x: 248, y: 206, r: 15 }, { x: 218, y: 166, r: 15 }];
+// the pops: one on the centre line (both flippers hit it straight on), two above it to the left, where the SHAKER sprays
+const POPS = [{ x: 214, y: 236, r: 15 }, { x: 176, y: 196, r: 15 }, { x: 232, y: 176, r: 15 }];
 POPS.forEach((p, i) => { p.flash = 0; p.cool = 0; circs.push({ x: p.x, y: p.y, r: p.r, e: .5, kind: 'pop', id: i }); });
-// DEADLIFT plates: three drop targets on the right flipper's mid line, angled to face it (a slope, so nothing rests on them).
-// The left flipper's matching band is left open, so its shots run clean up to BULK.
-const PU = [.894, -.447], PN = [.447, .894];
+// DEADLIFT plates: three drop targets low on the left, above the sling, facing down and right toward the flippers.
+// The left flipper hits them with a shot off the base of the flipper; slings and pops spray balls into them too.
+const PU = [.866, -.5], PN = [.5, .866];
 const PL = 6;   // half the face of one plate
 // an invisible one-way skin just behind the row, so a ball landing from above rolls off it instead of dropping into a dropped plate's slot
 // Hidden cover over the middle plate's slot, used only while that slot is a closed notch (middle down, both
 // outer plates standing), so a ball can't sit in it. Any other time it is off, so dropped plates are fully open.
-const SKIN = seg(146.4, 391.2, 185.2, 371.8, { oneway: true, t: 2, draw: false, kind: 'post' });
-const PLATES = [[154, 393], [168, 386], [182, 379]].map(([x, y], i) => ({ x, y, fall: 0, s: seg(x - PU[0] * PL, y - PU[1] * PL, x + PU[0] * PL, y + PU[1] * PL, { kind: 'plate', id: i, t: 3, e: .35, draw: false }) }));
+const PLATE_AT = [[92, 440], [105, 432.5], [118, 425]];
+const SKIN = seg(PLATE_AT[0][0] - PU[0] * 7 - PN[0] * 5, PLATE_AT[0][1] - PU[1] * 7 - PN[1] * 5, PLATE_AT[2][0] + PU[0] * 7 - PN[0] * 5, PLATE_AT[2][1] + PU[1] * 7 - PN[1] * 5, { oneway: true, t: 2, draw: false, kind: 'post' });
+const PLATES = PLATE_AT.map(([x, y], i) => ({ x, y, fall: 0, s: seg(x - PU[0] * PL, y - PU[1] * PL, x + PU[0] * PL, y + PU[1] * PL, { kind: 'plate', id: i, t: 3, e: .35, draw: false }) }));
 // SPEED BAG: hangs off the left wall under the SLED lane, where orbits come down, springs back at the ball
 const SB = { push: [300, -160], rest: 0, px: 40, py: 398, ax: 1, ay: 0, K: 420, r: 13, d: 0, v: 0, lo: -6, hi: 9, x: 40, y: 398, vx: 0, vy: 0, wob: 0, cool: 0, flash: 0, hits: 0, rattles: 0, flurry: 0, flurryT: -9 };
+// TIRE: a big truck tire hanging at the top on a stiff spring. Balls dropping off the plunge, out of the pops or past
+// them heave it; five heaves FLIP it for +1 multiplier (up to 5x). The first thing a plunge hits being the TIRE is the skill shot.
+const TIRE = { push: [140, 160], rest: 0, px: 218, py: 96, ax: 0, ay: -1, K: 260, r: 17, d: 0, v: 0, lo: -6, hi: 12, x: 218, y: 96, vx: 0, vy: 0, wob: 0, cool: 0, flash: 0, hits: 0, rattles: 0, heave: 0, flips: 0 };
+// MED BALL: a captive ball in a short slot low on the right. Knock it up the slot hard enough and it SLAMS the
+// top; every third SLAM relights the SPOTTER.
+const MED = { push: [-200, -200], rest: 0, px: 328, py: 450, ax: .5, ay: -.866, K: 24, r: 9, d: 0, v: 0, lo: -2, hi: 34, x: 328, y: 450, vx: 0, vy: 0, wob: 0, cool: 0, flash: 0, hits: 0, rattles: 0, slams: 0, grav: true };
+{ const n = [MED.ay, -MED.ax], off = MED.r + 3;   // the slot's two side walls and its back
+  for (const k of [-1, 1]) seg(MED.px + n[0] * off * k + MED.ax * -8, MED.py + n[1] * off * k + MED.ay * -8, MED.px + n[0] * off * k + MED.ax * (MED.hi + 12), MED.py + n[1] * off * k + MED.ay * (MED.hi + 12), { t: 2.5 });
+  seg(MED.px + n[0] * off + MED.ax * (MED.hi + 12), MED.py + n[1] * off + MED.ay * (MED.hi + 12), MED.px - n[0] * off + MED.ax * (MED.hi + 12), MED.py - n[1] * off + MED.ay * (MED.hi + 12), { t: 3 }); }
 // BENCH: a heavy bar on a spring above the right sling. Orbits and SPIN CLASS shots drop onto it; every press is a rep.
 const BENCH = { push: [-280, -240], rest: 0, px: 397, py: 424, ax: 0, ay: 1, K: 300, r: 11, d: 0, v: 0, lo: -6, hi: 14, x: 397, y: 424, vx: 0, vy: 0, wob: 0, cool: 0, flash: 0, hits: 0, rattles: 0, reps: 0 };
 // SPOTTER: a kickback in the left outlane, lit at the start of every ball and by a BENCH PR
@@ -279,12 +290,17 @@ function mkRamp(o) {
   });
   return Object.assign(o, { pts, s, L, crest: o.crest ?? 100, lit: 0 });
 }
-// Two crossing ramps with wide mouths. The DEADLIFT plates guard the front of LEG DAY. LEG DAY (left mouth, the right flipper's shot) climbs over the top and drops down the right side
-// onto the RIGHT inlane, so the same flipper can shoot it again. BULK is its mirror. They cross over the pops.
-const LEG_CTRL = [[136, 330], [136, 250], [134, 170], [142, 110], [162, 86], [192, 84], [238, 108], [300, 160], [350, 200], [364, 260], [366, 340], [370, 440], [374, 510], [378, 562]];
+// Three ramps, each on a clean flipper shot. LEG DAY (far left, the right flipper's tip shot) climbs over the top and drops down
+// the right side onto the RIGHT inlane, so the same flipper can shoot it again. CALF RAISE (just inside it, the right flipper's
+// mid shot) is short and steep: it curls back down the left onto the LEFT inlane. BULK (right, the left flipper's tip shot)
+// crosses over the top and comes down the left side onto the LEFT inlane, so the left flipper can shoot it again.
 const RAMPS = [
-  mkRamp({ name: 'LEG DAY', mx0: 102, mx1: 170, my: 330, h: 50, zEnd: 4, drop: 90, crest: 80, out: 'inR', ctrl: LEG_CTRL }),
-  mkRamp({ name: 'BULK', mx0: MX(170), mx1: MX(102), my: 330, h: 56, zEnd: 4, drop: 90, crest: 80, out: 'inL', ctrl: LEG_CTRL.map(([x, y]) => [MX(x), y]) }),
+  mkRamp({ name: 'LEG DAY', mx0: 80, mx1: 124, my: 330, h: 54, zEnd: 4, drop: 90, crest: 80, out: 'inR',
+    ctrl: [[102, 330], [100, 250], [102, 170], [114, 110], [146, 76], [200, 64], [256, 78], [304, 116], [344, 164], [366, 236], [368, 340], [372, 440], [376, 510], [378, 562]] }),
+  mkRamp({ name: 'CALF RAISE', mx0: 136, mx1: 176, my: 330, h: 40, zEnd: 4, drop: 80, crest: 70, out: 'inL',
+    ctrl: [[156, 330], [156, 272], [150, 230], [130, 204], [104, 206], [90, 236], [86, 300], [82, 380], [72, 460], [62, 520], [58, 566]] }),
+  mkRamp({ name: 'BULK', mx0: 324, mx1: 358, my: 330, h: 56, zEnd: 4, drop: 90, crest: 80, out: 'inL',
+    ctrl: [[340, 330], [342, 250], [338, 170], [322, 112], [288, 80], [238, 66], [186, 72], [140, 98], [100, 142], [72, 206], [62, 290], [60, 370], [58, 450], [58, 512], [58, 562]] }),
 ];
 const ORBIT_PATH = [[44, LANE_TOP], [40, 150], [32, 110], [50, 58], [102, 36], [218, 34], [334, 36], [386, 58], [404, 110], [396, 150], [392, LANE_TOP], [392, LANE_TOP + 8]];
 const ORBITS = [
@@ -292,8 +308,8 @@ const ORBITS = [
   mkRamp({ name: 'SPIN CLASS', orbit: true, mx0: 360, mx1: XLANE, my: LANE_TOP, h: 0, zEnd: 0, drop: 1, crest: 90, out: 'deck', ctrl: ORBIT_PATH.slice(0, -1).reverse().concat([[44, LANE_TOP + 8]]) }),
 ];
 const RIDES = [...RAMPS, ...ORBITS];
-// inlane rollovers: the left one lights LEG DAY, the right one lights BULK (each lights the OTHER flipper's ramp)
-const INLANES = [{ x: 97, y: 591, ramp: 0, flash: 0 }, { x: 339, y: 591, ramp: 1, flash: 0 }];
+// inlane rollovers: each lights the ramps the OTHER flipper shoots (left: LEG DAY and CALF RAISE, right: BULK)
+const INLANES = [{ x: 97, y: 591, ramp: [0, 1], flash: 0 }, { x: 339, y: 591, ramp: [2], flash: 0 }];
 // SPOTTER lift: the bag hangs over the top of the left outlane, so a plain kick straight up could hit it and fall
 // back down. Instead the spotter carries the ball up the outlane on a short wire, over the guide, and drops it
 // back into play heading for the middle of the table.
@@ -305,11 +321,11 @@ const PF = [[XL, 684], [XL, 110], ...ARC, [XR, 110], [XR, 684]];
 
 /* ================= state ================= */
 const G = { mode: 'title', paused: false, time: 0, steps: 0, score: 0, best: +(lsGet('bruhball-greybox-g-best') || 0) || 0, balls: 3, ballNo: 1, mult: 1,
-  lanes: [0, 0, 0, 0], skill: 0, skillT: 0, charge: 0, autoT: 0, saveT: 0, saveUsed: false, launched: false, ballT: 0,
+  skillT: 0, charge: 0, autoT: 0, saveT: 0, saveUsed: false, launched: false, ballT: 0,
   combo: 0, comboT: 0, lastRamp: '', lastRampT: -9, lunkT: 0, lunkAge: 0, lunkPot: 0, lunkShots: 0, lunkWhoop: 0, drainT: 0, hint: 1, boomCool: 0, spinBoostT: 0, orbits: 0,
-  reps: 0, pump: 0, pumpLit: false, mb: false, mbSave: 0, jack: 25000, jacks: 0 };
+  reps: 0, pump: 0, circuit: {}, pumpLit: false, mb: false, mbSave: 0, jack: 25000, jacks: 0 };
 let balls = [];
-function mkBall(x, y) { return { x, y, vx: 0, vy: 0, r: BR0, stillT: 0, laneIn: [0, 0, 0, 0], inl: [0, 0], ramp: null, hold: 0, z: 0, trail: [] }; }
+function mkBall(x, y) { return { x, y, vx: 0, vy: 0, r: BR0, stillT: 0, inl: [0, 0], ramp: null, hold: 0, z: 0, trail: [] }; }
 const cam = { x: X_MIN, y: Y_MAX - 220 };
 const parts = [], floats = [], caps = [];
 let shakeA = 0, hitStop = 0, kickX = 0, kickY = 0;
@@ -407,26 +423,28 @@ function addScore(n, x, y, show = true) { const v = Math.round(n * G.mult * (G.l
 
 /* ================= game flow ================= */
 function resetTable() {
-  G.score = 0; G.ballNo = 1; G.mult = 1; G.lanes = [0, 0, 0, 0]; G.combo = 0; G.comboT = 0; G.lastRamp = ''; G.lastRampT = -9;
+  G.score = 0; G.ballNo = 1; G.mult = 1; G.combo = 0; G.comboT = 0; G.lastRamp = ''; G.lastRampT = -9;
   G.lunkT = 0; LUNK.lit = false; PLATES.forEach(p => { p.s.on = true; p.fall = 0; }); RAMPS.forEach(R => { R.lit = 0; });
   parts.length = floats.length = caps.length = 0;
   hitStop = 0; shakeA = 0; kickX = kickY = 0; acc = 0; fxSeed = 1;
   Object.assign(SB, { rest: 0, d: 0, v: 0, x: SB.px, y: SB.py, vx: 0, vy: 0, wob: 0, cool: 0, flash: 0, hits: 0, rattles: 0, flurry: 0, flurryT: -9 });
   Object.assign(BENCH, { rest: 0, d: 0, v: 0, x: BENCH.px, y: BENCH.py, vx: 0, vy: 0, wob: 0, cool: 0, flash: 0, hits: 0, rattles: 0, reps: 0 });
+  Object.assign(TIRE, { rest: 0, d: 0, v: 0, x: TIRE.px, y: TIRE.py, vx: 0, vy: 0, wob: 0, cool: 0, flash: 0, hits: 0, rattles: 0, heave: 0, flips: 0 });
+  Object.assign(MED, { rest: 0, d: 0, v: 0, x: MED.px, y: MED.py, vx: 0, vy: 0, wob: 0, cool: 0, flash: 0, hits: 0, rattles: 0, slams: 0 });
   SPOT.lit = true; SPOT.flash = 0; G.spinBoostT = 0; G.orbits = 0;
-  G.reps = 0; G.pump = 0; G.pumpLit = false; G.mb = false; G.mbSave = 0; G.jack = 25000; G.jacks = 0;
-  Object.assign(SHAKER, { side: 1, flash: 0, sinks: 0, queue: 0, queueT: 0 }); Object.assign(SPIN, { ang: 0, w: 0, turns: 0, flash: 0 });
+  G.reps = 0; G.pump = 0; G.circuit = {}; G.pumpLit = false; G.mb = false; G.mbSave = 0; G.jack = 25000; G.jacks = 0;
+  Object.assign(SHAKER, { side: 1, flash: 0, sinks: 0, queue: 0, queueT: 0, powerT: 0 }); Object.assign(SPIN, { ang: 0, w: 0, turns: 0, flash: 0 });
   for (const f of FLIP) { f.a = f.rest; f.w = 0; } prevL = prevR = false;
   LUNK.cool = 0; LUNK.flash = 0; G.lunkAge = 0; G.lunkPot = 0; G.lunkShots = 0; G.lunkWhoop = 0; G.skillT = 0; G.saveT = 0; G.drainT = 0; G.boomCool = 0;
 }
 function newBall() {
-  balls = [mkBall(436, 650)]; G.mode = 'plunger'; SPOT.lit = true; G.charge = 0; G.saveUsed = false; G.launched = false; G.autoT = 0; G.skill = 1 + G.ballNo % 3;   // A, I or N: the lanes a plunge can reach
+  balls = [mkBall(436, 650)]; G.mode = 'plunger'; SPOT.lit = true; G.charge = 0; G.saveUsed = false; G.launched = false; G.autoT = 0; G.skillOn = true;
 }
 function startGame() { resetTable(); newBall(); G.time = 0; cam.y = Y_MAX - viewH; show(null); G.paused = false; G.hint = 1; }
 function launchSpeed(p) { return 640 + p * 600; }
 function launch(p) {
   const b = balls[0]; b.vy = -launchSpeed(p); b.vx = 0; G.charge = 0;
-  G.mode = 'play'; G.hint = 0; G.skillT = 3.5; SFX.launch(p); shake(3); vibrate(10 + 20 * p);
+  G.mode = 'play'; G.hint = 0; G.skillT = G.skillOn ? 4 : 0; G.skillOn = false; SFX.launch(p); shake(3); vibrate(10 + 20 * p);
   if (!G.launched) { G.launched = true; G.saveT = 8; G.ballT = 0; }
 }
 function autoBall() {   // a fresh ball fired straight out of the plunger lane (multiball and its ball save)
@@ -508,7 +526,7 @@ function moveFlippers(dt) {
 }
 function stepBall(b, dt) {
   if (b.ramp) { rideRamp(b, dt); return; }
-  if (b.hold > 0) { b.hold -= dt; b.x = SHAKER.x + Math.sin(G.time * 70) * 1.2; b.y = SHAKER.y; b.vx = b.vy = 0; if (b.hold <= 0) shakerEject(b); return; }
+  if (b.hold > 0) { b.hold -= dt; b.x = SHAKER.x + Math.sin(G.time * 70) * 1.2; b.y = SHAKER.y + Math.cos(G.time * 55) * .8; b.vx = b.vy = 0; if (b.hold <= 0) shakerEject(b); return; }
   const px = b.x, py = b.y;
   b.vy += GRAV0 * FEEL.grav * dt;
   const damp = 1 - .06 * dt; b.vx *= damp; b.vy *= damp;
@@ -544,16 +562,15 @@ function stepBall(b, dt) {
       if (vn < -900) { stopFor(.015); kick(nx, ny, 1.5); }
     }
   }
-  sbTouch(SB, b, R0); sbTouch(BENCH, b, R0);
+  sbTouch(SB, b, R0); sbTouch(BENCH, b, R0); sbTouch(TIRE, b, R0); sbTouch(MED, b, R0);
   const sp2 = b.vx * b.vx + b.vy * b.vy;
   if (sp2 > MAXV0 * MAXV0) { const k = MAXV0 / Math.sqrt(sp2); b.vx *= k; b.vy *= k; }
   // sensors
-  for (let i = 0; i < 4; i++) { const inside = Math.abs(b.x - LANE_X[i]) < 12 && Math.abs(b.y - LANE_Y) < 9; if (inside && !b.laneIn[i]) laneHit(i); b.laneIn[i] = inside; }
   for (let i = 0; i < 2; i++) { const q = INLANES[i], inside = Math.hypot(b.x - q.x, b.y - q.y) < 11; if (inside && !b.inl[i]) inlaneHit(i); b.inl[i] = inside; }
   if (b.x > SPIN.x0 && b.x < SPIN.x1 && (py < SPIN.y) !== (b.y < SPIN.y)) spinHit(b);
   if (G.mode === 'play' && b.vy < 0) for (const R of RIDES) if (py >= R.my && b.y < R.my && b.x > R.mx0 + 2 && b.x < R.mx1 - 2) { enterRamp(b, R); return; }
   if (SPOT.lit && G.mode === 'play' && b.x < 40 && py < SPOT.y && b.y >= SPOT.y && b.vy > 0) spotterKick(b);
-  if (G.mode === 'play' && b.x > 204 && b.x < 232 && b.y < 300 && b.y > 270) shakerSink(b);
+  if (G.mode === 'play' && b.x > 282 && b.x < 310 && b.y < 300 && b.y > 270) shakerSink(b);
 }
 // balls knock each other about in multiball (equal mass, a little lively)
 function ballPair(a, b) {
@@ -599,25 +616,29 @@ function rampDone(b) {
   else { const sp = Math.max(220, v * .7); b.x = 58; b.y = 570; b.vx = .892 * sp; b.vy = .452 * sp; }
   if (G.mode !== 'play') return;
   G.combo = G.comboT > 0 ? Math.min(9, G.combo + 1) : 1; G.comboT = 4.5;
-  rideScored(end);
+  rideScored(end, R);
   if (R.orbit) { orbitDone(R, end); return; }
   const lit = R.lit > 0; R.lit = 0;
   addScore(2500 * (lit ? 2 : 1) * G.combo, end[0], end[1] - 20);
-  const other = R.name === 'BULK' ? 'LEG DAY' : 'BULK', quick = G.time - G.lastRampT < 6;
+  const quick = G.time - G.lastRampT < 6;
   if (quick && G.lastRamp === R.name) {   // REPS: the same ramp again straight away, each one worth more
     G.reps++; addScore(5000 * G.reps, end[0], end[1] - 40); cap('REPS x' + (G.reps + 1), '#2f7d4f', 1.05 + Math.min(.3, G.reps * .05), 1.3); SFX.win(); shake(3);
-  } else if (quick && G.lastRamp === other) { G.reps = 0; addScore(20000, end[0], end[1] - 40); cap('SUPERSET', '#7a45e0', 1.2, 1.7); SFX.big(); shake(4); }
+  } else if (quick && G.lastRamp) { G.reps = 0; addScore(20000, end[0], end[1] - 40); cap('SUPERSET', '#7a45e0', 1.2, 1.7); SFX.big(); shake(4); }
   else if (G.combo > 1) { G.reps = 0; cap('COMBO x' + G.combo, '#2f7d4f', 1 + G.combo * .04, 1.3); SFX.big(); shake(3); }
   else { G.reps = 0; cap(R.name + (lit ? ' (LIT)' : ''), lit ? '#9a6a00' : '#1d1d22', .9, 1.1); }
   G.lastRamp = R.name; G.lastRampT = G.time; SFX.lane(); vibrate(14); lunkShot(end[0], end[1]);
 }
 // every ramp or orbit: a JACKPOT in multiball, otherwise one step toward PUMP PARTY
-function rideScored(end) {
+// PUMP PARTY needs the full CIRCUIT: LEG DAY, CALF RAISE, BULK and either orbit, in any order
+const CIRCUIT = ['LEG DAY', 'CALF RAISE', 'BULK', 'ORBIT'];
+function rideScored(end, R) {
   if (G.mb) { addScore(G.jack, end[0], end[1] - 60); G.jacks++; cap('JACKPOT ' + (G.jack / 1000) + 'K', '#c77800', 1.2, 1.4); SFX.win(); shake(4); vibrate(20); G.jack += 5000; return; }
   if (G.pumpLit) return;
-  G.pump = Math.min(3, G.pump + 1);
-  if (G.pump >= 3) { G.pumpLit = true; cap('PUMP PARTY LIT · SINK THE SHAKER', '#c77800', 1, 1.8); SFX.win(); }
-  else float(218, 330, 'pump ' + G.pump + '/3');
+  const k = R.orbit ? 'ORBIT' : R.name;
+  if (G.circuit[k]) return;
+  G.circuit[k] = 1; G.pump = CIRCUIT.filter(n => G.circuit[n]).length;
+  if (G.pump >= 4) { G.pumpLit = true; cap('CIRCUIT DONE · PUMP PARTY LIT · SINK THE SHAKER', '#c77800', 1, 1.9); SFX.win(); }
+  else float(296, 340, 'circuit ' + G.pump + '/4');
 }
 // SHAKER: catch, shake, fire into the pops. Starts PUMP PARTY and LUNK ALARM when they're lit.
 function shakerSink(b) {
@@ -627,14 +648,19 @@ function shakerSink(b) {
   if (G.mb) { addScore(G.jack * 2, SHAKER.x, SHAKER.y - 60); G.jacks++; cap('SUPER JACKPOT ' + (G.jack * 2 / 1000) + 'K', '#c77800', 1.3, 1.6); SFX.big(); shake(5); }
   else if (G.pumpLit) startMultiball();
   else if (!LUNK.lit) cap('SHAKER', '#1d1d22', .9, 1);
-  if (LUNK.lit) lunkHit(b);
+  if (LUNK.lit) { lunkHit(b); b.power = true; }
 }
+// the eject goes out of the scoop's left side, across into the pops; a little spread so it isn't the same every time
 function shakerEject(b) {
-  SHAKER.side = -SHAKER.side; b.hold = 0; b.x = SHAKER.ex; b.y = SHAKER.ey; b.vx = SHAKER.ux * SHAKER.side * SHAKER.sp; b.vy = SHAKER.uy * SHAKER.sp;
-  b.stillT = 0; SFX.launch(.6); shake(2.5); kick(0, -1, 2);
+  SHAKER.side = -SHAKER.side; b.hold = 0; b.x = SHAKER.ex; b.y = SHAKER.ey;
+  // the POWER SET is aimed to run through all three pops (a heavier table needs it a hair higher)
+  const pw = b.power, sp = pw ? SHAKER.power : SHAKER.sp, a = pw ? (FEEL.grav > 1.2 ? -130 : -131) * Math.PI / 180 : Math.atan2(SHAKER.uy, SHAKER.ux) + SHAKER.side * .05;
+  b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; b.power = false;
+  if (pw) { SHAKER.powerT = 4; cap('POWER SET · POPS 2X', '#c0392b', 1.1, 1.4); SFX.big(); shake(5); stopFor(.05); kick(-1, -.4, 3); }
+  b.stillT = 0; SFX.launch(pw ? 1 : .6); shake(2.5); kick(-1, -.5, 2);
 }
 function startMultiball() {
-  G.pumpLit = false; G.pump = 0; G.mb = true; G.mbSave = 10; G.jack = 25000; G.jacks = 0;
+  G.pumpLit = false; G.pump = 0; G.circuit = {}; G.mb = true; G.mbSave = 10; G.jack = 25000; G.jacks = 0;
   cap('PUMP PARTY', '#c77800', 1.4, 2.2); SFX.pump(); shake(6); vibrate(40);
   SHAKER.queue = 1; SHAKER.queueT = 1.5; autoBall(); SPOT.lit = true;
 }
@@ -670,14 +696,7 @@ function spotterKick(b) {
 function laneShot(name, pts, x, y) { addScore(pts, x, y + 20); cap(name, '#1d1d22', .85, 1); SFX.lane(); vibrate(10); lunkShot(x, y + 40); }
 function inlaneHit(i) {
   if (G.mode !== 'play') return;
-  const q = INLANES[i]; q.flash = .4; RAMPS[q.ramp].lit = 6; addScore(200, q.x, q.y, false); SFX.tick(.6);
-}
-function laneHit(i) {
-  if (G.mode !== 'play') return;
-  if (G.skillT > 0 && i === G.skill) { G.skillT = 0; addScore(25000, LANE_X[i], LANE_Y + 30); cap('SKILL SHOT', '#2f7d4f', 1.15, 1.8); SFX.big(); shake(4); }
-  if (!G.lanes[i]) { G.lanes[i] = 1; addScore(500, LANE_X[i], LANE_Y); SFX.lane(); burst(LANE_X[i], LANE_Y, 6, ['#9a6cf0', '#ffffff'], 50); }
-  else addScore(100, LANE_X[i], LANE_Y, false);
-  if (G.lanes.every(v => v)) { G.lanes = [0, 0, 0, 0]; G.mult = Math.min(5, G.mult + 1); addScore(5000, 220, 70); cap('GAINS x' + G.mult, '#7a45e0', 1.1, 1.8); SFX.big(); shake(4); }
+  const q = INLANES[i]; q.flash = .4; for (const k of q.ramp) RAMPS[k].lit = 6; addScore(200, q.x, q.y, false); SFX.tick(.6);
 }
 function onSeg(b, s, vn, nx, ny) {
   if (s.kind === 'sling') {
@@ -704,7 +723,8 @@ function onPop(b, i, vn, nx, ny) {
   if (out < want) { b.vx += nx * (want - out); b.vy += ny * (want - out); }
   if (P.cool > 0) return;
   P.cool = .07; P.flash = .22; stopFor(.03); shake(3.5); kick(nx, ny, 2.5); vibrate(16);
-  addScore(100, P.x, P.y); SFX.pop(); burst(P.x + nx * 14, P.y + ny * 14, 6, ['#ffffff', '#c9cbd2'], 90, .35);
+  if (SHAKER.powerT > 0 && G.mode === 'play') { addScore(2000, P.x, P.y); P.flash = .35; burst(P.x, P.y, 10, ['#d9483b', '#ffffff'], 120, .4); } else addScore(100, P.x, P.y);
+  SFX.pop(); burst(P.x + nx * 14, P.y + ny * 14, 6, ['#ffffff', '#c9cbd2'], 90, .35);
 }
 // LUNK: the red target on the left flipper's line. Unlit, it just pays a little. Lit (all three plates down), it
 // starts LUNK ALARM: 15 s of double aura, every ramp or lane shot pays the LUNK CLIMB and adds 3 s, up to 24 s.
@@ -735,9 +755,11 @@ function lunkTick(dt) {
 // SPEED BAG and BENCH: a damped spring along one axis; the ball knocks it and it rattles back
 function sbStep(T, dt) {
   const C = 1.5;
-  T.v += (-T.K * T.d - C * T.v) * dt; T.d += T.v * dt;
+  if (T.grav) T.v += (GRAV0 * FEEL.grav * T.ay - T.K * T.d - C * T.v) * dt;
+  else T.v += (-T.K * T.d - C * T.v) * dt;
+  T.d += T.v * dt;
   if (T.d < T.lo) { T.d = T.lo; if (T.v < 0) { if (T.v < -30) sbRattle(T); T.v = -T.v * .85; } }
-  if (T.d > T.hi) { T.d = T.hi; if (T.v > 0) { if (T.v > 30) sbRattle(T); T.v = -T.v * .85; } }
+  if (T.d > T.hi) { T.d = T.hi; if (T.v > 0) { if (T.v > 30) sbRattle(T); if (T === MED) medSlam(T.v); T.v = -T.v * (T === MED ? .3 : .85); } }
   T.wob *= Math.exp(-4 * dt);
   T.x = T.px + T.ax * T.d; T.y = T.py + T.ay * T.d; T.vx = T.ax * T.v; T.vy = T.ay * T.v;
 }
@@ -751,7 +773,7 @@ function sbTouch(T, b, R0) {
   const d = Math.sqrt(d2) || 1e-4, nx = ex / d, ny = ey / d;
   const close = (b.vx - T.vx) * nx + (b.vy - T.vy) * ny, jab = T.vx * nx + T.vy * ny;
   resolve(b, nx, ny, R - d, .55, T.vx, T.vy, .002);
-  if (close < -25) (T === SB ? sbHit : benchHit)(T, -close, nx, ny, jab);
+  if (close < -25) (T === SB ? sbHit : T === TIRE ? tireHit : T === MED ? medHit : benchHit)(T, -close, nx, ny, jab);
 }
 function sbHit(T, sp, nx, ny, jab) {
   T.v -= (T.ax * nx + T.ay * ny) * Math.min(260, sp); T.wob = Math.min(3, sp / 70);
@@ -761,6 +783,32 @@ function sbHit(T, sp, nx, ny, jab) {
   addScore(jab > 40 ? 2500 : 1000, T.x, T.y - 16);
   T.flurry = G.time - T.flurryT < 3 ? T.flurry + 1 : 1; T.flurryT = G.time;
   if (T.flurry === 4) { addScore(15000, T.x + 40, T.y - 30); G.spinBoostT = 20; cap('FLURRY · SPIN BIKE x2', '#7a45e0', 1.05, 1.7); SFX.big(); }
+}
+// TIRE: every solid hit is a heave; five flip it. A hit straight off the plunge is the skill shot.
+function tireHit(T, sp, nx, ny) {
+  T.v -= (T.ax * nx + T.ay * ny) * Math.min(220, sp * .9); T.wob = Math.min(3, sp / 60);
+  if (T.cool > 0 || sp < 70) return;
+  T.cool = .25; T.flash = .25; T.hits++; SFX.clank(); vibrate(12); kick(nx, ny, 1.5); shake(2); burst(T.x, T.y + 10, 6, ['#9a6cf0', '#ffffff'], 70, .3);
+  if (G.mode !== 'play') return;
+  if (G.skillT > 0) { G.skillT = 0; addScore(25000, T.x, T.y + 30); cap('SKILL SHOT · TIRE TOSS', '#2f7d4f', 1.15, 1.8); SFX.big(); shake(4); }
+  T.heave++; addScore(750, T.x, T.y + 24);
+  if (T.heave >= 5) { T.heave = 0; T.flips++; G.mult = Math.min(5, G.mult + 1); addScore(10000, T.x, T.y + 40); cap('TIRE FLIP · x' + G.mult, '#7a45e0', 1.15, 1.8); SFX.big(); shake(4); T.v = 300; }
+  else float(T.x + 30, T.y + 10, 'heave ' + T.heave + '/5');
+}
+// MED BALL: a push up the slot pays a little; reaching the top hard is a SLAM
+function medHit(T, sp, nx, ny) {
+  T.v -= (T.ax * nx + T.ay * ny) * Math.min(520, sp * 1.1);
+  if (T.cool > 0 || sp < 60) return;
+  T.cool = .2; T.flash = .2; T.hits++; SFX.tick(.8); vibrate(8);
+  if (G.mode === 'play') addScore(250, T.x, T.y - 12, false);
+}
+function medSlam(v) {
+  if (v < 90 || MED.slamCool > 0) return;
+  MED.slamCool = .4; MED.flash = .35; SFX.clank(); shake(3); stopFor(.03); vibrate(18); burst(MED.px + MED.ax * (MED.hi + 10), MED.py + MED.ay * (MED.hi + 10), 8, ['#9a6cf0', '#ffffff'], 80, .35);
+  if (G.mode !== 'play') return;
+  MED.slams++; addScore(7500, MED.px + 20, MED.py - 40);
+  if (MED.slams % 3 === 0) { addScore(20000, MED.px, MED.py - 60); SPOT.lit = true; cap('WALL BALL x3 · SPOTTER LIT', '#7a45e0', 1.05, 1.7); SFX.big(); }
+  else cap('SLAM ' + (MED.slams % 3) + '/3', '#1d1d22', .9, 1);
 }
 function benchHit(T, sp, nx, ny) {
   T.v -= (T.ax * nx + T.ay * ny) * Math.min(300, sp * 1.2); T.wob = Math.min(3, sp / 70);
@@ -775,12 +823,12 @@ function update(dt) {
   if (TICK) TICK(G.steps);
   G.steps++; G.time += dt; readInput();
   if (G.mode === 'play') {
-    if (inL && !prevL) { SFX.flip(); vibrate(6); G.lanes = [G.lanes[1], G.lanes[2], G.lanes[3], G.lanes[0]]; }
-    if (inR && !prevR) { SFX.flip(); vibrate(6); G.lanes = [G.lanes[3], G.lanes[0], G.lanes[1], G.lanes[2]]; }
+    if (inL && !prevL) { SFX.flip(); vibrate(6); }
+    if (inR && !prevR) { SFX.flip(); vibrate(6); }
     if (!inL && prevL || !inR && prevR) SFX.flipBack();
   } else if (G.mode === 'plunger') {
-    if (inL && !prevL) { SFX.flip(); G.skill = 1 + (G.skill + 1) % 3; }
-    if (inR && !prevR) { SFX.flip(); G.skill = 1 + G.skill % 3; }
+    if (inL && !prevL) SFX.flip();
+    if (inR && !prevR) SFX.flip();
   }
   prevL = inL; prevR = inR;
   if (hitStop > 0) hitStop -= dt;
@@ -792,7 +840,7 @@ function update(dt) {
     }
     const ply = 664 + (G.mode === 'plunger' ? G.charge * 16 : 0);
     plSeg.ay = plSeg.by = ply; plSeg.y0 = ply - 20; plSeg.y1 = ply + 20;
-    for (let i = 0; i < SUB; i++) { moveFlippers(DT); sbStep(SB, DT); sbStep(BENCH, DT); for (const b of balls) stepBall(b, DT); for (let i = 0; i < balls.length; i++) for (let k = i + 1; k < balls.length; k++) ballPair(balls[i], balls[k]); }
+    for (let i = 0; i < SUB; i++) { moveFlippers(DT); sbStep(SB, DT); sbStep(BENCH, DT); sbStep(TIRE, DT); sbStep(MED, DT); for (const b of balls) stepBall(b, DT); for (let i = 0; i < balls.length; i++) for (let k = i + 1; k < balls.length; k++) ballPair(balls[i], balls[k]); }
     spinTick(dt);
     if (SHAKER.queue > 0 && G.mode === 'play') { SHAKER.queueT -= dt; if (SHAKER.queueT <= 0) { SHAKER.queue--; const nb = mkBall(SHAKER.ex, SHAKER.ey); balls.push(nb); shakerEject(nb); SHAKER.flash = .3; } }
   }
@@ -813,7 +861,7 @@ function update(dt) {
   SKIN.on = PLATES[0].s.on && PLATES[2].s.on && !PLATES[1].s.on;
   if (G.comboT > 0) G.comboT -= dt;
   if (G.skillT > 0) G.skillT -= dt;
-  LUNK.cool -= dt; LUNK.flash -= dt; SB.cool -= dt; SB.flash -= dt; BENCH.cool -= dt; BENCH.flash -= dt; G.boomCool -= dt;
+  LUNK.cool -= dt; LUNK.flash -= dt; SB.cool -= dt; SB.flash -= dt; BENCH.cool -= dt; BENCH.flash -= dt; TIRE.cool -= dt; TIRE.flash -= dt; MED.cool -= dt; MED.flash -= dt; MED.slamCool = (MED.slamCool || 0) - dt; SHAKER.powerT -= dt; G.boomCool -= dt;
   SPOT.flash -= dt; SPIN.flash -= dt;
   if (G.spinBoostT > 0) { G.spinBoostT -= dt; if (G.spinBoostT <= 0 && G.mode === 'play') float(392, 230, 'spin x2 over'); }
   if (G.mode === 'play') { G.ballT += dt; if (G.saveT > 0) G.saveT -= dt; if (G.mbSave > 0) G.mbSave -= dt; }
@@ -868,14 +916,18 @@ function drawWorld() {
   { const P = ORBITS[0].pts; line(P, 34, '#d6d4cd'); g.setLineDash([4, 5]); line(P, 1, '#a9a7a0'); g.setLineDash([]); }
   g.fillStyle = '#d6d4cd'; g.fillRect(XL + 2, LANE_TOP, 76 - XL - 4, 346 - LANE_TOP); g.fillRect(362, LANE_TOP, XLANE - 364, 346 - LANE_TOP);
   label('DRAIN', 218, 676, 7); label('OUT', 26, 650, 6); label('OUT', 410, 650, 6); label('PLUNGER', 436, 600, 6, C.text, -Math.PI / 2);
-  // GAIN lanes
-  for (let i = 0; i < 4; i++) {
-    const on = G.lanes[i], sk = (G.mode === 'plunger' || G.skillT > 0) && i === G.skill;
-    g.fillStyle = on ? C.toy : '#c5c3bc'; g.fillRect(LANE_X[i] - 10, LANE_Y - 9, 20, 18);
-    if (sk && Math.sin(G.time * 10) > -.3) { g.lineWidth = 2; g.strokeStyle = '#2f9a5a'; g.strokeRect(LANE_X[i] - 11, LANE_Y - 10, 22, 20); }
-    label(LETTERS[i], LANE_X[i], LANE_Y, 9, on ? '#ffffff' : C.text);
+  // TIRE on its chain, with the heave meter beside it
+  {
+    line([[TIRE.px, 30], [TIRE.x, TIRE.y - TIRE.r]], 2, '#6e7079');
+    const sk = G.mode === 'plunger' || G.skillT > 0;
+    g.beginPath(); g.arc(TIRE.x, TIRE.y, TIRE.r, 0, 6.29); g.fillStyle = TIRE.flash > 0 ? '#ffffff' : '#3b3e45'; g.fill();
+    g.beginPath(); g.arc(TIRE.x, TIRE.y, TIRE.r - 7, 0, 6.29); g.fillStyle = C.floor; g.fill();
+    if (sk && Math.sin(G.time * 10) > -.3) { g.lineWidth = 2; g.strokeStyle = '#2f9a5a'; g.beginPath(); g.arc(TIRE.x, TIRE.y, TIRE.r + 3, 0, 6.29); g.stroke(); }
+    label('TIRE', TIRE.x, TIRE.y, 6, C.text);
+    for (let i = 0; i < 5; i++) { g.fillStyle = i < TIRE.heave ? C.toy : '#c5c3bc'; g.fillRect(TIRE.px + 26 + i * 8, TIRE.py - 4, 6, 8); }
+    label('FLIP x' + Math.min(5, G.mult + 1), TIRE.px + 46, TIRE.py + 11, 5.5, C.toy);
+    if (sk) label('SKILL SHOT', TIRE.px - 44, TIRE.py, 6, '#2f9a5a');
   }
-  if (G.mode === 'plunger') label('SKILL SHOT', LANE_X[G.skill], LANE_Y + 18, 6, '#2f9a5a');
   // SPIN BIKE: a flat plate across the lane, drawn edge-on as it turns
   {
     const k = Math.abs(Math.cos(SPIN.ang * Math.PI * 2)), boost = G.spinBoostT > 0 && (G.spinBoostT > 4 || Math.sin(G.time * 12) > 0);
@@ -886,17 +938,19 @@ function drawWorld() {
   // SHAKER scoop: a cup open at the bottom, lit when it will start something
   {
     const bl = Math.sin(G.time * 8) > 0, hot = G.pumpLit || LUNK.lit || G.mb, red = LUNK.lit && !G.pumpLit && !G.mb;
-    poly([[202, 302], [202, 280], [218, 268], [234, 280], [234, 302]], SHAKER.flash > 0 && bl ? '#ffffff' : hot && bl ? (red ? '#f0a39b' : '#f3cf7a') : '#c8c6bf');
+    poly([[280, 302], [280, 280], [296, 268], [312, 280], [312, 302]], SHAKER.flash > 0 && bl ? '#ffffff' : hot && bl ? (red ? '#f0a39b' : '#f3cf7a') : '#c8c6bf');
     line(SHAKER.walls, 5, C.wall);
-    label('SHAKER', 218, 324, 6, hot ? (red ? C.red : '#a86400') : C.text);
-    const tag = G.mb ? 'SUPER JACKPOT' : G.pumpLit ? 'PUMP PARTY' : LUNK.lit ? 'LUNK' : '';
-    if (tag) label(tag, 218, 333, 5.5, red ? C.red : '#a86400');
-    for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(206 + i * 12, 344, 3.5, 0, 6.29); g.fillStyle = G.mb ? (bl ? '#f3a72e' : '#c77800') : i < G.pump || G.pumpLit ? '#e0a020' : '#bdbbb4'; g.fill(); }
+    // the eject: an arrow out of the scoop's left side toward the pops
+    { const x0 = SHAKER.ex, y0 = SHAKER.ey; line([[x0, y0], [x0 + SHAKER.ux * 18, y0 + SHAKER.uy * 18]], 2, hot ? '#a86400' : '#a3a7b1'); }
+    label('SHAKER', 288, 324, 6, hot ? (red ? C.red : '#a86400') : C.text);
+    const tag = G.mb ? 'SUPER JACKPOT' : G.pumpLit ? 'PUMP PARTY' : LUNK.lit ? 'LUNK · POWER SET' : '';
+    if (tag) label(tag, 288, 333, 5.5, red ? C.red : '#a86400');
+    for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(270 + i * 11, 344, 3.5, 0, 6.29); g.fillStyle = G.mb ? (bl ? '#f3a72e' : '#c77800') : G.circuit[CIRCUIT[i]] || G.pumpLit ? '#e0a020' : '#bdbbb4'; g.fill(); }
   }
   // ramps
   for (const R of RAMPS) {
     drawRide(R, 12, R.lit > 0 && Math.sin(G.time * 10) > 0 ? '#e9d48e' : C.ramp, '#8d919b');
-    label(R.name, (R.mx0 + R.mx1) / 2, R.my + 16, 6, R.lit > 0 ? '#9a6a00' : C.text);
+    label(R.name === 'CALF RAISE' ? 'CALF' : R.name, (R.mx0 + R.mx1) / 2, R.my + 24, 6, R.lit > 0 ? '#9a6a00' : C.text);
   }
   label('SLED', 44, 356, 6); label('SPIN CLASS', 392, 356, 6);
   // ramp mouths: solid blocks
@@ -915,7 +969,7 @@ function drawWorld() {
     if (k <= 0) { line([[p.x - PU[0] * PL, p.y - PU[1] * PL], [p.x + PU[0] * PL, p.y + PU[1] * PL]], 1, '#b8b6ae'); continue; }
     line([[p.x - PU[0] * PL, p.y - PU[1] * PL], [p.x + PU[0] * PL, p.y + PU[1] * PL]], 6 * k, LUNK.lit ? C.red : '#6e7079', 'butt');
   }
-  label('DEADLIFT', 158, 410, 6, LUNK.lit ? C.red : C.text);
+  label('DEADLIFT', 92, 412, 6, LUNK.lit ? C.red : C.text);
   // inlane rollovers
   for (const q of INLANES) { g.beginPath(); g.arc(q.x, q.y + 6, 4, 0, 6.29); g.fillStyle = q.flash > 0 ? C.toy : '#bdbbb4'; g.fill(); }
   // pops
@@ -923,6 +977,12 @@ function drawWorld() {
   // speed bag on its arm
   line([[XL + 2, SB.py], [SB.x, SB.y]], 3, C.toy);
   g.beginPath(); g.arc(SB.x, SB.y, SB.r, 0, 6.29); g.fillStyle = SB.flash > 0 ? '#ffffff' : C.toy; g.fill(); label('BAG', SB.x, SB.y, 6, SB.flash > 0 ? C.toy : '#ffffff');
+  // MED BALL in its slot
+  { const n = [MED.ay, -MED.ax], off = MED.r + 3, e = MED.hi + 12, a = [MED.px + MED.ax * -8, MED.py + MED.ay * -8], c = [MED.px + MED.ax * e, MED.py + MED.ay * e];
+    poly([[a[0] + n[0] * off, a[1] + n[1] * off], [c[0] + n[0] * off, c[1] + n[1] * off], [c[0] - n[0] * off, c[1] - n[1] * off], [a[0] - n[0] * off, a[1] - n[1] * off]], '#d6d4cd');
+    line([[c[0] + n[0] * off, c[1] + n[1] * off], [c[0] - n[0] * off, c[1] - n[1] * off]], 5, MED.flash > 0 ? '#ffffff' : C.toy);
+    g.beginPath(); g.arc(MED.x, MED.y, MED.r, 0, 6.29); g.fillStyle = MED.flash > 0 ? '#ffffff' : C.toy; g.fill(); label('MED', MED.x, MED.y, 5, '#ffffff');
+    label('SLAM ' + (MED.slams % 3) + '/3', MED.px + 30, MED.py + 4, 5.5); }
   // bench: the bar on its spring
   line([[BENCH.px, BENCH.py + BENCH.hi + 16], [BENCH.x, BENCH.y]], 3, '#6e7079');
   g.beginPath(); g.arc(BENCH.x, BENCH.y, BENCH.r, 0, 6.29); g.fillStyle = BENCH.flash > 0 ? '#ffffff' : C.toy; g.fill(); label('BENCH', BENCH.x, BENCH.y, 5, BENCH.flash > 0 ? C.toy : '#ffffff');
@@ -986,7 +1046,7 @@ function drawHud() {
   } else if (G.saveT > 0 && G.mode === 'play' && !G.saveUsed) outlined(cg, 'ball save on', cx, T + 20 * u, 13 * u, '#7fd49b', 'center', UIF, 0, 'rgba(0,0,0,0)');
   if (G.mode === 'plunger' && G.autoT <= 0) {
     cg.globalAlpha = G.hint ? .6 + .4 * Math.sin(G.time * 6) : .7;
-    outlined(cg, G.charge > 0 ? 'LET GO TO LAUNCH' : 'HOLD TO CHARGE · FLIP TO AIM THE SKILL SHOT', cx, devH - 24 * u, 17 * u, '#1d1d22', 'center', FONT, .25);
+    outlined(cg, G.charge > 0 ? 'LET GO TO LAUNCH' : 'HOLD TO CHARGE · DROP IT ON THE TIRE', cx, devH - 24 * u, 17 * u, '#1d1d22', 'center', FONT, .25);
     cg.globalAlpha = 1;
     const mx = (436 - cam.x) * S, my0 = (560 - cam.y) * S, mh = 70 * u;
     cg.fillStyle = '#3a3a44'; cg.fillRect(mx - 36 * u, my0 - mh, 10 * u, mh);
@@ -1047,12 +1107,15 @@ $('#buzzBtn').addEventListener('click', () => { buzzOn = !buzzOn; lsSet('bruhbal
 updateBtns();
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
 const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const iOSDev = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const homeApp = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
 function fsNote(msg) { for (const p of document.querySelectorAll('.fsnote')) { p.textContent = msg; p.hidden = !msg; } }
 function refreshFs() { for (const b of document.querySelectorAll('.fsBtn')) b.textContent = fsEl() ? 'Exit fullscreen' : 'Fullscreen'; }
 async function goFullscreen() {
   audioOn();
   try {
     if (fsEl()) { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    if (iOSDev) return;
     const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
     if (!req) throw new Error('none');
     await req.call(el, { navigationUI: 'hide' }); fsNote('');
@@ -1062,7 +1125,11 @@ async function goFullscreen() {
 for (const b of document.querySelectorAll('.fsBtn')) b.addEventListener('click', goFullscreen);
 document.addEventListener('fullscreenchange', () => { refreshFs(); resize(); });
 document.addEventListener('webkitfullscreenchange', () => { refreshFs(); resize(); });
-if (!fsOK) fsNote('Fullscreen isn’t allowed in this viewer. Turn your phone sideways to play.');
+if (iOSDev) { for (const b of document.querySelectorAll('.fsBtn')) b.hidden = true;
+  let framed = true; try { framed = window.self !== window.top; } catch (_) {}
+  if (framed) fsNote('iPad and iPhone don’t allow full screen inside this viewer. Turn your screen sideways to play.');
+  else if (!homeApp) fsNote('For full screen on iPad or iPhone: tap Share, then Add to Home Screen, and play from that icon.'); }
+else if (!fsOK) fsNote('Fullscreen isn’t allowed in this viewer. Turn your phone sideways to play.');
 refreshFs();
 for (const id of ['title', 'pause', 'over', 'feelPanel']) $('#' + id).addEventListener('pointerdown', e => e.stopPropagation());
 $('#bestTitle').textContent = G.best.toLocaleString('en-US');
@@ -1082,5 +1149,5 @@ requestAnimationFrame(frame);
 
 /* test hook for automated play-checks */
 window.__BB = { G, get balls() { return balls; }, FLIP, cam, startGame, launch, update, render, keys, get viewH() { return viewH; }, resize, segs, circs, PF, XLANE,
-  RAMPS, ORBITS, PLATES, LUNK, SHAKER, SKIN, SPIN, autoBall, drainBall, SB, BENCH, SPOT, POPS, BLOCKS, FEEL, PRESETS, applyPreset, SLING, frame, STEP, set tick(f) { TICK = f; }, set flipFr(v) { FLIP_FR = v; }, ART: { ok: false } };
+  RAMPS, ORBITS, PLATES, LUNK, SHAKER, SKIN, SPIN, autoBall, drainBall, SB, BENCH, TIRE, MED, SPOT, POPS, BLOCKS, INLANES, CIRCUIT, FEEL, PRESETS, applyPreset, SLING, frame, STEP, set tick(f) { TICK = f; }, set flipFr(v) { FLIP_FR = v; }, ART: { ok: false } };
 </script>

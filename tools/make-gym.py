@@ -287,6 +287,8 @@ if os.path.exists('gym/art/out/atlas.json'):
     man = json.load(open('gym/art/out/atlas.json'))
     src, n = re.subn(r'const MAN = \{.*?\};\n', lambda m: 'const MAN = ' + json.dumps(man, separators=(',', ':')) + ';\n', src, count=1)
     if n != 1: sys.exit('MAN not found')
+from iosfs import patch as ios_fullscreen_fix  # iPad and iPhone: no page fullscreen, Add to Home Screen tip instead
+src = ios_fullscreen_fix(src)
 src = src.replace("</script>\n", "</script>\n</body>\n</html>\n") if src.rstrip().endswith('</script>') else src
 os.makedirs('gym', exist_ok=True)
 open('gym/index.html', 'w').write(src)

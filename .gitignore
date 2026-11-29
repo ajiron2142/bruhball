@@ -4,3 +4,4 @@ node_modules/
 gas/art/out/*.png
 stonks/art/out/*.png
 gym/art/out/*.png
+__pycache__/

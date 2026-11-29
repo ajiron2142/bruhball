@@ -128,6 +128,8 @@ if os.path.exists('gas/art/out/atlas.json'):
     man = json.load(open('gas/art/out/atlas.json'))
     src, n = re.subn(r'const MAN = \{.*?\};\n', lambda m: 'const MAN = ' + json.dumps(man, separators=(',', ':')) + ';\n', src, count=1)
     if n != 1: sys.exit('MAN not found')
+from iosfs import patch as ios_fullscreen_fix  # iPad and iPhone: no page fullscreen, Add to Home Screen tip instead
+src = ios_fullscreen_fix(src)
 src = src.replace("</script>\n", "</script>\n</body>\n</html>\n") if src.rstrip().endswith('</script>') else src
 open('gas/index.html', 'w').write(src)
 print('gas/index.html written', len(src))

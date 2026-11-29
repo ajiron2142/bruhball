@@ -67,14 +67,16 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 
 ## Gym greybox G
 
-`gym-greybox-g/index.html` is map G, a fresh layout built purely for fun. It sits beside F, and both are on the title screens.
+`gym-greybox-g/index.html` is map G, rebuilt so the two sides are different and the bottom half has as much to hit as the top. It sits beside F, and both are on the title screens. The first version of G (crossing ramps, SHAKER up the middle) is in the git history and docs/history.
 
-- **Crossing ramps:** LEG DAY (left mouth, the right flipper's shot) climbs over the top and drops down the right side onto the right inlane, so the same flipper can go again. BULK is its mirror. The same ramp again within 6 s is REPS (each one pays more); swapping sides is a SUPERSET. Wide mouths, easier crests.
-- **SHAKER:** a scoop straight up the middle, where a centre shot from either flipper goes. It holds the ball, shakes, and fires it between the low pops into the top one, so it sprays round the whole pop nest.
-- **PUMP PARTY:** three ramps or orbits light it; sinking the SHAKER starts 3-ball multiball with 10 s of ball save. Every ramp or orbit is a JACKPOT (25K, +5K each), the SHAKER is a SUPER JACKPOT, and it ends when one ball is left. Balls knock into each other.
-- **Plates and LUNK:** the DEADLIFT plates sit on the left flipper's mid line. All three down lights LUNK, and sinking the SHAKER while it's lit starts LUNK ALARM.
-- Kept from F: the orbit with the SPIN BIKE, the GAIN lanes, the speed bag, the BENCH, the SPOTTER (now a lift wire that always drops the ball back into play), the feel presets and the sounds.
-- Test with `node tools/test-greybox-g.js gym-greybox-g` (needs `@napi-rs/canvas`): every shot, REPS and SUPERSET, multiball start to finish, 240 spotter saves, a flipper sweep per preset, a 2,400-drop trap hunt and the 30/60/144 Hz check.
+- **Three ramps, uneven:** LEG DAY (far left, the right flipper's tip shot) climbs over the top and drops down the right side onto the right inlane, so the same flipper can go again. CALF RAISE (just inside it, the right flipper's mid shot) is short and curls back to the left inlane. BULK (right, the left flipper's tip shot) crosses over and comes down onto the left inlane. The same ramp again within 6 s is REPS (each one pays more); a different ramp is a SUPERSET.
+- **Sideways SHAKER:** a scoop on the right, on the left flipper's upper shot. It holds the ball, shakes, and fires it sideways across into the pops. The pops sit on and just above the centre line, so a plain centre shot from either flipper hits them too.
+- **PUMP PARTY:** the full CIRCUIT lights it: LEG DAY, CALF RAISE, BULK and either orbit, in any order. Sinking the SHAKER then starts 3-ball multiball with 10 s of ball save. Every ramp or orbit is a JACKPOT (25K, +5K each), the SHAKER is a SUPER JACKPOT, and it ends when one ball is left.
+- **DEADLIFT and LUNK:** the plates sit low on the left, in front of LEG DAY on the right flipper's tip line (drop them and LEG DAY opens up). All three down lights the SHAKER for LUNK: the next sink starts LUNK ALARM and fires a POWER SET, a harder eject aimed through all three pops that pays 2,000 a pop hit for 4 s.
+- **TIRE (top):** a truck tire on a stiff spring in place of the GAIN lanes. Five heaves flip it for +1 multiplier (up to 5x). A plunge that drops onto it first is the skill shot (TIRE TOSS).
+- **MED BALL (low right):** a captive ball in a short slot. Knock it up hard enough and it SLAMS the top; every third SLAM relights the SPOTTER.
+- Kept from F: the orbit with the SPIN BIKE, the speed bag, the BENCH, the SPOTTER lift wire, the feel presets and the sounds. The table size is unchanged.
+- Test with `node tools/test-greybox-g.js gym-greybox-g` (needs `@napi-rs/canvas`): every shot, REPS and SUPERSET, the SHAKER eject and POWER SET, the circuit and multiball start to finish, TIRE and MED BALL, 240 spotter saves, the skill shot per preset, a flipper sweep per preset, a 2,400-drop trap hunt and the 30/60/144 Hz check.
 
 ## Gym greybox F
 
@@ -124,6 +126,8 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 | `tools/render-gym.sh` | Renders the gym art and rebuilds its page |
 
 Controls: tap or hold the left or right side to flip, hold anywhere to charge the plunger. Keys: Z and M (or arrows) flip, Space launches, P pauses, F goes fullscreen.
+
+iPad and iPhone: the page never asks for fullscreen there (iPad Safari warns about typing in fullscreen, and iPhone has none). It fills the screen sideways instead. Opened as its own page, Share then Add to Home Screen plays it full screen from the icon. The fix lives in `tools/iosfs.py`, which the table builders run; the greybox pages were patched with `python3 tools/iosfs.py <page>`.
 
 ## Ideas for later
 
