@@ -65,6 +65,16 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 - **G-A-I-N-S** lanes raise the multiplier and start the shuffle lights. Grunt too much and the lunk alarm goes off.
 - Made by `tools/make-gym.py` with `tools/gym-layout.js` (the layout and floor heights), `tools/gym.js` (rules) and `tools/gymmezz.py` (the art, built on `tools/gymgame.py`). Re-render with `sh tools/render-gym.sh`, and test the physics with `node tools/test-gym.js gym` (needs `@napi-rs/canvas`).
 
+## Gym greybox B
+
+`gym-greybox/index.html` is the gym table as a plain grey prototype, map B with two flippers, for judging flow and shots before any art. The art version stays at `gym/index.html`, and each title screen links to the other.
+
+- **Shots:** the right flipper feeds the SLED lane (tip), LEG DAY (just inside the tip) and the deadlift plates; the left flipper mirrors it with R LANE, BULK and the speed bag. A clean hard hit near either flipper's base climbs the treadmill to the LUNK target; a weak one gets carried back down.
+- **Rules:** each inlane lights the ramp its flipper shoots, BULK then LEG DAY (or the other way) within 6 s is a SUPERSET, the three plates light LUNK, and LUNK starts the LUNK ALARM (15 s, double aura, every ramp or lane shot climbs the jackpot and adds 3 s, up to 24 s). The plunger skill shot is A, I or N, picked with the flippers.
+- **Feel panel** (title screen): hit-stop, screen shake, screen kick, flipper snap, flipper power, gravity and bounce. Settings stay in the browser.
+- **Fixed timestep:** physics runs in steps of 1/120 s whatever the screen's refresh rate, so 30, 60 and 144 Hz give the same game.
+- Test with `node tools/test-greybox.js gym-greybox` and `node tools/trap-gym.js gym-greybox 640 360 x 600` (both need `@napi-rs/canvas`).
+
 ## Tools
 
 | File | What it does |
@@ -84,6 +94,7 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 | `tools/gymmezz.py` | Blender script for the gym table's two-floor layout and its tilt (reuses `gymgame.py`) |
 | `tools/gym-layout.js` | The gym table's layout, floor heights and ramps, spliced in by `make-gym.py` |
 | `tools/trap-gym.js` | Drops balls all over the gym table and reports any spot where one sits still for 3 seconds |
+| `tools/test-greybox.js` | Headless checks for the gym greybox: ramps, lanes, treadmill, plates, LUNK ALARM, speed bag, the deck draining, plunger lanes, flipper shots, and the same result at 30, 60 and 144 Hz |
 | `tools/test-gym.js` | Headless physics checks for the gym table: ramps, stairs, rail, turf lane, COOL DOWN onto the speed bag, bench, referee lights, treadmill, speed bag, LUNK ALARM |
 | `tools/render-gym.sh` | Renders the gym art and rebuilds its page |
 
