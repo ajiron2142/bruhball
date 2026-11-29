@@ -1,7 +1,7 @@
 """Greybox shot maps, round 2, drawn in the game's own coordinates (the playable greybox's cabinet, slings and
 flippers), so a picked map can be built as drawn. Same key as tools/shotmap.py: grey blocks, purple gym toys,
 blue arrows for the left flipper, orange for the right, dashed green for where the ball goes next.
-Usage: python3 tools/shotmap2.py <variant C|D> <out.png>   (needs Pillow)"""
+Usage: python3 tools/shotmap2.py <variant C|D|E> <out.png>   (needs Pillow)"""
 import sys, math, textwrap
 from PIL import Image, ImageDraw, ImageFont
 
@@ -186,9 +186,67 @@ def variant_d():
         ('7', 'KETTLEBELL', 'Lower right', 'Swings off the right wall. Floor lamps show lit shots. One floor and nothing to wait for: every shot comes straight back.'),
     ]
 
+# ---------------------------------------------------------------- variant E: balanced, not mirrored
+def variant_e():
+    """One loft on the left with LEG DAY wrapping up and round it; the right side is the treadmill lane and a short
+    BULK ramp into a scoop. The weight is even, the pieces are not."""
+    cabinet()
+    # left: the squat loft, tipped toward its chute into the pops
+    poly(arc(102, 110, 90, math.pi, 1.5 * math.pi) + [(150, 20), (150, 186), (XL, 186)], LOFT)
+    rect(146, 118, 156, 172, '#8f939c'); text(151, 108, 'CHUTE', 6, MUTED, 'Bold')
+    for k in range(3): head((52 + 30 * k, 158), (64 + 30 * k, 158), '#b8ae95', 7)
+    text(84, 140, 'SQUAT LOFT', 7, MUTED, 'Bold')
+    rect(48, 92, 84, 102, TOY); text(66, 82, 'PR BELL', 7, TOY, 'Bold')
+    # top centre-right: GAIN lanes and the pops sit a little right of centre, opposite the loft
+    for i, c in enumerate('GAIN'): rect(196 + i * 28, 34, 204 + i * 28, 60, BLOCK); text(214 + i * 28, 70, c, 8, INK, 'Bold')
+    for x, y in ((214, 132), (270, 124), (250, 182)): circle(x, y, 15, BLOCK, 'POP', sz=7)
+    # left lane up onto the loft
+    line([(SLED_X, 346), (SLED_X, 190)], '#c9ccd2', 56); line([(76, 346), (76, 216)], WALL, 3); text(SLED_X, 358, 'SLED', 8, INK, 'Bold')
+    # LEG DAY: climbs, wraps up and round the back of the loft, and rails down the left wall to the left inlane
+    ramp([(LEG_X, 346), (LEG_X, 262), (126, 200), (150, 150), (148, 96)], 'LEG DAY', lab_at=.25)
+    wrap = catmull([(148, 96), (126, 50), (76, 36), (34, 70), (22, 150), (20, 300), (24, 460), (46, 566)])
+    line(wrap, '#aeb2ba', 7)
+    # right: the TREADMILL is the right lane. Its belt runs down, against the ball.
+    poly([(362, 346), (418, 346), (418, 172), (362, 172)], TOY)
+    for k in range(5): text(390, 190 + k * 28, '▼', 8, '#e8dcff', 'Bold')
+    text(390, 330, 'TREADMILL', 7, '#ffffff', 'Bold'); line([(360, 346), (360, 176)], WALL, 3)
+    line([(418, 172), (396, 120), (350, 86), (306, 72)], '#c9ccd2', 30)
+    rect(372, 300, 408, 308, LAMP); text(390, 290, 'PACER', 6, INK, 'Bold')
+    # BULK: a short, steep ramp into the PRE-WORKOUT scoop
+    ramp([(M(LEG_X), 346), (M(LEG_X), 270), (326, 226)], 'BULK', lab_at=.4)
+    circle(326, 214, 12, '#3b3e45', 'SCOOP', sz=6); text(326, 236, 'PRE-WORKOUT', 6, INK, 'Bold')
+    # centre: the deadlift bank with LUNK standing behind it, open floor around both
+    for i in range(3): rect(190 + i * 19, 412, 205 + i * 19, 420, '#6e7079')
+    text(218, 402, 'DEADLIFT (drop)', 8, INK, 'Bold')
+    rect(198, 300, 238, 310, '#c0392b', 'LUNK', sz=7)
+    # lower half
+    line([(XL, 396), (52, 396)], TOY, 3); circle(64, 396, 12, TOY, 'BAG', sz=7); text(64, 418, 'SPEED BAG', 7, TOY, 'Bold')
+    rect(382, 400, 410, 470, '#cfd1d6'); circle(396, 456, 8, '#3b3e45'); rect(380, 392, 412, 400, TOY); text(396, 482, 'BENCH', 7, TOY, 'Bold')
+    rect(16, 600, 36, 612, '#2e9e5b'); text(26, 622, 'SPOTTER', 6, '#2e9e5b', 'Bold')
+    for x, y, a in ((60, 372, -100), (128, 380, -98), (218, 450, -90), (308, 380, -82), (390, 372, -84), (64, 436, -90)): lamp(x, y, a)
+    # where the ball goes next
+    ret([(148, 96), (126, 50), (76, 36), (34, 70), (22, 150), (20, 300), (24, 460), (46, 566)])
+    ret([(156, 146), (176, 140), (198, 136)], False)
+    ret([(306, 72), (270, 96), (256, 106)], False)
+    ret([(326, 202), (300, 186), (266, 182)], False)
+    ret([(218, 296), (218, 200)], False)
+    for tgt, bend in (((390, 350), -36), ((M(LEG_X), 350), -12), ((228, 424), 0)): arrow(LF, tgt, LCOL, bend)
+    for tgt, bend in (((SLED_X, 350), 36), ((LEG_X, 350), 12), ((208, 424), 0)): arrow(RF, tgt, RCOL, bend)
+    for n, (x, y) in enumerate(((SLED_X, 374), (LEG_X, 370), (252, 444), (M(LEG_X), 370), (390, 374), (66, 114), (82, 396), (368, 436)), 1): badge(x, y, n)
+    return [
+        ('1', 'SLED lane, onto the SQUAT LOFT', 'Right flipper', 'Up the left side onto the loft, which tips hard toward its chute: back in the pops in about a second. A short shot falls back onto the speed bag.'),
+        ('2', 'LEG DAY ramp, up and round', 'Right flipper', 'The one big wireform: it climbs, wraps round the back of the loft and rails all the way down the left wall to the LEFT inlane, set up for BULK.'),
+        ('3', 'DEADLIFT plates, then LUNK', 'Either flipper', 'Drop all three plates and LUNK stands behind them in the open. Hit it for LUNK ALARM; the ball carries on up into the pops.'),
+        ('4', 'BULK ramp into the PRE-WORKOUT scoop', 'Left flipper', 'Short and steep. The scoop holds the ball a beat, then kicks it into the pops. BULK then LEG DAY is a SUPERSET.'),
+        ('5', 'TREADMILL lane (right side)', 'Left flipper', 'The belt runs down, against the ball: only a clean, hard shot gets to the top and round into the GAIN lanes. Light PACER and the belt flips to run with you for a while: easy, fast laps for MILES.'),
+        ('6', 'PR BELL (on the loft)', 'Up top', 'Ring it from the loft.'),
+        ('7', 'SPEED BAG', 'Lower left', 'Off the left wall, under the SLED lane. Punches the ball back; 4 quick hits is a FLURRY and lights PACER.'),
+        ('8', 'BENCH (captive ball)', 'Lower right', 'A captive ball in a short slot above the right sling. Each knock up the slot is a rep; 10 is a BENCH PR. Floor lamps show lit shots, and the left outlane has a SPOTTER kickback.'),
+    ]
+
 variant = sys.argv[1].upper(); out = sys.argv[2]
-shots = variant_c() if variant == 'C' else variant_d()
-title = {'C': 'Gym greybox C: two small lofts, mirrored ramps', 'D': 'Gym greybox D: one open floor, orbit and ramps'}[variant]
+shots = {'C': variant_c, 'D': variant_d, 'E': variant_e}[variant]()
+title = {'C': 'Gym greybox C: two small lofts, mirrored ramps', 'D': 'Gym greybox D: one open floor, orbit and ramps', 'E': 'Gym greybox E: balanced, not mirrored'}[variant]
 itext(36, 28, title, 26, INK, 'SemiBold')
 itext(36, 64, 'Plain blocks, no art, two flippers. Purple is this table\'s own toys, yellow arrows are floor lamps.', 15, MUTED)
 LX = 830; y = 112
