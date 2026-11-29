@@ -94,6 +94,7 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 | `tools/gymmezz.py` | Blender script for the gym table's two-floor layout and its tilt (reuses `gymgame.py`) |
 | `tools/gym-layout.js` | The gym table's layout, floor heights and ramps, spliced in by `make-gym.py` |
 | `tools/trap-gym.js` | Drops balls all over the gym table and reports any spot where one sits still for 3 seconds |
+| `tools/shotmap2.py` | Draws the round 2 gym shot maps (C: two small lofts, D: one open floor) in the playable greybox's own coordinates |
 | `tools/test-greybox.js` | Headless checks for the gym greybox: ramps, lanes, treadmill, plates, LUNK ALARM, speed bag, the deck draining, plunger lanes, flipper shots, and the same result at 30, 60 and 144 Hz |
 | `tools/test-gym.js` | Headless physics checks for the gym table: ramps, stairs, rail, turf lane, COOL DOWN onto the speed bag, bench, referee lights, treadmill, speed bag, LUNK ALARM |
 | `tools/render-gym.sh` | Renders the gym art and rebuilds its page |

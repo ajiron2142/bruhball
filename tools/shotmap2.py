@@ -1,0 +1,207 @@
+"""Greybox shot maps, round 2, drawn in the game's own coordinates (the playable greybox's cabinet, slings and
+flippers), so a picked map can be built as drawn. Same key as tools/shotmap.py: grey blocks, purple gym toys,
+blue arrows for the left flipper, orange for the right, dashed green for where the ball goes next.
+Usage: python3 tools/shotmap2.py <variant C|D> <out.png>   (needs Pillow)"""
+import sys, math, textwrap
+from PIL import Image, ImageDraw, ImageFont
+
+SS = 2
+SC = 1.62                   # px per table unit
+OX, OY = 36, 104
+W, H = 1880, 1300
+F = '/usr/share/fonts/opentype/inter/Inter-%s.otf'
+def font(sz, w='Medium'): return ImageFont.truetype(F % w, int(sz * SS))
+BG, PF, WALL, BLOCK, RAMP, INK, MUTED = '#f3f2ee', '#e4e3de', '#5d6068', '#9b9ea6', '#c4c7ce', '#1d1f24', '#5c6068'
+TOY, LCOL, RCOL, RET, LOFT, LAMP = '#8a4fd6', '#2f6fde', '#e06a1f', '#2e9e5b', '#d6d1c4', '#e9c46a'
+
+img = Image.new('RGB', (W * SS, H * SS), BG); d = ImageDraw.Draw(img)
+def P(x, y): return ((OX + x * SC) * SS, (OY + y * SC) * SS)
+def poly(pts, fill, outline=None, w=2): d.polygon([P(*p) for p in pts], fill=fill, outline=outline, width=w * SS)
+def line(pts, col, w, dash=None):
+    pts = [P(*p) for p in pts]
+    if not dash: d.line(pts, fill=col, width=int(w * SS), joint='curve'); return
+    on, off = dash[0] * SS, dash[1] * SS
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        L = math.hypot(x1 - x0, y1 - y0); t = 0
+        while t < L:
+            t1 = min(L, t + on); d.line([(x0 + (x1 - x0) * t / L, y0 + (y1 - y0) * t / L), (x0 + (x1 - x0) * t1 / L, y0 + (y1 - y0) * t1 / L)], fill=col, width=int(w * SS)); t += on + off
+def bez(a, c, b, n=40): return [((1 - t) ** 2 * a[0] + 2 * (1 - t) * t * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * c[1] + t * t * b[1]) for t in (i / n for i in range(n + 1))]
+def catmull(P0, n=12):
+    pts = [P0[0]] + P0 + [P0[-1]]; out = []
+    for i in range(1, len(pts) - 2):
+        p0, p1, p2, p3 = pts[i - 1], pts[i], pts[i + 1], pts[i + 2]
+        for k in range(n):
+            t = k / n; t2, t3 = t * t, t * t * t
+            out.append(tuple(.5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3) for j in (0, 1)))
+    return out + [P0[-1]]
+def head(a, b, col, s=9):
+    ang = math.atan2(b[1] - a[1], b[0] - a[0]); x, y = b
+    poly([(x, y), (x - s * math.cos(ang - .45), y - s * math.sin(ang - .45)), (x - s * math.cos(ang + .45), y - s * math.sin(ang + .45))], col)
+def arrow(a, b, col, bend=0, w=3.2):
+    mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2; dx, dy = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dy)
+    pts = bez(a, (mx - dy / L * bend, my + dx / L * bend), b); line(pts[:-2], col, w); head(pts[-4], pts[-1], col)
+def ret(pts, smooth=True):
+    if smooth and len(pts) > 2: pts = catmull(pts)
+    else: pts = [(a[0] + (b[0] - a[0]) * k / 12, a[1] + (b[1] - a[1]) * k / 12) for a, b in zip(pts, pts[1:]) for k in range(12)] + [pts[-1]]
+    line(pts[:-3], RET, 3, (9, 7)); head(pts[-4], pts[-1], RET, 8)
+def text(x, y, s, sz=11, col=INK, w='SemiBold', anchor='mm'): d.text(P(x, y), s, fill=col, font=font(sz * SC / 1.75 * 1.3, w), anchor=anchor)
+def itext(x, y, s, sz=15, col=INK, w='Medium', anchor='la'): d.text((x * SS, y * SS), s, fill=col, font=font(sz, w), anchor=anchor)
+def badge(x, y, n):
+    r = 9 * SC / 1.75; cx, cy = P(x, y); d.ellipse([cx - r * SS, cy - r * SS, cx + r * SS, cy + r * SS], fill=INK); text(x, y + .5, str(n), 8, '#ffffff', 'Bold')
+def rect(x0, y0, x1, y1, fill=BLOCK, label=None, lc='#ffffff', sz=9): poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], fill); label and text((x0 + x1) / 2, (y0 + y1) / 2, label, sz, lc)
+def circle(x, y, r, fill=BLOCK, label=None, lc='#ffffff', sz=8):
+    cx, cy = P(x, y); R = r * SC * SS; d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=fill); label and text(x, y, label, sz, lc)
+def ramp(pts, label=None, w=28, lab_at=.5):
+    """A ramp drawn as one clean strip: its side rails run right down to the floor, with no guide posts at the mouth."""
+    pts = catmull(pts); line(pts, '#8f939c', w + 4); line(pts, RAMP, w)
+    for k in range(6, len(pts) - 4, 9): head(pts[k - 2], pts[k], '#9fa3ab', 6)
+    if label: x, y = pts[int(len(pts) * lab_at)]; text(x, y, label, 9, INK, 'Bold')
+def lamp(x, y, ang, col=LAMP):
+    """An insert arrow on the playfield floor, pointing at the shot it lights."""
+    a = math.radians(ang); s = 9
+    pts = [(x + math.cos(a) * s, y + math.sin(a) * s), (x + math.cos(a + 2.5) * s, y + math.sin(a + 2.5) * s), (x + math.cos(a - 2.5) * s, y + math.sin(a - 2.5) * s)]
+    poly(pts, col, '#b8952e', 1)
+
+# ---------------------------------------------------------------- cabinet: the playable greybox's walls, slings and flippers
+XL, XLANE, XR = 12, 424, 448
+def arc(cx, cy, r, a0, a1, n=22): return [(cx + r * math.cos(a0 + (a1 - a0) * i / n), cy + r * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
+ARC = arc(102, 110, 90, math.pi, 1.5 * math.pi) + arc(358, 110, 90, 1.5 * math.pi, 2 * math.pi)
+def cabinet():
+    poly([(XL - 12, 700), (XL - 12, 110)] + [(x, y - 12) for x, y in ARC] + [(XR + 12, 110), (XR + 12, 700)], WALL)
+    poly([(XL, 690), (XL, 110)] + ARC + [(XR, 110), (XR, 690)], PF)
+    rect(XLANE, 140, XR, 690, '#d3d2cc'); line([(XLANE, 672), (XLANE, 140)], WALL, 3); text(436, 600, 'PLUNGER', 7, MUTED, 'Bold')
+    for m in ((lambda x: x), (lambda x: 436 - x)):
+        line([(m(40), 468), (m(40), 574), (m(158), 634)], WALL, 4)
+        poly([(m(54), 488), (m(54), 552), (m(118), 585)], BLOCK)
+    for px, a in ((168, .5), (268, math.pi - .5)):
+        line([(px, 640), (px + 42 * math.cos(a), 640 + 42 * math.sin(a))], '#3b3e45', 12); circle(px, 640, 6, '#3b3e45')
+    for x in (97, 339): circle(x, 597, 4, '#bdbbb4')
+    text(218, 684, 'DRAIN', 9, MUTED, 'Bold'); text(26, 650, 'OUT', 7, MUTED, 'Bold'); text(410, 650, 'OUT', 7, MUTED, 'Bold')
+LF, RF = (186, 628), (250, 628)
+
+def lower_half():
+    """Shared by both maps: the lower half gets its own toys, so the table reads full top to bottom."""
+    # DEADLIFT: three drop plates across the front of the treadmill. Drop them all to open the run to LUNK.
+    for i in range(3): rect(190 + i * 19, 424, 205 + i * 19, 432, '#6e7079')
+    text(218, 444, 'DEADLIFT (drop)', 8, INK, 'Bold')
+    # speed bag (left) and kettlebell (right) hang off the side walls, where lane rejects and pop spill come down
+    line([(XL, 396), (52, 396)], TOY, 3); circle(64, 396, 12, TOY, 'BAG', sz=7)
+    line([(XLANE, 380), (372, 404)], TOY, 3); circle(366, 408, 13, TOY, 'BELL', sz=7)
+    text(64, 418, 'SPEED BAG', 7, TOY, 'Bold'); text(368, 432, 'KETTLEBELL', 7, TOY, 'Bold')
+    # kickback in the left outlane
+    rect(16, 600, 36, 612, '#2e9e5b'); text(26, 622, 'SPOTTER', 6, '#2e9e5b', 'Bold')
+    # insert arrows in front of every shot
+    for x, y, a in ((60, 372, -100), (128, 380, -98), (218, 400, -90), (308, 380, -82), (376, 372, -80), (218, 470, -90), (64, 436, -90), (366, 452, -90)): lamp(x, y, a)
+
+def common_floor():
+    # treadmill: centre, LUNK at the top of the belt
+    rect(196, 252, 240, 372, TOY); text(218, 312, 'TREAD', 8, '#ffffff', 'Bold')
+    for k in range(4): text(218, 268 + k * 26, '▼', 7, '#e8dcff', 'Bold')
+    rect(194, 240, 242, 252, '#c0392b', 'LUNK', sz=7)
+
+# ---------------------------------------------------------------- shared shapes, mirrored about the centre line
+M = lambda x: 436 - x
+def both(fn): fn(lambda x: x); fn(M)
+# the aim points stay where greybox B put them: SLED and R LANE at the flipper tips, LEG DAY and BULK just inside
+SLED_X, LEG_X = 44, 114          # lane centre, ramp mouth centre (mirrored for R LANE and BULK)
+def side_lanes(top, names=('SLED', 'R LANE')):
+    for m, nm in ((lambda x: x), names[0]), ((M), names[1]):
+        line([(m(SLED_X), 346), (m(SLED_X), top)], '#c9ccd2', 56)
+        line([(m(76), 346), (m(76), top + 30)], WALL, 3)
+        text(m(SLED_X), 358, nm, 8, INK, 'Bold')
+
+# ---------------------------------------------------------------- variant C: two lofts, each with two ways up
+def variant_c():
+    cabinet()
+    # two small lofts in the back corners instead of one long deck; each floor tips hard toward a chute into the pops
+    for m in ((lambda x: x), M):
+        poly([(m(x), y) for x, y in arc(102, 110, 90, math.pi, 1.5 * math.pi)] + [(m(150), 20), (m(150), 180), (m(XL), 180)], LOFT)
+        rect(min(m(146), m(156)), 118, max(m(146), m(156)), 168, '#8f939c')
+        for k in range(3): head((m(52 + 30 * k), 150), (m(64 + 30 * k), 150), '#b8ae95', 7)
+    text(84, 132, 'SQUAT LOFT', 7, MUTED, 'Bold'); text(352, 132, 'CARDIO LOFT', 7, MUTED, 'Bold')
+    text(151, 108, 'CHUTE', 6, MUTED, 'Bold'); text(285, 108, 'CHUTE', 6, MUTED, 'Bold')
+    rect(36, 70, 72, 80, TOY); text(54, 60, 'PR BELL', 7, TOY, 'Bold')
+    rect(364, 70, 400, 78, TOY); text(382, 60, 'ROWER', 7, TOY, 'Bold'); text(382, 90, 'spinner', 6, TOY, 'Medium')
+    # open main floor between the lofts: GAIN lanes and three pops
+    for i, c in enumerate('GAIN'): rect(170 + i * 28, 34, 178 + i * 28, 60, BLOCK); text(188 + i * 28, 70, c, 8, INK, 'Bold')
+    for x, y in ((190, 132), (246, 132), (218, 178)): circle(x, y, 15, BLOCK, 'POP', sz=7)
+    common_floor()
+    side_lanes(182)
+    # each ramp rises straight from its mouth, then sweeps out in one curve onto its own side's loft: two mirrored horns
+    for m, nm in ((lambda x: x), 'LEG DAY'), (M, 'BULK'):
+        ramp([(m(LEG_X), 346), (m(LEG_X), 272), (m(110), 228), (m(96), 196), (m(78), 172)], nm, lab_at=.3)
+    lower_half()
+    ret([(156, 146), (174, 140), (186, 148)], False); ret([(280, 146), (262, 140), (250, 148)], False)
+    ret([(218, 238), (218, 198)], False)
+    ret([(30, 340), (40, 362), (52, 384)], False); ret([(406, 340), (396, 368), (380, 392)], False)
+    for tgt, bend in (((M(SLED_X), 350), -36), ((M(LEG_X), 350), -12), ((228, 436), 0)): arrow(LF, tgt, LCOL, bend)
+    for tgt, bend in (((SLED_X, 350), 36), ((LEG_X, 350), 12), ((208, 436), 0)): arrow(RF, tgt, RCOL, bend)
+    for n, (x, y) in enumerate(((SLED_X, 374), (LEG_X, 370), (218, 458), (M(LEG_X), 370), (M(SLED_X), 374), (54, 92), (382, 104), (82, 396), (366, 386)), 1): badge(x, y, n)
+    return [
+        ('1', 'SLED lane, onto the SQUAT LOFT', 'Right flipper', 'Up the left side onto the left loft. A short shot falls back down onto the speed bag.'),
+        ('2', 'LEG DAY ramp, onto the SQUAT LOFT', 'Right flipper', 'Straight up from its mouth, then one sweep out to the left loft. Its rails run down to the floor: no posts at the mouth.'),
+        ('3', 'DEADLIFT plates, then the treadmill', 'Either flipper', 'Drop all three plates to open the treadmill. A clean, hard run up the belt hits LUNK for LUNK ALARM; a weak one is carried back down.'),
+        ('4', 'BULK ramp, onto the CARDIO LOFT', 'Left flipper', 'The mirror image of LEG DAY. LEG DAY then BULK (or the other way) is a SUPERSET.'),
+        ('5', 'R LANE, onto the CARDIO LOFT', 'Left flipper', 'Up the right side. A short shot falls back onto the kettlebell. The plunger feeds this loft too.'),
+        ('6', 'PR BELL (squat loft)', 'Up top', 'Ring it from the loft. Each loft is small and tips hard toward its chute, so the ball drops into the pops in about a second.'),
+        ('7', 'ROWER spinner (cardio loft)', 'Up top', 'Spins as the ball crosses the loft; fast spins count strokes.'),
+        ('8', 'SPEED BAG', 'Lower left', 'Hangs off the left wall where SLED rejects and pop spill come down, and punches the ball back. 4 quick hits is a FLURRY.'),
+        ('9', 'KETTLEBELL', 'Lower right', 'Swings off the right wall the same way. Floor lamps show which shots are lit, and the left outlane has a SPOTTER kickback.'),
+    ]
+
+# ---------------------------------------------------------------- variant D: one open floor, one orbit, two framing ramps
+def variant_d():
+    cabinet()
+    # orbit: one clean arch that follows the cabinet's own curve, from the SLED lane round to the R LANE
+    loop = [(SLED_X, 346), (SLED_X, 140)] + arc(102, 110, 58, math.pi, 1.5 * math.pi) + arc(334, 110, 58, 1.5 * math.pi, 2 * math.pi) + [(M(SLED_X), 140), (M(SLED_X), 346)]
+    line(loop, '#c9ccd2', 56)
+    inner = [(76, 346), (76, 140)] + arc(102, 110, 26, math.pi + .26, 1.5 * math.pi) + arc(334, 110, 26, 1.5 * math.pi, 2 * math.pi - .26) + [(360, 140), (360, 346)]
+    line(inner, WALL, 3)
+    text(SLED_X, 358, 'L ORBIT', 8, INK, 'Bold'); text(M(SLED_X), 358, 'R ORBIT', 8, INK, 'Bold')
+    rect(24, 236, 64, 244, TOY); text(SLED_X, 226, 'CURL', 7, TOY, 'Bold'); text(SLED_X, 254, 'spinner', 6, TOY, 'Medium')
+    # inside the arch: GAIN lanes and pops, then the treadmill
+    for i, c in enumerate('GAIN'): rect(170 + i * 28, 96, 178 + i * 28, 118, BLOCK); text(188 + i * 28, 128, c, 8, INK, 'Bold')
+    for x, y in ((190, 168), (246, 168), (218, 210)): circle(x, y, 14, BLOCK, 'POP', sz=7)
+    common_floor()
+    # LEG DAY and BULK: mirrored ramps that rise inside the orbit and fall back down the outside as wire rails,
+    # framing the whole table. Each lands in its own side's inlane, which feeds the other ramp's flipper.
+    for m, nm in ((lambda x: x), 'LEG DAY'), (M, 'BULK'):
+        ramp([(m(LEG_X), 346), (m(LEG_X), 250), (m(124), 190), (m(150), 156)], nm, lab_at=.3)
+        rail = catmull([(m(150), 156), (m(130), 128), (m(90), 120), (m(30), 160), (m(22), 260), (m(22), 420), (m(30), 520), (m(50), 566)])
+        line(rail, '#aeb2ba', 7)
+    lower_half()
+    for m in ((lambda x: x), M):
+        ret([(m(150), 156), (m(130), 128), (m(90), 120), (m(30), 160), (m(22), 260), (m(22), 420), (m(30), 520), (m(50), 566)])
+    ret([(218, 238), (218, 226)], False)
+    for tgt, bend in (((M(SLED_X), 350), -36), ((M(LEG_X), 350), -12), ((228, 436), 0)): arrow(LF, tgt, LCOL, bend)
+    for tgt, bend in (((SLED_X, 350), 36), ((LEG_X, 350), 12), ((208, 436), 0)): arrow(RF, tgt, RCOL, bend)
+    for n, (x, y) in enumerate(((SLED_X, 374), (LEG_X, 370), (218, 458), (M(LEG_X), 370), (M(SLED_X), 374), (82, 396), (366, 386)), 1): badge(x, y, n)
+    return [
+        ('1', 'Left orbit through the CURL spinner', 'Right flipper', 'One arch round the whole top and down the right side, back to the flippers in about two seconds. Back-to-back orbits are CURLS.'),
+        ('2', 'LEG DAY ramp', 'Right flipper', 'Rises inside the orbit, then a wire rail runs back down the left wall to the LEFT inlane, set up for BULK. No posts at the mouth.'),
+        ('3', 'DEADLIFT plates, then the treadmill', 'Either flipper', 'Drop all three plates to open the treadmill. A clean, hard run hits LUNK for LUNK ALARM.'),
+        ('4', 'BULK ramp', 'Left flipper', 'The mirror image: rail down the right wall to the RIGHT inlane, set up for LEG DAY. The two ramps chained are a SUPERSET.'),
+        ('5', 'Right orbit', 'Left flipper', 'The same arch the other way.'),
+        ('6', 'SPEED BAG', 'Lower left', 'Off the left wall, where orbit and pop spill comes down. 4 quick hits is a FLURRY.'),
+        ('7', 'KETTLEBELL', 'Lower right', 'Swings off the right wall. Floor lamps show lit shots. One floor and nothing to wait for: every shot comes straight back.'),
+    ]
+
+variant = sys.argv[1].upper(); out = sys.argv[2]
+shots = variant_c() if variant == 'C' else variant_d()
+title = {'C': 'Gym greybox C: two small lofts, mirrored ramps', 'D': 'Gym greybox D: one open floor, orbit and ramps'}[variant]
+itext(36, 28, title, 26, INK, 'SemiBold')
+itext(36, 64, 'Plain blocks, no art, two flippers. Purple is this table\'s own toys, yellow arrows are floor lamps.', 15, MUTED)
+LX = 830; y = 112
+for col, s in ((LCOL, 'Left flipper can aim at it'), (RCOL, 'Right flipper can aim at it'), (RET, 'Where the ball goes next (dashed)'), (TOY, 'Signature gym toy'), (LAMP, 'Floor lamp: lights when that shot is worth more')):
+    d.rectangle([LX * SS, (y + 4) * SS, (LX + 30) * SS, (y + 12) * SS], fill=col); itext(LX + 42, y - 2, s, 15, INK); y += 28
+y += 14
+for n, name, frm, note in shots:
+    cx, cy = (LX + 13) * SS, (y + 12) * SS; d.ellipse([cx - 13 * SS, cy - 13 * SS, cx + 13 * SS, cy + 13 * SS], fill=INK)
+    d.text((cx, cy + SS), n, fill='#fff', font=font(14, 'Bold'), anchor='mm')
+    fc = LCOL if frm.startswith('Left') else RCOL if frm.startswith('Right') else INK
+    itext(LX + 40, y, name, 17, INK, 'SemiBold'); itext(LX + 40, y + 23, frm, 14, fc, 'SemiBold')
+    wr = textwrap.wrap(note, 84)
+    for k, ln in enumerate(wr): itext(LX + 40, y + 44 + k * 20, ln, 14, '#3a3d44')
+    y += 50 + 20 * len(wr) + 10
+img.resize((W, H), Image.LANCZOS).save(out)
+print('wrote', out, 'panel ends at', y)
