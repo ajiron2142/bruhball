@@ -102,7 +102,7 @@ What the physics can tune (all at Bruh's values unless a feel changes them): gra
 
 Round 3 fixed the first GRIP, which was glued (it lost speed every physics step a ball touched the flipper): flipper grip now only bites when the ball hits or is hit, the catch score is capped at a 40% catch rate, and catch, cradle shot, moves and the skill check only count as much as a ball rolls naturally down a held flipper.
 
-The lab has no screen shake, board kick or hit-freeze, and vibration starts off (the Vibration button turns it on), so only the ball is judged; the bots always scored with these off, so the scores are unchanged. The physics settings live in `P0` in `feel-lab/index.html`; the winning feel's settings get ported to every table.
+The board never shakes or jolts in the lab, so only the ball is judged; phone vibration and the short hit-freeze stay. The bots always scored with shake, jolt and freeze off, so the scores are unchanged. The physics settings live in `P0` in `feel-lab/index.html`; the winning feel's settings get ported to every table.
 
 ## Tools
 
