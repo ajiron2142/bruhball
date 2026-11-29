@@ -80,7 +80,7 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:
   <div class="brand">
     <div class="eyebrow">Bruhball · feel lab</div>
     <h1>FEEL LAB</h1>
-    <p>One small table, Bruh and four challengers picked by bots playing 900 feels, three of them takes on a Grip that cradles without sticking. Play each one and pick the feel every table gets built around.</p>
+    <p>One small table, Bruh and four refined Grips, tuned by bots round after round until they stopped improving. Play each one and pick the feel every table gets built around.</p>
   </div>
   <div class="card">
     <ul class="help">
@@ -113,30 +113,37 @@ function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
 const FONT = "Anton, Impact, 'Arial Black', sans-serif", UIF = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
 
 /* ================= the feels ================= */
-// Round 3. Bruh plus four feels picked by tools/feel-sim.js: bots played 900 feels on this table in six families
-// (three of them Grip variations) and the best made it here, all scored under the same rules. sc = the sim scores:
-//   catch = share of balls a held-up flipper catches (40% already counts as full marks, so glue can't buy score);
-//   aim = how wide the timing window is for each key shot (8 frames, 67 ms, is full marks); cradle = catch, settle,
-//   let go and flip again: how many key shots that makes and how forgiving it is; roll = how freely a ball rolls down
-//   a held flipper next to a real rolling ball (Bruh rolls at 79%, the old sticky Grip at 11%); nov = how long a
-//   sloppy beginner bot keeps a ball; gap = how many times more points per ball a skilled bot scores than the
-//   beginner (easy to pick up, hard to master); punch = a full flip's speed next to Bruh's; total = all of it weighted.
+// Round 4. Bruh plus four refined Grips. tools/feel-refine.js started from round 3's Grip, Grip Lite and Snap plus a
+// Grip with ball spin, nudged their settings round after round (scoring every child on the lab and the gym greybox)
+// until each line stopped improving, then every finalist was checked again on fresh bot games it never trained on.
+// sc = those last checks (two sets of fresh games, averaged):
+//   catch = share of falling balls a held-up flipper catches (40% already counts as full marks, so glue can't buy score);
+//   aim = timing window for each key shot (8 frames, 67 ms, is full marks); cradle = catch, settle, let go and flip:
+//   how many key shots that makes and how forgiving; moves = post pass and drop catch timing windows; roll = how
+//   freely a ball rolls down a held flipper next to a real rolling ball (capped at 100); nov = how long a sloppy
+//   beginner bot keeps a ball; gap = points per ball, skilled bot over beginner (easy to pick up, hard to master);
+//   punch = a full flip's speed next to Bruh's; gym = the same feel's score on the gym greybox table;
+//   total = lab score; score = three quarters lab, one quarter gym (what the refinement ranked by).
 // The sims rank stand-ins for "satisfying". Your hands make the call.
 const FEELS = [
   { id: 'bruh', name: 'BRUH', note: 'The gold standard: the tables\' own feel, untouched.',
-    v: {}, sc: { total: 76, catch: 10, aim: 56, cradle: 37, roll: 79, nov: 32, gap: 5.1, punch: 1.00 } },
-  { id: 'grip', name: 'GRIP', note: 'Grip, fixed: a held-up flipper soaks up a falling ball so you can cradle it, then it rolls off freely. The rubber bites on a hit, never while it rolls.',
-    v: { grav: 1.1, drag: .0427, ce: .0673, fmu: .325, ffr: .0039, fe: .301, up: 39.1, power: .995 }, sc: { total: 90, catch: 60, aim: 94, cradle: 63, roll: 80, nov: 24, gap: 8.9, punch: .96 } },
-  { id: 'griplite', name: 'GRIP LITE', note: 'A lighter bite: about 4 in 10 falling balls stop on a held flipper, the rest stay lively. A bit heavier ball, and drag that grows with speed.',
-    v: { grav: 1.14, ce: .00958, fmu: .145, ffr: .00361, qdrag: .0513, drag: .0432, shot: 138, power: 1.14 }, sc: { total: 87, catch: 40, aim: 84, cradle: 65, roll: 83, nov: 22, gap: 7.2, punch: 1.00 } },
-  { id: 'snap', name: 'SNAP', note: 'Catch, cradle, snap: Grip\'s catch plus a flipper that starts slow and cracks at the end of its swing. Cradle it, let it roll, then hit it.',
-    v: { grav: .978, ce: .118, fmu: .369, ffr: .00157, ramp: 2690, up: 51.2, power: .938, shot: 246, fe: .311 }, sc: { total: 87, catch: 60, aim: 78, cradle: 54, roll: 100, nov: 41, gap: 3.4, punch: 1.12 } },
-  { id: 'glide', name: 'GLIDE', note: 'No grip, Bruh\'s catch: a heavier ball with drag that grows with speed, so hard shots ease off near the top. Steady and readable.',
-    v: { grav: 1.14, qdrag: .0926, drag: .0364, maxv: 1930, shot: 301, power: 1.11, wallE: .875 }, sc: { total: 81, catch: 10, aim: 94, cradle: 65, roll: 79, nov: 41, gap: 2.0, punch: 1.09 } },
+    v: {}, sc: { score: 73, total: 69, gym: 83, catch: 10, aim: 56, cradle: 37, moves: 0, roll: 79, nov: 31, gap: 3.7, punch: 1.00 } },
+  { id: 'gripplus', name: 'GRIP+', note: 'Grip, refined: a touch heavier ball with no air drag, a quicker swing and drop, slightly livelier pops. Hits a bit harder than Bruh, and balls last longer on the gym table.',
+    v: { grav: 1.16, drag: 0, ce: .103, fmu: .325, ffr: .00339, fe: .314, up: 42.4, power: .995, down: 24.4, shot: 27.4, slingK: 1.02, popK: 1.14, wallFr: .00132, spin: .0019 },
+    sc: { score: 83, total: 84, gym: 82, catch: 60, aim: 91, cradle: 60, moves: 13, roll: 80, nov: 25, gap: 3.0, punch: 1.04 } },
+  { id: 'gripspin', name: 'GRIP SPIN', note: 'Grip with a real rolling ball: it picks up a little spin off flippers and walls and carries it, and the tip hits a bit harder than the base. The best cradle shots.',
+    v: { grav: 1.1, drag: .0394, ce: .0673, fmu: .325, ffr: .0015, fe: .301, up: 45.6, power: 1.13, spin: .0724, tip: .115, qdrag: .00609, slingK: .996, popK: 1.03 },
+    sc: { score: 81, total: 82, gym: 81, catch: 40, aim: 81, cradle: 67, moves: 10, roll: 85, nov: 24, gap: 6.7, punch: .95 } },
+  { id: 'griplite', name: 'GRIP LITE', note: 'A lighter bite: about 4 in 10 falling balls stop on a held flipper, and a dead-still held flipper makes drop catches easy. A bit heavier ball, drag that grows with speed.',
+    v: { grav: 1.14, ce: 0, fmu: .145, ffr: .00411, qdrag: .0513, drag: .0648, shot: 146, power: 1.14, maxv: 1760, wallE: .989, tip: .0727, popK: 1.05 },
+    sc: { score: 81, total: 80, gym: 83, catch: 40, aim: 84, cradle: 57, moves: 16, roll: 78, nov: 23, gap: 6.8, punch: 1.00 } },
+  { id: 'snap', name: 'SNAP', note: 'Catch, cradle, snap: Grip\'s catch with a flipper that starts slow and cracks at the end of its swing. The hardest hits, and post passes and drop catches work.',
+    v: { grav: .995, ce: .148, fmu: .369, ffr: .00134, ramp: 2690, up: 54.1, power: .938, shot: 246, fe: .311, tip: .0161, qdrag: .0265, wallFr: .00163, slingK: 1.08, drag: .0549, down: 21.4 },
+    sc: { score: 81, total: 82, gym: 77, catch: 60, aim: 75, cradle: 54, moves: 17, roll: 100, nov: 32, gap: 4.4, punch: 1.11 } },
 ];
 // how each setting reads on screen, next to Bruh's
 const KNOB_NAMES = { grav: 'gravity', drag: 'air drag', qdrag: 'speed drag', maxv: 'top speed', up: 'flipper swing', down: 'flipper fall', ramp: 'flipper whip',
-  fe: 'flipper bounce', ce: 'held-flipper bounce', ffr: 'flipper slide loss', fmu: 'flipper bite', power: 'flipper power', shot: 'shot floor', wallE: 'wall bounce', wallFr: 'wall grip' };
+  fe: 'flipper bounce', ce: 'held-flipper bounce', ffr: 'flipper slide loss', fmu: 'flipper bite', power: 'flipper power', shot: 'shot floor', wallE: 'wall bounce', wallFr: 'wall grip', spin: 'ball spin', tip: 'tip power', slingK: 'sling kick', popK: 'pop kick' };
 const FEEL = { stop: 1, shake: 1, kick: 1 };
 // The physics settings. P0 is Bruh exactly: the tables' own numbers. A feel only lists what it changes.
 const P0 = {
@@ -154,9 +161,14 @@ const P0 = {
   power: 1,     // how much of the flipper's speed goes into the ball
   shot: 0,      // the slowest a ball can leave a swinging flipper (0 = no floor): weak tip hits still make it up
   wallE: 1,     // wall and target bounce, times the tables'
-  wallFr: .0015 // wall grip
+  wallFr: .0015,// wall grip
+  spin: 0,      // ball spin: 0 = the tables' ball, which slides and never spins. Above 0 the ball grips surfaces, starts
+                // rolling and carries its spin into the next hit (a little english off walls and flippers), like real steel
+  tip: 0,       // hit spot: above 0 the flipper tip hits harder than the base (and the base softer), below 0 the other way
+  slingK: 1,    // slingshot kick, times the tables' 360
+  popK: 1       // pop bumper kick, times the tables' 520
 };
-const P = Object.assign({}, P0);
+const P = Object.assign({}, P0), LAB_P = P;
 let feelI = clamp(+(lsGet('bruhball-lab-feel') || 0) || 0, 0, FEELS.length - 1);
 function setFeel(i) {
   feelI = i; Object.assign(P, P0, FEELS[i].v); lsSet('bruhball-lab-feel', String(i));
@@ -220,7 +232,7 @@ const X_MIN = -10, X_MAX = 470, Y_MIN = -40, Y_MAX = 720, VIEW_W = X_MAX - X_MIN
 /* ================= state ================= */
 const G = { mode: 'title', paused: false, time: 0, steps: 0, score: 0, ballT: 0, serveT: 0, boomCool: 0 };
 let balls = [];
-function mkBall(x, y) { return { x, y, vx: 0, vy: 0, r: BR0, stillT: 0, trail: [], lane: 0 }; }
+function mkBall(x, y) { return { x, y, vx: 0, vy: 0, w: 0, r: BR0, stillT: 0, trail: [], lane: 0 }; }
 const cam = { x: X_MIN, y: Y_MAX - 220 };
 const parts = [], floats = [], caps = [];
 let shakeA = 0, hitStop = 0, kickX = 0, kickY = 0;
@@ -385,6 +397,12 @@ function resolve(b, nx, ny, pen, e, svx, svy, fr, mu = 0) {
       const tl = Math.hypot(tvx, tvy) * (1 - fr);
       if (tl > 1e-6) { const d = Math.min(tl, mu * (1 + e) * -vn) / tl * (1 - fr); b.vx -= tvx * d; b.vy -= tvy * d; }
     }
+    if (P.spin > 0) {
+      // rolling: friction at the contact point turns slip into spin (a solid ball: 2/7 of the change to its speed,
+      // 5/7 to its spin). Once it rolls there is no slip and no loss, so this never holds a ball back.
+      const tx = -ny, ty = nx, slip = ((b.vx - svx) * tx + (b.vy - svy) * ty) - (b.w || 0) * b.r, k = Math.min(1, P.spin) * slip;
+      b.vx -= tx * k * 2 / 7; b.vy -= ty * k * 2 / 7; b.w = (b.w || 0) + k * 5 / 7 / b.r;
+    }
   }
   return vn;
 }
@@ -401,7 +419,7 @@ function moveFlippers(dt) {
 function stepBall(b, dt) {
   const py = b.y;
   b.vy += GRAV0 * P.grav * dt;
-  const damp = 1 - (P.drag + P.qdrag * Math.hypot(b.vx, b.vy) / 1000) * dt; b.vx *= damp; b.vy *= damp;
+  const damp = 1 - (P.drag + P.qdrag * Math.hypot(b.vx, b.vy) / 1000) * dt; b.vx *= damp; b.vy *= damp; b.w = (b.w || 0) * damp;
   b.x += b.vx * dt; b.y += b.vy * dt;
   const R0 = b.r;
   for (const s of segs) {
@@ -429,7 +447,8 @@ function stepBall(b, dt) {
     if (d2 >= R * R) continue;
     const d = Math.sqrt(d2) || 1e-4, nx = ex / d, ny = ey / d, cx = qx + nx * r, cy = qy + ny * r;
     const moving = Math.abs(f.w) > 1;
-    const vn = resolve(b, nx, ny, R - d, moving ? P.fe : P.ce, -f.w * (cy - f.py) * P.power, f.w * (cx - f.px) * P.power, P.ffr, P.fmu);
+    const pw = P.power * (1 + P.tip * (t - .5)); // where on the flipper it hits: tip vs base
+    const vn = resolve(b, nx, ny, R - d, moving ? P.fe : P.ce, -f.w * (cy - f.py) * pw, f.w * (cx - f.px) * pw, P.ffr, P.fmu);
     if (moving && P.shot > 0 && vn < 0 && f.a !== f.rest && Math.sign(f.w) === Math.sign(f.up - f.rest)) {
       const s2 = Math.hypot(b.vx, b.vy); if (s2 < P.shot && s2 > 1) { b.vx *= P.shot / s2; b.vy *= P.shot / s2; }
     }
@@ -453,7 +472,7 @@ function onSeg(b, s, vn, nx, ny) {
   if (s.kind === 'sling') {
     const sl = SLING[s.id];
     if (vn < -30 && sl.cool <= 0) {
-      b.vx += nx * 360; b.vy += ny * 360; sl.flash = .16; sl.cool = .08;
+      b.vx += nx * 360 * P.slingK; b.vy += ny * 360 * P.slingK; sl.flash = .16; sl.cool = .08;
       G.score += 30; SFX.sling(); shake(2.5); stopFor(.016); kick(nx, ny, 1.5); vibrate(10);
       burst(b.x - nx * 6, b.y - ny * 6, 6, ['#9a9ca3', '#ffffff'], 80, .3);
     }
@@ -463,7 +482,7 @@ function onSeg(b, s, vn, nx, ny) {
   }
 }
 function onPop(b, i, nx, ny) {
-  const P = POPS[i], out = b.vx * nx + b.vy * ny, want = 520;
+  const P = POPS[i], out = b.vx * nx + b.vy * ny, want = 520 * LAB_P.popK;
   if (out < want) { b.vx += nx * (want - out); b.vy += ny * (want - out); }
   if (P.cool > 0) return;
   P.cool = .07; P.flash = .22; stopFor(.03); shake(3.5); kick(nx, ny, 2.5); vibrate(16);
@@ -611,7 +630,7 @@ function drawHud() {
   cg.font = `${12 * u}px ${UIF}`; const nw = cg.measureText(nums).width, room = devW - 2 * Math.max(pad, safeL + 8 * u, safeR + 8 * u);
   outlined(cg, nums, devW / 2, y1, 12 * u * Math.min(1, room / (nw || 1)), '#f3c35a', 'center', UIF, 0);
   const B = FEELS[0].sc, q = F.sc;
-  const sims = 'sims: catch ' + q.catch + '%  ·  aim ' + q.aim + '  ·  cradle shot ' + q.cradle + '  ·  rolls ' + q.roll + '%  ·  beginner ' + q.nov + 's a ball, pro ' + q.gap.toFixed(1) + 'x the points  ·  punch ' + q.punch.toFixed(2) + 'x  ·  score ' + q.total + (feelI ? ' (Bruh ' + B.total + ')' : '');
+  const sims = 'sims: catch ' + q.catch + '%  ·  aim ' + q.aim + '  ·  cradle ' + q.cradle + '  ·  moves ' + q.moves + '  ·  rolls ' + q.roll + '%  ·  beginner ' + q.nov + 's, pro ' + q.gap.toFixed(1) + 'x  ·  punch ' + q.punch.toFixed(2) + 'x  ·  gym ' + q.gym + '  ·  score ' + q.score + (feelI ? ' (Bruh ' + B.score + ')' : '');
   cg.font = `${12 * u}px ${UIF}`; const sw = cg.measureText(sims).width;
   outlined(cg, sims, devW / 2, y1 + 15 * u, 12 * u * Math.min(1, room / (sw || 1)), '#b9a3f5', 'center', UIF, 0);
   const st = 'loops ' + STATS.loops + '  ·  targets ' + STATS.targets + '  ·  pops ' + STATS.pops + '  ·  drains ' + STATS.drains + '  ·  this ball ' + mmss(G.ballT) + '  ·  longest ' + mmss(STATS.longest);

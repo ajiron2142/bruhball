@@ -86,19 +86,21 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 
 `feel-lab/index.html`, linked from the title screen as "Ball feel lab". One small plain table (two flippers, two slings, two loop lanes, three pop bumpers, three targets) for trying ball feels side by side. Tap a chip at the top, or press 1 to 5, to switch feel; the ball resets and the counters start over. NEW BALL (or N / Space) serves a fresh ball, and balls never run out. Under the chips: what the feel changes from Bruh, its sim scores, and your own counts.
 
-Bruh stays as the gold standard. The other four were picked by `tools/feel-sim.js` (round 3): bots played 900 feels on this table, 150 in each of six families (Grip, Grip+Whip, Grip+Glide, Bruh tune-ups, Whip, Glide), the top ten of each were replayed with more games, and the finalists were scored again together under the same rules.
+Bruh stays as the gold standard. The other four are refined Grips (round 4). `tools/feel-refine.js` started from round 3's Grip, Grip Lite and Snap plus a Grip with ball spin, nudged each one's settings round after round, scored every child on the lab and on the gym greybox table, and kept going until each line stopped improving (5 coarse rounds, then 3 fine ones). The finalists were then checked again on two sets of fresh bot games they never trained on.
 
-| Feel | What it is | Sim score |
+| Feel | What it is | Score (lab / gym) |
 |---|---|---|
-| **BRUH** | The tables' own feel, untouched | 76 |
-| **GRIP** | Grip, fixed: a held-up flipper soaks up a falling ball so you can cradle it, then it rolls off freely. Grip only bites on a hit | 90 |
-| **GRIP LITE** | A lighter bite: about 4 in 10 falling balls stop on a held flipper. A bit heavier ball, drag that grows with speed | 87 |
-| **SNAP** | Catch, cradle, snap: Grip's catch plus a flipper that starts slow and cracks at the end of its swing | 87 |
-| **GLIDE** | No grip, Bruh's catch: heavier ball with drag that grows with speed, so hard shots ease off near the top | 81 |
+| **BRUH** | The tables' own feel, untouched | 73 (69 / 83) |
+| **GRIP+** | Grip refined: a touch heavier ball, no air drag, quicker swing and drop, livelier pops | 83 (84 / 82) |
+| **GRIP SPIN** | Grip with a rolling ball that carries a little spin; the tip hits a bit harder than the base | 81 (82 / 81) |
+| **GRIP LITE** | Lighter bite (4 in 10 falling balls stop), a dead-still held flipper for drop catches | 81 (80 / 83) |
+| **SNAP** | Grip's catch plus a flipper that starts slow and cracks at the end of its swing | 81 (82 / 77) |
 
-The sims score stand-ins for "satisfying": catch rate on a held flipper, the timing window for each key shot (up a loop lane, each target), a catch-settle-let-go-flip cradle shot, how freely a ball rolls down a held flipper, time at a lively speed, ball life against a simple bot, a full flip's punch next to Bruh's, and "easy to pick up, hard to master" (a sloppy beginner bot still keeps a ball, a skilled bot that cradles scores clearly more per ball). They rank feels; playing them makes the call.
+The sims score stand-ins for "satisfying": catch rate on a held flipper, the timing window for each key shot (up a loop lane, each target), a catch-settle-let-go-flip cradle shot, post pass and drop catch windows, how freely a ball rolls down a held flipper, time at a lively speed, ball life against a simple bot, a full flip's punch next to Bruh's, and "easy to pick up, hard to master" (a sloppy beginner bot still keeps a ball, a skilled bot that cradles scores clearly more per ball). A ball through a wall halves the score. The final score is three quarters lab, one quarter gym greybox, so a feel can't be tuned to the lab table alone. They rank feels; playing them makes the call.
 
-What changed in round 3: the first GRIP was glued (it lost speed every physics step a ball touched the flipper), and the old scoring rewarded that. Now a feel's flipper grip only bites when the ball hits or is hit; the catch score is capped at a 40% catch rate; and catch, cradle shot and the skill check only count as much as a ball rolls naturally down a held flipper. The old GRIP scores 53 under these rules.
+What the physics can tune (all at Bruh's values unless a feel changes them): gravity, air drag and speed drag, top speed, flipper swing and fall speed and whip, flipper bounce moving and still, flipper slide loss and bite on a hit, flipper power and where on the flipper it is strongest, shot floor, wall bounce and grip, ball spin, sling and pop kick. Physics runs at a fixed 120 steps a second whatever the screen's refresh rate, so a feel plays the same at 60 and 120 Hz.
+
+Round 3 fixed the first GRIP, which was glued (it lost speed every physics step a ball touched the flipper): flipper grip now only bites when the ball hits or is hit, the catch score is capped at a 40% catch rate, and catch, cradle shot, moves and the skill check only count as much as a ball rolls naturally down a held flipper.
 
 Shake, kick and freeze effects are held at Bruh's for every feel. The physics settings live in `P0` in `feel-lab/index.html`; the winning feel's settings get ported to every table.
 
@@ -106,7 +108,8 @@ Shake, kick and freeze effects are held at Bruh's for every feel. The physics se
 
 | File | What it does |
 |---|---|
-| `tools/feel-sim.js` | Plays the feel lab with bots and scores ball feels (catch, aim window, cradle shot, natural roll, flow, ball life, punch, beginner vs skilled); also runs the random search that picked the lab's feels. Plain node, nothing to install |
+| `tools/feel-sim.js` | Plays the feel lab with bots and scores ball feels (catch, aim window, cradle shot, post pass and drop catch, natural roll, flow, ball life, punch, beginner vs skilled); also checks a feel on the gym greybox and Bruh tables without changing them; also runs the random search that picked the lab's feels. Plain node, nothing to install |
+| `tools/feel-refine.js` | Refines feels round after round with `feel-sim.js` (four bot workers) until they stop improving |
 | `tools/export-geom.js` | Pulls the table layout out of `index.html` so the art lines up with the physics |
 | `tools/bbgame.py` | Blender script that builds and renders the table, the ramps and the sprite sheet (also the mock-up options) |
 | `tools/render.sh` | Runs all three renders and converts them to webp |

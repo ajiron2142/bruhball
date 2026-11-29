@@ -9,6 +9,7 @@
 //   flow     share of time the ball moves at a lively, readable speed up in the playfield
 //   life     how long a ball lasts against a simple human-like bot (too short is unfair, too long is boring)
 //   skill    easy to pick up, hard to master: a sloppy novice bot still lasts, a skilled one does clearly better
+//   moves    post pass (cradle, tap it over to the other flipper) and drop catch (drop the flipper to kill a fast ball)
 //   punch    how hard a full flip sends the ball, next to Bruh's (Bruh is the gold standard, so close to it is best)
 // These are stand-ins for "satisfying". They rank feels; hands on the flippers make the call.
 //
@@ -162,6 +163,44 @@ function cradleShot(caught) {
   return { score: tot / 2, per, plan };
 }
 
+// MOVES: two more things good players do.
+//   post pass: from a cradle, let go and give a short tap so the ball hops over to the other flipper, held up to catch it
+//   drop catch: a fast ball that would bounce off a held flipper is caught by dropping the flipper for a moment as it lands
+// Scored by how wide the timing window is (a few frames = learnable).
+function settledOn(side, frames) {
+  const f = L.FLIP[SIDES[side].i]; let calm = 0;
+  for (let n = 0; n < frames; n++) {
+    const d0 = L.STATS.drains; step(); if (L.STATS.drains > d0 || !ball()) return false;
+    const b = ball(); if (Math.hypot(b.vx, b.vy) < 20 && Math.hypot(b.x - f.px, b.y - f.py) < 60) { if (++calm >= 30) return true; } else calm = 0;
+  }
+  return false;
+}
+function moves(caught) {
+  const parts = [];
+  for (const side of ['L', 'R']) {
+    const other = side === 'L' ? 'R' : 'L', c = caught[side], f = L.FLIP[SIDES[side].i];
+    let best = 0, run = 0;
+    if (c) for (let k = 1; k <= 60; k++) {
+      put(c.x, c.y, 0, 0); f.a = f.up; L.keys[side] = true; for (let n = 0; n < 30; n++) step(); L.keys[side] = false;
+      L.keys[other] = true; let ok = false;
+      for (let n = 0; n < k + 4; n++) { if (n >= k) L.keys[side] = true; step(); if (!ball()) break; }
+      L.keys[side] = false; if (ball()) ok = settledOn(other, 360);
+      L.keys.L = L.keys.R = false; run = ok ? run + 1 : 0; best = Math.max(best, run);
+    }
+    parts.push(Math.min(best, 6) / 6);
+    // drop catch on a fast inlane ball
+    const [x, y, ux, uy] = SIDES[side].inlane; best = 0; run = 0;
+    for (let k = 0; k <= 40; k++) {
+      put(x, y, ux * 520, uy * 520); L.keys[side] = true; let ok = false;
+      for (let n = 0; n < k + 6; n++) { if (n >= k) L.keys[side] = false; step(); if (!ball()) break; }
+      L.keys[side] = true; if (ball()) ok = settledOn(side, 360);
+      L.keys.L = L.keys.R = false; run = ok ? run + 1 : 0; best = Math.max(best, run);
+    }
+    parts.push(Math.min(best, 4) / 4);
+  }
+  return parts.reduce((a, b) => a + b, 0) / parts.length;
+}
+
 // FLOW and LIFE: a simple player. Flips when the ball comes near a flipper, a bit late or early at random.
 // The same player at three skill levels, for the learning curve:
 //   human   flips 1 to 6 frames after the ball gets near (the everyday bot behind flow and life)
@@ -172,10 +211,11 @@ function flow(seed, secs, style = 'human', plan = null) {
   let rs = seed; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
   L.startLab(); setFeel(CUR); L.STATS.drains = 0; L.serve(true); L.G.score = 0;
   const st = L.FLIP.map(() => ({ t: 0, wait: -1, hold: 0, calm: 0, rel: -1, aimN: 0 }));
-  let good = 0, upT = 0, dead = 0, n = 0;
+  let good = 0, upT = 0, dead = 0, n = 0, escapes = 0;
   const s0 = { ...L.STATS };
   for (let k = 0; k < secs * 120; k++) {
     const b = ball();
+    if (b && (b.x < 12 || b.x > 448 || b.y < 18 || b.y > 720)) escapes++; // through a wall: tunneling
     if (b && L.G.mode === 'play') {
       L.FLIP.forEach((f, i) => {
         const s = st[i], side = i ? 'R' : 'L', tipx = f.px + Math.cos(f.rest) * 22, tipy = f.py + Math.sin(f.rest) * 22;
@@ -210,7 +250,7 @@ function flow(seed, secs, style = 'human', plan = null) {
   L.keys.L = L.keys.R = false;
   const S = L.STATS, mins = secs / 60, drains = S.drains - s0.drains;
   return { flow: upT ? good / upT : 0, dead: n ? dead / n : 0, drainsPerMin: drains / mins, actionPerMin: (S.loops + S.targets + S.pops - s0.loops - s0.targets - s0.pops) / mins, loopsPerMin: (S.loops - s0.loops) / mins,
-    perBall: L.G.score / Math.max(1, drains) };
+    perBall: L.G.score / Math.max(1, drains), escapes };
 }
 
 // NATURAL: a ball set at the tip of a held-up flipper should roll down it like a real ball, picking up speed.
@@ -227,10 +267,87 @@ function rollTest(c) {
     }
     return sum / 2;
   };
-  const got = run(c), free = run({ ...c, ffr: 0, fmu: 0 });
+  const got = run(c), free = run({ ...c, ffr: 0, fmu: 0, spin: 0 });
   setFeel(c);
   return free > 0 ? got / (free * 5 / 7) : 1;
 }
+// OTHER TABLES: the same feel on real tables, so a feel isn't tuned to the lab alone. Loads the table's own page,
+// swaps its ball physics for the lab's (same code, same settings) and plays it with the same three bots.
+// Nothing is written back to the tables.
+const LP = global.__LP = {};
+const TABLES = {};
+function bootTable(rel) {
+  if (TABLES[rel]) return TABLES[rel];
+  let js = /<script>([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(__dirname, '..', rel), 'utf8'))[1];
+  const need = (re, to) => { if (!re.test(js)) throw new Error(rel + ': no match for ' + re); js = js.replace(re, to); };
+  need(/function resolve\(b, nx, ny, pen, e, svx, svy, fr\) \{[\s\S]*?\n\}/, `function resolve(b, nx, ny, pen, e, svx, svy, fr, mu = 0) {
+  b.x += nx * pen; b.y += ny * pen;
+  const rvx = b.vx - svx, rvy = b.vy - svy, vn = rvx * nx + rvy * ny;
+  if (vn < 0) {
+    b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny;
+    const tvx = rvx - vn * nx, tvy = rvy - vn * ny; b.vx -= tvx * fr; b.vy -= tvy * fr;
+    if (mu > 0 && vn < -60) { const tl = Math.hypot(tvx, tvy) * (1 - fr); if (tl > 1e-6) { const d = Math.min(tl, mu * (1 + e) * -vn) / tl * (1 - fr); b.vx -= tvx * d; b.vy -= tvy * d; } }
+    if (LP.spin > 0) { const tx = -ny, ty = nx, slip = ((b.vx - svx) * tx + (b.vy - svy) * ty) - (b.w || 0) * b.r, k = Math.min(1, LP.spin) * slip; b.vx -= tx * k * 2 / 7; b.vy -= ty * k * 2 / 7; b.w = (b.w || 0) + k * 5 / 7 / b.r; }
+  }
+  return vn;
+}`);
+  need(/sp = pressed \? 34[^,]*: 22, prev = f\.a;\n(\s*)const dir = Math\.sign\(target - f\.a\); f\.a \+= dir \* sp \* dt; if \(\(target - f\.a\) \* dir < 0\) f\.a = target;/,
+    `prev = f.a; let sp = pressed ? LP.up : LP.down;\n$1if (pressed && LP.ramp > 0) { f.sv = Math.min(LP.up, (f.sv || 0) + LP.ramp * dt); sp = f.sv; } else f.sv = 0;\n$1const dir = Math.sign(target - f.a); f.a += dir * sp * dt; if ((target - f.a) * dir < 0) { f.a = target; f.sv = 0; }`);
+  need(/b\.vy \+= GRAV0 \* (\w+)\.grav \* dt;/, 'b.vy += GRAV0 * $1.grav * LP.grav * dt;');
+  need(/const damp = 1 - \.06 \* dt; b\.vx \*= damp; b\.vy \*= damp;/, 'const damp = 1 - (LP.drag + LP.qdrag * Math.hypot(b.vx, b.vy) / 1000) * dt; b.vx *= damp; b.vy *= damp; b.w = (b.w || 0) * damp;');
+  js = js.split(', 0, 0, .0015)').join(', 0, 0, LP.wallFr)');
+  if (/e \* FEEL\.bounce\)/.test(js)) js = js.replace('e * FEEL.bounce)', 'e * FEEL.bounce * LP.wallE)');
+  else need(/return ev\.bounce \? \.93 : e \* \(/, 'return ev.bounce ? .93 : e * LP.wallE * (');
+  need(/const vn = resolve\(b, nx, ny, R - d, \.24, -f\.w \* \(cy - f\.py\)( \* FEEL\.power)?, f\.w \* \(cx - f\.px\)( \* FEEL\.power)?, (FLIP_FR|\.004)\);/,
+    `const pw = LP.power * (1 + LP.tip * (t - .5)), moving = Math.abs(f.w) > 1;
+    const vn = resolve(b, nx, ny, R - d, moving ? LP.fe : LP.ce, -f.w * (cy - f.py) * pw, f.w * (cx - f.px) * pw, LP.ffr, LP.fmu);
+    if (moving && LP.shot > 0 && vn < 0 && f.a !== f.rest && Math.sign(f.w) === Math.sign(f.up - f.rest)) { const s2 = Math.hypot(b.vx, b.vy); if (s2 < LP.shot && s2 > 1) { b.vx *= LP.shot / s2; b.vy *= LP.shot / s2; } }`);
+  js = js.split('MAXV0 * MAXV0) { const k = MAXV0').join('LP.maxv * LP.maxv) { const k = LP.maxv');
+  js = js.split('b.vx += nx * 360; b.vy += ny * 360;').join('b.vx += nx * 360 * LP.slingK; b.vy += ny * 360 * LP.slingK;');
+  js = js.split('want = 520;').join('want = 520 * LP.popK;');
+  if (!global.Image) global.Image = class { set src(v) {} };
+  (0, eval)('(function () { const LP = globalThis.__LP;\n' + js + '\n})()');
+  return (TABLES[rel] = window.__BB);
+}
+function tablePlay(T, seed, secs, style) {
+  let rs = seed; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
+  T.startGame(); T.G.score = 0;
+  const st = T.FLIP.map(() => ({ t: 0, wait: -1 }));
+  let playT = 0, drains = 0, prevMode = T.G.mode, good = 0, upT = 0, escapes = 0, score = 0, last = 0;
+  for (let k = 0; k < secs * 120; k++) {
+    const G = T.G, b = T.balls[0];
+    if (G.mode === 'plunger' && T.balls.length) T.launch(.55 + .3 * rnd());
+    if (G.mode === 'over') { score += G.score - last; T.startGame(); G.score = 0; last = 0; }
+    if (b && G.mode === 'play' && !b.ramp) {
+      if (b.x < 0 || b.x > 460 || b.y < 0 || b.y > 720) escapes++;
+      T.FLIP.forEach((f, i) => {
+        const s = st[i], tipx = f.px + Math.cos(f.rest) * 22, tipy = f.py + Math.sin(f.rest) * 22;
+        const near = Math.hypot(b.x - tipx, b.y - tipy) < 40 && b.vy > -50;
+        if (s.wait < 0 && s.t <= 0 && near) s.wait = style === 'novice' ? (rnd() < .125 ? 9999 : Math.floor(rnd() * 15)) : style === 'skilled' ? 1 + Math.floor(rnd() * 2) : 1 + Math.floor(rnd() * 6);
+        if (s.wait >= 0 && (!near && s.wait > 40 ? (s.wait = -1, false) : --s.wait < 0)) s.t = 18;
+        T.keys[i ? 'R' : 'L'] = s.t > 0; s.t--;
+      });
+      const sp = Math.hypot(b.vx, b.vy);
+      if (b.y < 560) { upT++; if (sp > 250 && sp < 1100) good++; }
+    } else { T.keys.L = T.keys.R = false; }
+    if (G.mode === 'play') playT++;
+    T.update(1 / 120);
+    if ((T.G.mode === 'drain' || T.G.mode === 'over') && prevMode !== T.G.mode && prevMode === 'play') drains++;
+    prevMode = T.G.mode;
+  }
+  score += T.G.score - last;
+  return { life: playT / 120 / Math.max(1, drains), perBall: score / Math.max(1, drains), flow: upT ? good / upT : 0, escapes };
+}
+function tableCheck(rel, c, seeds = [7, 99, 123]) {
+  Object.assign(LP, L.P0, c);
+  const T = bootTable(rel), r = { human: [], novice: [], skilled: [] };
+  for (const sd of seeds) for (const k of Object.keys(r)) r[k].push(tablePlay(T, sd + k.length, 200, k));
+  const avg = (a, k) => a.reduce((s, x) => s + x[k], 0) / a.length;
+  const life = avg(r.human, 'life'), nov = avg(r.novice, 'life'), gap = avg(r.skilled, 'perBall') / Math.max(1, avg(r.novice, 'perBall'));
+  const escapes = Object.values(r).flat().reduce((s, x) => s + x.escapes, 0);
+  return { life, nov, gap, flow: avg(r.human, 'flow'), perBall: avg(r.human, 'perBall'), escapes };
+}
+
 let CUR = {}, BRUH_PUNCH = null;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 function evaluate(c, opts = {}) {
@@ -239,6 +356,7 @@ function evaluate(c, opts = {}) {
   const ctl = control(); setFeel(c);
   const a = aim(ctl.cradle);
   const cs = cradleShot(ctl.caught); setFeel(c);
+  const mv = moves(ctl.caught); setFeel(c);
   const fl = [];
   const nv = [], sk = [];
   for (const seed of opts.seeds || [7, 99]) {
@@ -249,7 +367,7 @@ function evaluate(c, opts = {}) {
   const avg = (k, a = fl) => a.reduce((s, r) => s + r[k], 0) / a.length;
   const lifeOf = a => { const d = avg('drainsPerMin', a); return d > 0 ? 60 / d : 600; };
   const novice = { life: lifeOf(nv), perBall: avg('perBall', nv) }, skilled = { life: lifeOf(sk), perBall: avg('perBall', sk) };
-  const m = { roll, cradle: cs.score, cradleWin: cs.per, control: ctl.rate, catchT: ctl.t, aim: a.wscore, reach: a.reach, windows: a.per, punch: a.punch,
+  const m = { roll, moves: mv, escapes: fl.concat(nv, sk).reduce((a, r) => a + r.escapes, 0), cradle: cs.score, cradleWin: cs.per, control: ctl.rate, catchT: ctl.t, aim: a.wscore, reach: a.reach, windows: a.per, punch: a.punch,
     flow: avg('flow'), dead: avg('dead'), drainsPerMin: avg('drainsPerMin'), novice, skilled, actionPerMin: avg('actionPerMin'), loopsPerMin: avg('loopsPerMin') };
   const life = m.drainsPerMin > 0 ? 60 / m.drainsPerMin : 600;
   const ratio = BRUH_PUNCH ? m.punch / BRUH_PUNCH : 1;
@@ -263,6 +381,7 @@ function evaluate(c, opts = {}) {
     // catch, settle, let go, flip: how many key shots that makes and how forgiving the timing is (both sides);
     // like the catch, it only counts as much as the ball rolls naturally
     cradle: 100 * m.cradle * clamp((m.roll - .4) / .4, 0, 1),
+    moves: 100 * m.moves * clamp((m.roll - .4) / .4, 0, 1),
     reach: 100 * m.reach,
     flow: 100 * clamp((m.flow - .4) / .4, 0, 1),
     life: 100 * clamp(1 - Math.abs(Math.log(life / 60)) / Math.log(4), 0, 1),
@@ -275,8 +394,9 @@ function evaluate(c, opts = {}) {
   const pickup = clamp((novice.life - 10) / 20, 0, 1), gap = skilled.perBall / Math.max(1, novice.perBall), master = clamp((gap - 1) / 1.5, 0, 1);
   m.gap = gap; m.pickup = pickup; m.master = master;
   sc.skill = 100 * Math.sqrt(pickup * master) * clamp((m.roll - .4) / .4, 0, 1);
-  const W = { control: .1, aim: .15, cradle: .1, reach: .05, flow: .1, life: .1, calm: .05, punch: .15, natural: .1, skill: .1 };
+  const W = { control: .1, aim: .13, cradle: .1, moves: .07, reach: .05, flow: .1, life: .1, calm: .05, punch: .1, natural: .1, skill: .1 };
   sc.total = Object.keys(W).reduce((s, k) => s + W[k] * sc[k], 0);
+  if (m.escapes) sc.total *= .5; // a ball through a wall is a bug, not a feel
   return { m, sc, life };
 }
 
@@ -322,4 +442,38 @@ else if (cmd === 'final') {
   for (const [name, c] of Object.entries(set)) { const e = evaluate(c, opts); console.log(JSON.stringify({ name, c, total: Math.round(e.sc.total), sc: Object.fromEntries(Object.entries(e.sc).map(([k, v]) => [k, Math.round(v)])), windows: e.m.windows, catch: e.m.control, punch: Math.round(e.m.punch), punchRatio: +(e.m.punch / BRUH_PUNCH).toFixed(2), life: Math.round(e.life), loopsPerMin: +e.m.loopsPerMin.toFixed(1), actionPerMin: Math.round(e.m.actionPerMin), flow: +e.m.flow.toFixed(2), novLife: Math.round(e.m.novice.life), skLife: Math.round(e.m.skilled.life), gap: +e.m.gap.toFixed(1), roll: +e.m.roll.toFixed(2) })); }
 }
 else if (cmd === 'lab') { bruhBase(); for (const F of L.FEELS) { const r = evaluate(F.v, { seeds: [7, 99, 123, 555, 2024, 31337], secs: 200 }); console.log(F.name.padEnd(8), JSON.stringify(Object.fromEntries(Object.entries(r.sc).map(([k, v]) => [k, Math.round(v)]))), 'life', Math.round(r.life) + 's'); } }
-module.exports = { evaluate, FAM };
+else if (cmd === 'tables') {
+  // a set of feels {"NAME": {settings}} on the gym greybox and the Bruh table
+  const set = JSON.parse(fs.readFileSync(args[0], 'utf8'));
+  for (const rel of ['gym-greybox-h/index.html', 'index.html'])
+    for (const [name, c] of Object.entries(set)) { const r = tableCheck(rel, c); console.log(JSON.stringify({ table: rel, name, ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +v.toFixed(2)])) })); }
+}
+else if (cmd === 'confirm') {
+  // the last check before feels go in the lab: fresh bot games (8 on the lab, 6 on the gym greybox), never used while searching
+  const set = JSON.parse(fs.readFileSync(args[0], 'utf8')); BRUH_PUNCH = +args[1] || bruhBase().m.punch;
+  for (const [name, c] of Object.entries(set)) {
+    const o = +process.env.SEEDOFF || 0, e = evaluate(c, { seeds: [1, 2, 3, 4, 5, 6, 7, 8].map(i => 1000 + o + i), secs: 200 }), g = tableCheck('gym-greybox-h/index.html', c, [1, 2, 3, 4, 5, 6].map(i => 2000 + o + i));
+    const lifeS = clamp(1 - Math.abs(Math.log(g.life / 60)) / Math.log(4), 0, 1), flowS = clamp((g.flow - .4) / .4, 0, 1), skillS = Math.sqrt(clamp((g.nov - 10) / 20, 0, 1) * clamp((g.gap - 1) / 1.5, 0, 1));
+    const gym = 100 * (.4 * lifeS + .3 * flowS + .3 * skillS) * (g.escapes ? .5 : 1);
+    console.log(JSON.stringify({ name, c, combined: +(.75 * e.sc.total + .25 * gym).toFixed(1), lab: +e.sc.total.toFixed(1), gym: +gym.toFixed(1), sc: Object.fromEntries(Object.entries(e.sc).map(([k, v]) => [k, Math.round(v)])),
+      catch: e.m.control, roll: +e.m.roll.toFixed(2), nov: Math.round(e.m.novice.life), gap: +e.m.gap.toFixed(1), punch: +(e.m.punch / BRUH_PUNCH).toFixed(2), life: Math.round(e.life), escapes: e.m.escapes + g.escapes, gymLife: Math.round(g.life), gymNov: Math.round(g.nov), gymGap: +g.gap.toFixed(1) }));
+  }
+}
+else if (cmd === 'worker') {
+  // used by tools/feel-refine.js: scores feels sent over IPC
+  BRUH_PUNCH = +args[0];
+  process.on('message', job => {
+    const opts = job.mode === 'high' ? { seeds: [7, 99, 123, 555, 2024, 31337], secs: 200 } : { seeds: [11, 47, 303, 919], secs: 150 };
+    const e = evaluate(job.c, opts);
+    const out = { id: job.id, c: job.c, total: e.sc.total, sc: e.sc, m: { roll: e.m.roll, control: e.m.control, escapes: e.m.escapes, gap: e.m.gap, novice: e.m.novice, skilled: e.m.skilled, punch: e.m.punch, moves: e.m.moves, cradle: e.m.cradle }, life: e.life };
+    if (job.mode === 'high') {
+      const g = tableCheck('gym-greybox-h/index.html', job.c);
+      const lifeS = clamp(1 - Math.abs(Math.log(g.life / 60)) / Math.log(4), 0, 1), flowS = clamp((g.flow - .4) / .4, 0, 1);
+      const skillS = Math.sqrt(clamp((g.nov - 10) / 20, 0, 1) * clamp((g.gap - 1) / 1.5, 0, 1));
+      out.gym = { ...g, score: 100 * (.4 * lifeS + .3 * flowS + .3 * skillS) * (g.escapes ? .5 : 1) };
+      out.combined = .75 * out.total + .25 * out.gym.score;
+    }
+    process.send(out);
+  });
+}
+module.exports = { evaluate, FAM, tableCheck };
