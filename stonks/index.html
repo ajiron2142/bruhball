@@ -336,6 +336,7 @@ function setDrive() {
   shaper.curve = c; crush.curve = q;
   loCut.frequency.setTargetAtTime(P.lo, t, .05); hiCut.frequency.setTargetAtTime(P.hi, t, .05); honk.gain.setTargetAtTime(P.honk, t, .05);
   bass.gain.value = 9.6;
+  if (G.fry > 5) bass.gain.value = 16;   // the sound tops out at level 5, past that only the picture keeps frying
   sndComp.threshold.value = P.thr; sndComp.ratio.value = P.ratio; sndComp.attack.value = .003; sndComp.release.value = .12; sndComp.knee.value = 6;
   makeup.gain.setTargetAtTime(P.mk, t, .05);
 }
@@ -419,6 +420,14 @@ const PPU_BY_FRY = [4, 4, 4, 4, 4];
 // risk and reward: every fry level makes the table harder to see and pays a lot more
 const FRY_MULT = [1, 2, 4, 7, 12];
 const fryX = () => FRY_MULT[G.fry - 1];
+// no top fry level on this table: every microwave past five keeps going, as the joke. Themed tables set this to 5.
+const FRY_CAP = 5;   // this table tops out at five levels
+// past five, each level pays half again more, crunches the picture a bit more, and keeps the level-5 sound
+function growFry() {
+  while (FRY_MULT.length < G.fry) FRY_MULT.push(Math.round(FRY_MULT[FRY_MULT.length - 1] * 1.5));
+  while (PPU_BY_FRY.length < G.fry) PPU_BY_FRY.push(Math.max(.42, PPU_BY_FRY[PPU_BY_FRY.length - 1] * .82));
+  while (FRY_SND.length < G.fry) FRY_SND.push(FRY_SND[4]);
+}
 function resize() {
   dpr = Math.min(2, window.devicePixelRatio || 1);
   devW = Math.max(1, Math.round(innerWidth * dpr)); devH = Math.max(1, Math.round(innerHeight * dpr));
@@ -462,7 +471,10 @@ function patT(p, s, ox, oy) { if (p && p.setTransform && typeof DOMMatrix !== 'u
 function applyFry() {
   const f = G.fry, k = chill ? .5 : 1;
   const d = 0 * f;   // the stonks table stays clean at every QE round
+  // past five the whole-screen colour filter holds at its level-5 strength, so the ball and flippers stay readable;
+  // the extra fry is painted onto the table only (see render)
   cv.style.filter = d ? `saturate(${(1 + d * .5 * k).toFixed(2)}) contrast(${(1.05 + d * .1 * k).toFixed(2)})${d >= 2 ? ` hue-rotate(${(-(d - 1) * 7 * k).toFixed(0)}deg)` : ''}` : 'none';
+  if (d > 4) cv.style.filter = `saturate(${(1 + 4 * .5 * k).toFixed(2)}) contrast(${(1.05 + 4 * .1 * k).toFixed(2)}) hue-rotate(${(-3 * 7 * k).toFixed(0)}deg)`;
   setPPU(); setDrive();
 }
 
@@ -1233,16 +1245,18 @@ function mwRelease() {
   const b = G.held; G.held = null; G.mwCool = 1;
   if (!b) return;
   SFX.ding();
-  if (G.fry < 5) {
-    G.fry++; G.maxFry = Math.max(G.maxFry, G.fry); applyFry(); addScore(2500, MW.x + 40, MW.y);
+  if (G.fry < FRY_CAP) {
+    G.fry++; G.maxFry = Math.max(G.maxFry, G.fry); growFry(); applyFry(); addScore(2500, MW.x + 40, MW.y);
     if (G.fry >= 3) unlock('googly');
     cap('QE ROUND ' + G.fry + ' · x' + fryX() + ' AURA', '🖨️', '#39ff88', 1.1, 1.8); shake(5); chromaT = .3; glitch(.25);
+    if (G.fry > 5) { glitchT = Math.min(glitchT, .12); float(MW.x, MW.y + 34, FRY_JOKES[(G.fry - 6) % FRY_JOKES.length], '#ffe100'); if (G.fry === 6) say('sheesh', .3, .8); }
   } else {
     addScore(25000, MW.x + 60, MW.y); cap('INFINITE MONEY GLITCH', '🖨️💵', '#39ff88', 1.2, 2.2); SFX.boom(); SFX.airhorn(); say('sheesh', .3, .8); shake(8); flash(.35); chromaT = .4; glitch(.4);
   }
   const a = Math.atan2(250, 170) + rnd(-.15, .15), s = rnd(320, 380); b.vx = Math.cos(a) * s; b.vy = Math.sin(a) * s;
   SFX.eject(); burst(MW.x, MW.y, 14, ['#39ff88', '#ffcf3a', '#fff'], 90, 120, .6); emojiPuff(MW.x, MW.y, '💵', 4, 70);
 }
+const FRY_JOKES = ['past maximum fry', 'certified crispy', 'atoms: fried', 'the pixels are screaming', 'is this still pinball', 'send help', 'oil change needed', 'fried beyond science', 'the ball is fine though'];
 function glitch(t) { if (!chill) glitchT = Math.max(glitchT, t); }
 
 /* ================= update ================= */
@@ -1344,7 +1358,7 @@ function updateCamera(dt) {
 }
 
 /* ================= drawing ================= */
-const g = wg;
+let g = wg;   // render points this at the screen for the clean pass past fry level 5
 function capsule(ax, ay, bx, by, r1, r2) {
   const a = Math.atan2(by - ay, bx - ax);
   g.beginPath(); g.arc(ax, ay, r1, a + Math.PI / 2, a - Math.PI / 2); g.arc(bx, by, r2, a - Math.PI / 2, a + Math.PI / 2); g.closePath();
@@ -1455,7 +1469,7 @@ function drawBall(b) {
   if (false) {   // no laser eyes on this table
     g.save(); g.globalCompositeOperation = 'lighter';
     for (const s of [-1, 1]) {
-      const x = b.x + s * r * .4, y = b.y - r * .18, R = r * (1.2 + G.fry * .35);
+      const x = b.x + s * r * .4, y = b.y - r * .18, R = r * (1.2 + Math.min(G.fry, 5) * .35);
       const fl = g.createRadialGradient(x, y, 0, x, y, R); fl.addColorStop(0, 'rgba(255,60,40,.95)'); fl.addColorStop(.25, 'rgba(255,0,0,.5)'); fl.addColorStop(1, 'rgba(255,0,0,0)');
       g.fillStyle = fl; g.fillRect(x - R, y - R, R * 2, R * 2);
       g.strokeStyle = 'rgba(255,120,100,.7)'; g.lineWidth = .8; g.beginPath(); g.moveTo(x - R * 1.4, y); g.lineTo(x + R * 1.4, y); g.moveTo(x, y - R * .7); g.lineTo(x, y + R * .7); g.stroke();
@@ -1565,7 +1579,7 @@ function drawLasers(b, r) {
   if (false) {   // no laser eyes on this table
     g.save(); g.globalCompositeOperation = 'lighter';
     for (const s of [-1, 1]) {
-      const x = b.x + s * r * .4, y = b.y - r * .18, R = r * (1.2 + G.fry * .35);
+      const x = b.x + s * r * .4, y = b.y - r * .18, R = r * (1.2 + Math.min(G.fry, 5) * .35);
       const fl = g.createRadialGradient(x, y, 0, x, y, R); fl.addColorStop(0, 'rgba(255,60,40,.95)'); fl.addColorStop(.25, 'rgba(255,0,0,.5)'); fl.addColorStop(1, 'rgba(255,0,0,0)');
       g.fillStyle = fl; g.fillRect(x - R, y - R, R * 2, R * 2);
       g.strokeStyle = 'rgba(255,120,100,.7)'; g.lineWidth = .8; g.beginPath(); g.moveTo(x - R * 1.4, y); g.lineTo(x + R * 1.4, y); g.moveTo(x, y - R * .7); g.lineTo(x, y + R * .7); g.stroke();
@@ -1688,6 +1702,7 @@ function drawHud() {
   for (let i = 0; i < 5; i++) { cg.globalAlpha = i < G.fry ? 1 : .22; cg.fillText('💵', bx - (4 - i) * 16 * u, T + 26 * u); }
   cg.globalAlpha = 1;
   outlined(cg, 'QE', bx - 5 * 16 * u - 2 * u, T + 26 * u, 12 * u, '#39ff88', 'right', FONT, .25);
+  if (G.fry > 5) outlined(cg, '+' + (G.fry - 5), bx + 2 * u, T + 42 * u, 13 * u, '#ff9a00', 'right', FONT, .25);
   // chaos event timer
   if (G.ev) {
     const cx = devW / 2, w = 150 * u, k = clamp(G.evLeft / G.ev.dur, 0, 1);
@@ -1709,6 +1724,32 @@ function drawHud() {
     cg.lineWidth = 2 * u; cg.strokeStyle = '#000'; cg.strokeRect(mx - 26 * u - 10 * u, my0 - mh, 10 * u, mh);
   }
   if (innerHeight > innerWidth) outlined(cg, 'turn sideways for max chaos', devW / 2, devH - 16 * u, 14 * u, '#00e5ff', 'center', GOOF, .3);
+}
+// past fry level 5: the table keeps frying (contrast burn, orange cook, meme stickers piling up, chunkier pixels),
+// with nothing that flashes, then the ball and flippers are drawn again, sharp, on top so it is still playable
+const FRY_STICK = ['😂', '💯', '🔥', '👌', '💀', '🅱️', '😳', '🗿', '‼️', '🤌'];
+function fryPast5(c, xf, kk, sw, sh) {
+  c.globalCompositeOperation = 'overlay'; c.globalAlpha = Math.min(.85, .22 * xf) * kk;
+  c.drawImage(wc, 0, 0, sw, sh, 0, 0, devW, devH);
+  c.globalCompositeOperation = 'multiply'; c.globalAlpha = Math.min(.45, .07 * xf) * kk; c.fillStyle = '#ff8a1e'; c.fillRect(0, 0, devW, devH);
+  c.globalCompositeOperation = 'source-over';
+  const R = mulberry32(99), n = Math.min(40, xf * 3);
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (let i = 0; i < n; i++) {
+    const x = R() * devW, y = R() * devH, sz = (40 + R() * 70) * u, e = FRY_STICK[(R() * FRY_STICK.length) | 0], a = (R() - .5) * .8 + Math.sin(G.time * .4 + i) * .06;
+    c.save(); c.globalAlpha = .5 * kk; c.translate(x, y); c.rotate(a); c.font = `${sz}px ${EMOJI}`; c.fillText(e, 0, 0); c.restore();
+  }
+  c.globalAlpha = 1;
+  // the clean pass: same drawing code, pointed at the screen at full resolution
+  g = c; c.save(); c.setTransform(S, 0, 0, S, -cam.x * S, -cam.y * S);
+  if (ART.ok) {
+    for (const f of FLIP) { const fs = skin('flip'), sx = f.len / f.L0, rot = f.side ? f.a - Math.PI : f.a, n2 = f.side ? fs.R : fs.L; spr(n2, f.px, f.py, rot, sx, 1); }
+    for (const b of balls) if (G.mode !== 'drain' || b.y < DRAIN_Y || b.ramp) drawBall3D(b);
+  } else {
+    for (const f of FLIP) drawFlipper(f);
+    for (const b of balls) if (G.mode !== 'drain' || b.y < DRAIN_Y || b.ramp) drawBall(b);
+  }
+  c.restore(); g = wg; c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
 }
 function render() {
   // world, at a low internal resolution that gets crunchier with every fry level
@@ -1733,7 +1774,7 @@ function render() {
   c.globalCompositeOperation = 'overlay';
   const bs = Math.max(1, devH / 36 / 8);
   patT(blockPat, bs, (Math.floor(G.time * 7) * 37 % 64) * bs, (Math.floor(G.time * 7) * 23 % 64) * bs);
-  const fd = f - 1;
+  const fd = Math.min(f, 5) - 1, xf = Math.max(0, f - 5);   // xf: levels past five
   if (fd > 0) { c.globalAlpha = (.08 + .07 * fd) * kk; c.fillStyle = blockPat; c.fillRect(0, 0, devW, devH); }
   const ns = Math.max(1, Math.round(S / 1.6)); patT(noisePat, ns, Math.random() * 96 * ns, Math.random() * 96 * ns);
   
@@ -1752,6 +1793,7 @@ function render() {
   c.globalAlpha = Math.min(1, .14 + .22 * fd) * kk; c.drawImage(vigC, 0, 0, devW, devH);
   if (fd >= 3) c.drawImage(vigC, 0, 0, devW, devH);
   c.globalAlpha = 1;
+  if (xf > 0) fryPast5(c, xf, kk, sw, sh);
   if (glitchT > 0 && !chill) {
     for (let i = 0; i < 6; i++) { const y = Math.random() * devH, h = rnd(6, 40) * u, dx = rnd(-30, 30) * u; c.drawImage(cv, 0, y, devW, h, dx, y, devW, h); }
   }

@@ -31,6 +31,10 @@ setTimeout(()=>{
     if(s===20*120){B.G.fry=4;B.applyFry();}if(s===30*120)B.startEvent&&B.startEvent();}
   B.cam.y=300;B.render();fs.writeFileSync(outp+'-fry4.png',cv.toBuffer('image/png'));
   B.G.fry=1;B.applyFry();B.cam.y=B.viewH>0?720-B.viewH:400;B.render();fs.writeFileSync(outp+'-bottom.png',cv.toBuffer('image/png'));
+  // no fry cap: microwave the ball over and over and keep going past level 5, as the joke
+  {B.startGame();B.launch(.9);for(let i=0;i<240;i++)B.update(1/120);
+    for(let k=0;k<11;k++){const b=B.balls[0];if(!b)break;B.mwCatch(b);for(let i=0;i<1.5*120;i++){B.keys.L=B.keys.R=false;B.update(1/120);}if(B.G.fry===7||B.G.fry===12){const bb=B.balls[0];if(bb){B.cam.y=Math.max(-40,Math.min(720-B.viewH,bb.y-B.viewH/2));}B.render();fs.writeFileSync(outp+'-fry'+B.G.fry+'.png',cv.toBuffer('image/png'));}}
+    console.log('fry levels',B.G.fry,'max',B.G.maxFry,'ppu',B.ppu.toFixed(2),'filter',cv.style.filter);B.G.fry=1;B.applyFry();}
   // ramp check: shoot one ball up each ramp mouth and see where it comes out
   for(const R of B.RAMPS){B.startGame();B.launch(1);for(let i=0;i<60;i++)B.update(1/120);const b=B.balls[0];if(!b)continue;b.x=(R.mx0+R.mx1)/2;b.y=R.my+10;b.vx=0;b.vy=-1100;
     let rode=false,mid=false;for(let i=0;i<4*120;i++){B.update(1/120);if(b.ramp)rode=true;if(b.ramp&&!mid&&b.ramp.s>R.L*.45){mid=true;B.cam.y=Math.max(-40,b.y-200);B.render();fs.writeFileSync(outp+'-ramp-'+R.name.replace(' ','')+'.png',cv.toBuffer('image/png'));}if(rode&&!b.ramp)break;}

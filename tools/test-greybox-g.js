@@ -32,27 +32,28 @@ try{
  if(what==='all'||what==='shots'){
  const nm=R=>R.name, ride=R=>{const b=B.balls[0];b.x=(R.mx0+R.mx1)/2;b.y=R.my+14;b.vx=0;b.vy=-1000;b.ramp=null;b.hold=0;let on=false;run(3,q=>{if(q.ramp)on=true;else if(on)return 1;});};
  // ramps: each one ends on its inlane
- for(const R of B.RAMPS){const b=put((R.mx0+R.mx1)/2,R.my+14,0,-1000);let rode=false,inl=-1,t=null;run(4,(b,i)=>{if(b.ramp)rode=true;if(rode&&!b.ramp&&t===null)t=i/120;for(let k=0;k<2;k++)if(b.inl[k])inl=k;if(inl>=0)return 1;});console.log('ramp',R.name,'rode',rode,'took',t&&t.toFixed(2)+'s','inlane',['left','right'][inl]||'none','lit next',B.RAMPS.filter(q=>q.lit>0).map(nm).join('+')||'none');}
+ for(const R of B.RAMPS){const b=put((R.mx0+R.mx1)/2,R.my+14,0,-1000);let rode=false,inl=-1,t=null;run(4,(b,i)=>{if(b.ramp)rode=true;if(rode&&!b.ramp&&t===null)t=i/120;for(let k=0;k<2;k++)if(b.inl[k])inl=k;if(inl>=0)return 1;});console.log('ramp',R.name,'rode',rode,'took',t&&t.toFixed(2)+'s',R.out==='deck'?'ends upstairs':'inlane',R.out==='deck'?'':['left','right'][inl]||'none','lit next',B.RAMPS.filter(q=>q.lit>0).map(nm).join('+')||'none');}
+ {const R=B.RAMPS[2];put((R.mx0+R.mx1)/2,R.my+14,0,-1000);const m0=B.MED.slams,h0=B.MED.hits;let up=null,down=null,i0=0;run(5,(b,i)=>{if(!b.ramp&&up===null&&i>5){up=[r0(b.x),r0(b.y)];i0=i;}if(up&&b.y>230){down=[r0(b.x),((i-i0)/120).toFixed(2)];return 1;}});console.log('BULK ends upstairs at',up&&up.join(','),'med hits',B.MED.hits-h0,'slams',B.MED.slams-m0,'back on the floor at x',down&&down[0],'after',down&&down[1]+'s');}
  for(const R of B.RAMPS){let s='';for(const v of [350,400,450,500,600]){const b=put((R.mx0+R.mx1)/2,R.my+10,0,-v);let res='-';run(3,b=>{if(b.ramp&&b.ramp.back)res='back';if(b.ramp&&!b.ramp.back&&b.ramp.s>R.crest)res='over';if(res!=='-'&&!b.ramp)return 1;});s+=v+':'+res+' ';}console.log(R.name,'entry speeds',s);}
  // orbits: up one lane, round the top, down the other; weak ones roll back
  for(const O of B.ORBITS){let s='';for(const v of [500,600,700,800,1000,1200]){const x=(O.mx0+O.mx1)/2;const b=put(x,330,0,-v);const o0=B.G.orbits;let res='-';run(4,b=>{if(B.G.orbits>o0){res='round';return 1;}if(b.ramp&&b.ramp.back)res='back';if(res==='back'&&!b.ramp)return 1;});s+=v+':'+res+' ';}console.log('orbit',O.name,s);}
  {const b=put(44,330,0,-1000);run(4);console.log('SLED orbit -> spin turns',B.SPIN.turns,'bench reps',B.BENCH.reps,'ball',r0(b.x),r0(b.y));}
  // SHAKER: shots up the left flipper's line sink it, then it fires the ball sideways into the pops
- for(const x of [286,296,306]){const b=put(x-30,400,30/110*900,-900);const c0=B.POPS.map(()=>0);let sunk=false,out=null;run(3,b=>{if(b.hold>0)sunk=true;else if(sunk&&!out)out=[r0(b.vx),r0(b.vy)];B.POPS.forEach((p,i)=>{if(sunk&&p.flash>.2)c0[i]=1;});});console.log('shaker shot at x',x,'sank',sunk,'eject',out&&out.join(','),'pops hit after',c0.join(''));}
- {let all=0,some=0;for(let k=0;k<20;k++){const b=put(296,420,0,-900);const c0=B.POPS.map(()=>0);let sunk=false;run(3,b=>{if(b.hold>0)sunk=true;B.POPS.forEach((p,i)=>{if(sunk&&p.flash>.2)c0[i]=1;});});const n=c0.reduce((a,c)=>a+c,0);if(n===3)all++;if(n>0)some++;}console.log('20 shaker ejects: hit a pop',some,'hit all three',all);}
+ for(const x of [282,290,298]){const b=put(x-30,400,30/110*900,-900);const c0=B.POPS.map(()=>0);let sunk=false,out=null;run(3,b=>{if(b.hold>0)sunk=true;else if(sunk&&!out)out=[r0(b.vx),r0(b.vy)];B.POPS.forEach((p,i)=>{if(sunk&&p.flash>.2)c0[i]=1;});});console.log('shaker shot at x',x,'sank',sunk,'eject',out&&out.join(','),'pops hit after',c0.join(''));}
+ {let all=0,some=0;for(let k=0;k<20;k++){const b=put(276,370,243,-867);const c0=B.POPS.map(()=>0);let sunk=false;run(3,b=>{if(b.hold>0)sunk=true;B.POPS.forEach((p,i)=>{if(sunk&&p.flash>.2)c0[i]=1;});});const n=c0.reduce((a,c)=>a+c,0);if(n===3)all++;if(n>0)some++;}console.log('20 shaker ejects: hit a pop',some,'hit all three',all);}
  // REPS: same ramp twice in a row; SUPERSET: then a different one
  {put(100,300,0,0);ride(B.RAMPS[0]);ride(B.RAMPS[0]);console.log('LEG DAY twice -> reps',B.G.reps);
   const s0=B.G.score;ride(B.RAMPS[1]);console.log('then CALF RAISE -> superset pays',B.G.score-s0>=20000);}
  // plates and LUNK ALARM: hit each plate face-on along its normal
- {const PN=[.5,.866];for(let k=0;k<3;k++){const p=B.PLATES[k];put(p.x+PN[0]*30,p.y+PN[1]*30,-PN[0]*600,-PN[1]*600);B.PLATES.slice(0,k).forEach(q=>{q.s.on=false;q.fall=1;});run(.3);}
+ {const PN=B.PN;for(let k=0;k<3;k++){const p=B.PLATES[k];put(p.x+PN[0]*30,p.y+PN[1]*30,-PN[0]*600,-PN[1]*600);B.PLATES.slice(0,k).forEach(q=>{q.s.on=false;q.fall=1;});run(.3);}
   console.log('plates down',B.PLATES.filter(p=>!p.s.on).length,'LUNK lit',B.LUNK.lit);
-  const lit=B.LUNK.lit;const b=put(296,420,0,-900);B.LUNK.lit=lit;B.PLATES.forEach(p=>{p.s.on=false;});const s0=B.G.score;let pw=0,ph=0;run(3,q=>{if(B.SHAKER.powerT>0)pw=1;if(B.SHAKER.powerT>0)B.POPS.forEach(p=>{if(p.flash>.3)ph++;});});
+  const lit=B.LUNK.lit;const b=put(276,370,243,-867);B.LUNK.lit=lit;B.PLATES.forEach(p=>{p.s.on=false;});const s0=B.G.score;let pw=0,ph=0;run(3,q=>{if(B.SHAKER.powerT>0)pw=1;if(B.SHAKER.powerT>0)B.POPS.forEach(p=>{if(p.flash>.3)ph++;});});
   console.log('lit LUNK then SHAKER -> LUNK ALARM lunkT',B.G.lunkT.toFixed(1),'power set',!!pw,'plates reset',B.PLATES.every(p=>p.s.on),'aura in 3s',B.G.score-s0);}
- {const p=B.PLATES[1];put(p.x-.5*30,p.y-.866*30,0,300);run(.6);console.log('plate hit from behind stays up',B.PLATES.every(q=>q.s.on));}
- {let pass=0;const P=B.PLATES;for(let k=0;k<3;k++){const p=P[k];put(p.x-.5*30,p.y-.866*30,0,250);P.forEach(q=>{q.s.on=false;q.fall=1;});B.LUNK.lit=true;let ok=null;run(.6,b=>{const d=(b.x-p.x)*.5+(b.y-p.y)*.866,vn=b.vx*.5+b.vy*.866;if(vn<0&&d>-20){ok=false;return 1;}if(d>12){ok=true;return 1;}});if(ok)pass++;}console.log('all down: balls from behind pass through',pass+'/3');}
+ {const p=B.PLATES[1];put(p.x-B.PN[0]*30,p.y-B.PN[1]*30,0,300);run(.6);console.log('plate hit from behind stays up',B.PLATES.every(q=>q.s.on));}
+ {let pass=0;const P=B.PLATES;for(let k=0;k<3;k++){const p=P[k];put(p.x-B.PN[0]*30,p.y-B.PN[1]*30,0,250);P.forEach(q=>{q.s.on=false;q.fall=1;});B.LUNK.lit=true;let ok=null;run(.6,b=>{const d=(b.x-p.x)*B.PN[0]+(b.y-p.y)*B.PN[1],vn=b.vx*B.PN[0]+b.vy*B.PN[1];if(vn<0&&d>-20){ok=false;return 1;}if(d>12){ok=true;return 1;}});if(ok)pass++;}console.log('all down: balls from behind pass through',pass+'/3');}
  // PUMP PARTY: the circuit (three ramps and an orbit) lights it, the SHAKER starts 3-ball multiball, rides pay jackpots, it ends at one ball
  {const R0=B.RAMPS[0];put(100,300,0,0);ride(B.RAMPS[0]);ride(B.RAMPS[0]);ride(B.RAMPS[1]);console.log('LEG, LEG, CALF -> circuit',B.G.pump+'/4','lit',B.G.pumpLit);ride(B.RAMPS[2]);ride(B.ORBITS[0]);console.log('then BULK and an orbit -> circuit',B.G.pump+'/4','pump lit',B.G.pumpLit);
-  const b=B.balls[0];b.x=296;b.y=420;b.vx=0;b.vy=-900;b.ramp=null;let most=0;
+  const b=B.balls[0];b.x=276;b.y=370;b.vx=243;b.vy=-867;b.ramp=null;let most=0;
   let mbOn=false,ended=false,i=0;for(;i<60*120;i++){B.update(F);if(B.G.mb)mbOn=true;most=Math.max(most,B.balls.length);
    if(i===4*120&&B.balls.length){const q=B.balls.find(q=>!q.ramp&&!(q.hold>0))||B.balls[0];q.x=(R0.mx0+R0.mx1)/2;q.y=R0.my+14;q.vx=0;q.vy=-1000;q.ramp=null;}
    if(mbOn&&!B.G.mb){ended=true;break;}if(B.G.mode!=='play')break;}
@@ -62,6 +63,27 @@ try{
  // MED BALL: knock it up its slot hard and it slams the top; every third slam lights the spotter
  {put(300,500,0,0);B.SPOT.lit=false;let s='';for(let k=0;k<3;k++){const b=B.balls[0];b.x=B.MED.px-B.MED.ax*24;b.y=B.MED.py-B.MED.ay*24;b.vx=B.MED.ax*900;b.vy=B.MED.ay*900;b.ramp=null;run(1.2);s+=B.MED.slams+' ';}console.log('3 med ball shots -> slams',s,'spotter lit',B.SPOT.lit);
   const b=B.balls[0];b.x=B.MED.px-B.MED.ax*24;b.y=B.MED.py-B.MED.ay*24;b.vx=B.MED.ax*250;b.vy=B.MED.ay*250;const s0=B.MED.slams;run(1);console.log('soft med ball shot slams',B.MED.slams>s0);}
+ // UPSTAIRS: balls dropped all over the deck come back down through the gaps; balls shot up at a gap from below bounce off it
+ {let seed=5;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;let n=0,back=0,tsum=0,tmax=0;const via={};
+  for(let k=0;k<200;k++){const x=90+R()*260,y=60+R()*120;if(B.circs.some(c=>Math.hypot(x-c.x,y-c.y)<c.r+10)||Math.hypot(x-B.TIRE.x,y-B.TIRE.y)<30||Math.hypot(x-B.MED.x,y-B.MED.y)<24)continue;{const M=B.MED,a=(x-M.px)*M.ax+(y-M.py)*M.ay,nn=Math.abs((x-M.px)*M.ay-(y-M.py)*M.ax);if(a>-12&&a<M.hi+16&&nn<16)continue;}
+   const b=put(x,y,(R()-.5)*300,(R()-.5)*300);n++;const r=run(10,(b,i)=>{if(!b.ramp&&b.y>232){back++;tsum+=i/120;tmax=Math.max(tmax,i/120);const k2=b.x<150?'left gap':b.x<246?'stairs':b.x<300?'right gap':'side';via[k2]=(via[k2]||0)+1;return 1;}});if(r!==1)console.log('  upstairs ball not back:',r0(x),r0(y),'->',r,B.balls[0]&&[r0(B.balls[0].x),r0(B.balls[0].y),!!B.balls[0].ramp].join(','));}
+  console.log('upstairs drops',n,'back on the floor',back,'avg',(tsum/Math.max(1,back)).toFixed(2)+'s','slowest',tmax.toFixed(2)+'s',JSON.stringify(via));
+  let solid=0;for(const D of B.DECK_GAPS){const mx=(D.a[0]+D.b[0])/2,my=(D.a[1]+D.b[1])/2;const b=put(mx,my+40,0,-700);let up=false;run(.4,b=>{if(b.y<my-12)up=true;});if(!up)solid++;}console.log('gaps solid from below',solid+'/'+B.DECK_GAPS.length);}
+ // TV: START loads a PR attempt; two named shots in time is a GOOD LIFT, two misses is NO LIFT
+ {const b=put(B.START.x,B.START.y-30,0,200);run(.3);const A=B.G.att;console.log('START -> PR attempt',!!A,A&&A.lb+' lb','first shot',A&&A.shot[0]);
+  if(A){const s0=B.G.score;B.attShot(A.shot[0]);const sh2=B.G.att.shot[0];B.attShot(sh2);console.log('two shots made -> lights',B.G.att.lights.join(''),'good lift',B.G.liftsGood===1,'paid',B.G.score-s0,'next PR',B.G.prLb);
+   run(3.5);put(B.START.x,B.START.y-30,0,200);run(.3);const A2=B.G.att;let reds=0;for(let i=0;i<34*120&&B.G.att&&!B.G.att.done;i++){B.update(F);const q=B.balls[0];if(q){q.x=400;q.y=300;q.vx=q.vy=0;q.ramp=null;}}
+   console.log('second attempt',!!A2,'left alone -> lights',A2&&A2.lights.join(''),'no lift',A2&&A2.done===1&&A2.lights.filter(x=>x).length<2);}
+  let ok=0;for(const [k] of B.PR_SHOTS){put(400,300,0,0);B.G.att={lb:315,lights:[],shot:[k,''],t:14,done:0,last:k};B.G.attCool=0;
+   if(k==='SHAKER'){const b=B.balls[0];b.x=276;b.y=370;b.vx=243;b.vy=-867;}
+   else if(k==='DEADLIFT'){const p=B.PLATES[1],b=B.balls[0];b.x=p.x+B.PN[0]*30;b.y=p.y+B.PN[1]*30;b.vx=-B.PN[0]*600;b.vy=-B.PN[1]*600;}
+   else if(k==='BENCH'){const b=B.balls[0];b.x=B.BENCH.x;b.y=B.BENCH.y-40;b.vx=0;b.vy=300;}
+   else if(k==='SPEED'){const b=B.balls[0];b.x=B.SB.x+30;b.y=B.SB.y;b.vx=-500;b.vy=0;}
+   else if(k==='ORBIT'){const b=B.balls[0];b.x=44;b.y=330;b.vx=0;b.vy=-1000;}
+   else if(k==='SLAM'){const R=B.RAMPS[2],b=B.balls[0];b.x=(R.mx0+R.mx1)/2;b.y=R.my+14;b.vx=0;b.vy=-1000;}
+   else{const R=B.RAMPS.find(r=>r.name===k),b=B.balls[0];b.x=(R.mx0+R.mx1)/2;b.y=R.my+14;b.vx=0;b.vy=-1000;}
+   B.balls[0].ramp=null;run(4,()=>B.G.att.lights.length?1:null);if(B.G.att.lights[0]===1)ok++;else console.log('  PR shot not counted:',k);}
+  console.log('PR shots that count',ok+'/'+B.PR_SHOTS.length);}
  // speed bag flurry doubles the spin bike
  {const S=B.SB;B.startGame();B.launch(1);B.update(F);S.flurry=3;S.flurryT=B.G.time;const b2=B.balls[0];b2.x=S.x+30;b2.y=S.y;b2.vx=-500;b2.vy=0;b2.ramp=null;run(.4);console.log('4th quick hit doubles spin',B.G.spinBoostT>0);}
  // spotter: fire the save 60 times per feel, from all over the outlane, and check the ball always comes back into play
