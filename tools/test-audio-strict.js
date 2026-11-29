@@ -1,4 +1,4 @@
-// Strict-audio crash check: boots a table headless with a fake Web Audio that throws on a non-finite value,
+// Strict-audio crash check for gym greybox H: boots a table headless with a fake Web Audio that throws on a non-finite value,
 // the way Safari and Chrome do, then plays rower strokes, ramps and random balls. A sound called with a bad
 // number used to throw inside the game loop and freeze the table.
 // Usage: node tools/test-audio-strict.js gym-greybox-h

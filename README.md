@@ -67,7 +67,7 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 
 ## Gym greybox H
 
-`gym-greybox-h/index.html` is map H: G cleaned up and laid out like a real gym, so every shot is easy to read. It sits beside G and F, and the title screens link to it. The plan is in `design/gym-greybox-H.png` (drawn by `tools/shotmap2.py H`).
+`gym-greybox-h/index.html` is map H: G cleaned up and laid out like a real gym, so every shot is easy to read. It is the only gym prototype now; the earlier greyboxes (B, F and G) are in the git history and docs/history. The gym table with art and the H title screen link to each other. The plan is in `design/gym-greybox-H.png` (drawn by `tools/shotmap2.py H`).
 
 - **Zones:** floor signs name each part of the room: the CARDIO DECK upstairs, FREE WEIGHTS in the middle, the FRONT DESK (the TV) at the bottom and the TURF in the SLED lane.
 - **CARDIO DECK (upstairs):** one deck across the back with an angled front edge. Every stretch slopes down into an opening (a GAP on the left, the STAIRS in the middle, a GAP on the right), so a ball upstairs is back on the floor in about 1.1 s on average. The openings are open from above and solid from below. A MIRROR runs along the back wall (decoration only). The tire and the deck pop are gone.
@@ -79,43 +79,7 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 - **Floor lamps:** an arrow in front of every shot. When the TV calls a shot in a PR attempt, that shot's lamp flashes; a ramp an inlane has lit glows steady.
 - Kept as they were in G: the ROWER, the SPIN BIKE and both orbits, the speed bag, the BENCH and SPOTTER, the TV and START, the DEADLIFT plates, the feel presets and the sounds.
 - Test with `node tools/test-greybox-h.js gym-greybox-h` (needs `@napi-rs/canvas`): every ramp landing upstairs and what it hits, the scale and its skill shot per preset, the dumbbells and DROP SET, the chalk bucket eject and POWER SET, the circuit and multiball, the TV with all nine PR shots counting and a lamp for each, balls dropped all over the deck coming back down, spotter saves, a flipper sweep per preset, a 2,400-drop trap hunt and the 30/60/144 Hz check.
-- Crash check with `node tools/test-audio-strict.js gym-greybox-h` (also G). The headless tests run without sound, so this one turns on a strict fake sound card; it caught a rower stroke freezing the table.
-
-## Gym greybox G
-
-`gym-greybox-g/index.html` is map G, now on two floors: an UPSTAIRS deck across the back (the idea from the gym table's mezzanine) over a floor where the two sides are different. It sits beside H and F, and all three are on the title screens. Earlier versions of G (crossing ramps; then one floor with uneven sides) are in the git history and docs/history.
-
-- **UPSTAIRS:** a raised deck across the back with the TIRE, a pop and the ROWER. The plunge lands up here, and BULK drops the ball off up here. Its front edge slopes down into three gaps (a drop over the ramp mouths, the STAIRS over the pops, a drop beside the SHAKER), so a ball upstairs is back on the floor in about 1.4 s on average. The gaps are open from above and solid from below.
-- **Three ramps at three heights:** each mouth starts at a different height and each ramp runs a different length. LEG DAY (far left, the right flipper's tip shot, mouth in the middle) is the long one: over the deck and down the right side onto the right inlane. CALF RAISE (the right flipper's mid shot) runs up a slanted chute to the highest mouth and curls straight back down to the left inlane. BULK (the left flipper's tip shot) has the lowest mouth, under the SHAKER, climbs the right side and drops the ball off upstairs straight into the ROWER. The same ramp again within 6 s is REPS (each one pays more); a different ramp is a SUPERSET.
-- **Sideways SHAKER:** a scoop on the right, on the left flipper's upper shot. It holds the ball, shakes, and fires it flat across into the three pops under the STAIRS. A plain centre shot from either flipper hits the lowest pop.
-- **PUMP PARTY:** the full CIRCUIT lights it: LEG DAY, CALF RAISE, BULK and either orbit, in any order. Sinking the SHAKER then starts 3-ball multiball with 10 s of ball save. Every ramp or orbit is a JACKPOT (25K, +5K each), the SHAKER is a SUPER JACKPOT, and it ends when one ball is left.
-- **DEADLIFT and LUNK:** the plates sit low on the left, on the right flipper's tip line, angled so a ball that drops one mostly falls onto the left sling instead of straight back at the flippers. All three down lights the SHAKER for LUNK: the next sink starts LUNK ALARM and fires a POWER SET, a harder eject aimed through all three pops that pays 2,000 a pop hit for 4 s.
-- **ROWER (upstairs, right):** a rowing machine at the top of BULK (it replaced the med ball). The ball knocks the SEAT back along its rail; slide it all the way back hard and it's a full STROKE: the flywheel spins up and the monitor shows a joke split per 500 m. Every third STROKE (a 2K PR) relights the SPOTTER. With the ROWER upstairs and the plates downstairs, the two are no longer a matching pair close to the flippers.
-- **TIRE (upstairs, top):** a truck tire on a stiff spring. Five heaves flip it for +1 multiplier (up to 5x). A plunge that drops onto it first is the skill shot (TIRE TOSS).
-- **TV and START (PR attempts):** a TV set into the floor between the slings, with a START rollover above it. Rolling over START loads a PR attempt: the TV names a shot and gives 14 s for it, three times (LEG DAY, CALF RAISE, BULK, the SHAKER, a DEADLIFT plate, the BENCH, the speed BAG, an orbit or a full ROW stroke). Each shot made in time is a white light, each miss a red one. Two whites is a GOOD LIFT (20K plus 5K for each good lift so far, and the next attempt is 20 lb heavier); two reds is NO LIFT. A drain ends the attempt.
-- Kept as they were: the orbit with the SPIN BIKE, the SLED lane, the speed bag, the BENCH (10 reps relights the SPOTTER), the SPOTTER lift wire, the feel presets and the sounds. The table size is unchanged.
-- Test with `node tools/test-greybox-g.js gym-greybox-g` (needs `@napi-rs/canvas`): every shot, BULK into the ROWER, balls dropped all over the deck coming back down, the gaps holding from below, the TV (start, a good lift, a no lift, and all nine PR shots counting), REPS and SUPERSET, the SHAKER eject and POWER SET, the circuit and multiball start to finish, TIRE and ROWER, 240 spotter saves, the skill shot per preset, a flipper sweep per preset, a 2,400-drop trap hunt and the 30/60/144 Hz check.
-
-## Gym greybox F
-
-`gym-greybox-f/index.html` is map F. It replaced greybox E (E is in the git history and docs/history). Greybox B stays at `gym-greybox/index.html` for comparison, and the art table's title screen links to F and G.
-
-- **Orbit:** the SLED lane (right flipper tip) and the SPIN CLASS lane (left flipper tip) are the two ends of one orbit. A ball that reaches the top of a lane fast enough rides round under the roof and comes down the other lane; a weak one rolls back. Every fifth orbit is CARDIO. The SPIN BIKE, a spinner across the SPIN CLASS lane, pays for every turn, and a hard shot through it is a SWEAT.
-- **Ramps:** LEG DAY (right flipper, just inside the tip) is a tight hook round the top-left that wires down to the left inlane, which lights BULK. BULK (left flipper) is the long one, a lasso round the pops that wires down to the right inlane, which lights LEG DAY. Back to back is a SUPERSET. Both mouths are solid blocks joined to the lane walls, with no loose posts.
-- **Middle:** three pops straight up the centre, where a clean centre hit goes. The DEADLIFT plates sit on the right flipper's mid line and only drop when hit from the front; all three down lights LUNK, on the left flipper's mid line, which starts LUNK ALARM (rising sting and soft sparkle).
-- **Lower:** the speed bag (four quick hits is a FLURRY, which doubles the SPIN BIKE for 20 s) and the BENCH (10 reps is a BENCH PR) catch the orbits. The SPOTTER in the left outlane is lit each ball and by a BENCH PR, with its chirp; it lifts the ball up a short wire past the speed bag and drops it back into play.
-- **Feel presets:** one tap for Bruh (the tuned default), Arcade, Real or Deep fried; the sliders still fine-tune.
-- Test with `node tools/test-greybox-f.js gym-greybox-f` (needs `@napi-rs/canvas`): shots, a flipper sweep per preset, a 2,400-drop trap hunt and the 30/60/144 Hz check.
-
-## Gym greybox B
-
-`gym-greybox/index.html` is the gym table as a plain grey prototype, map B with two flippers, for judging flow and shots before any art. The art version stays at `gym/index.html`, and each title screen links to the other.
-
-- **Shots:** the right flipper feeds the SLED lane (tip), LEG DAY (just inside the tip) and the deadlift plates; the left flipper mirrors it with R LANE, BULK and the speed bag. A clean hard hit near either flipper's base climbs the treadmill to the LUNK target; a weak one gets carried back down.
-- **Rules:** each inlane lights the ramp its flipper shoots, BULK then LEG DAY (or the other way) within 6 s is a SUPERSET, the three plates light LUNK, and LUNK starts the LUNK ALARM (15 s, double aura, every ramp or lane shot climbs the jackpot and adds 3 s, up to 24 s). The plunger skill shot is A, I or N, picked with the flippers.
-- **Feel panel** (title screen): hit-stop, screen shake, screen kick, flipper snap, flipper power, gravity and bounce. Settings stay in the browser.
-- **Fixed timestep:** physics runs in steps of 1/120 s whatever the screen's refresh rate, so 30, 60 and 144 Hz give the same game.
-- Test with `node tools/test-greybox.js gym-greybox` and `node tools/trap-gym.js gym-greybox 640 360 x 600` (both need `@napi-rs/canvas`).
+- Crash check with `node tools/test-audio-strict.js gym-greybox-h`. The headless tests run without sound, so this one turns on a strict fake sound card; it caught a rower stroke freezing the table.
 
 ## Tools
 
@@ -136,12 +100,9 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 | `tools/gymmezz.py` | Blender script for the gym table's two-floor layout and its tilt (reuses `gymgame.py`) |
 | `tools/gym-layout.js` | The gym table's layout, floor heights and ramps, spliced in by `make-gym.py` |
 | `tools/trap-gym.js` | Drops balls all over the gym table and reports any spot where one sits still for 3 seconds |
-| `tools/shotmap2.py` | Draws the round 2 gym shot maps (C: two small lofts, D: one open floor, E: balanced but not mirrored, F, and H: G laid out like a gym) in the playable greybox's own coordinates |
+| `tools/shotmap2.py` | Draws the shot map for gym greybox H in the playable greybox's own coordinates (`python3 tools/shotmap2.py H design/gym-greybox-H.png`) |
 | `tools/test-greybox-h.js` | Headless checks for gym greybox H: every ramp landing upstairs, the GYM SCALE and skill shot, the DUMBBELLS, the CHALK BUCKET, the TV PR attempts and floor lamps, multiball, spotter saves, a flipper sweep per feel preset, a trap hunt, and the same result at 30, 60 and 144 Hz |
-| `tools/test-audio-strict.js` | Crash check for greybox G and H with a fake Web Audio that throws on a bad value, the way iPad Safari does: rower strokes, ramps and random play must never stop the game loop |
-| `tools/test-greybox-g.js` | Headless checks for gym greybox G: every shot, the upstairs deck and its gaps, the TV PR attempts, multiball, spotter saves, a flipper sweep per feel preset, a trap hunt, and the same result at 30, 60 and 144 Hz |
-| `tools/test-greybox-f.js` | Headless checks for gym greybox F: every shot, a flipper sweep per feel preset, a trap hunt, and the same result at 30, 60 and 144 Hz |
-| `tools/test-greybox.js` | Headless checks for the gym greybox: ramps, lanes, treadmill, plates, LUNK ALARM, speed bag, the deck draining, plunger lanes, flipper shots, and the same result at 30, 60 and 144 Hz |
+| `tools/test-audio-strict.js` | Crash check for greybox H with a fake Web Audio that throws on a bad value, the way iPad Safari does: rower strokes, ramps and random play must never stop the game loop |
 | `tools/test-gym.js` | Headless physics checks for the gym table: ramps, stairs, rail, turf lane, COOL DOWN onto the speed bag, bench, referee lights, treadmill, speed bag, LUNK ALARM |
 | `tools/render-gym.sh` | Renders the gym art and rebuilds its page |
 

@@ -148,7 +148,7 @@ sub("const PPU_BY_FRY = [4, 2.6, 1.9, 1.4, 1.05];", "const PPU_BY_FRY = [4, 4, 4
 sub("  const d = f - 1;   // fry 1 is the clean 3D look; every level after adds the deep fry back", "  const d = 0 * f;   // the stonks table stays clean at every QE round")
 sub("const P = FRY_SND[G.fry - 1], n = 2048,", "const P = FRY_SND[0], n = 2048,")
 sub("bass.gain.value = 8 + G.fry * 1.6;", "bass.gain.value = 9.6;")
-sub("c.imageSmoothingEnabled = G.fry < 4;", "c.imageSmoothingEnabled = true;")
+sub("c.imageSmoothingEnabled = G.fry < 2;   // hard pixel edges from the first fry level on, chunkier every level", "c.imageSmoothingEnabled = true;   // themed tables stay smooth")
 sub("  const f = G.fry, kk = chill ? .5 : 1;\n  c.globalCompositeOperation = 'overlay';", "  const f = 1, kk = chill ? .5 : 1;\n  c.globalCompositeOperation = 'overlay';")
 sub("c.globalAlpha = (.025 + .05 * fd) * kk; c.fillStyle = noisePat; c.fillRect(0, 0, devW, devH);", "")
 sub("gr.addColorStop(0, 'rgba(255,120,0,0)'); gr.addColorStop(.55, 'rgba(255,80,0,.12)'); gr.addColorStop(.85, 'rgba(150,20,0,.55)'); gr.addColorStop(1, 'rgba(60,0,0,.85)');",

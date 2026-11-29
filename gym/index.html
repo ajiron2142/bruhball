@@ -106,7 +106,7 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow
     <div class="stat"><span>Best aura</span><span id="bestTitle">0</span></div>
     <div class="row skins"><button class="btn dim" id="flipSkin" type="button">Flippers: Legs</button>
     <button class="btn dim" id="ballSkin" type="button">Ball: Spring steel</button></div>
-    <div class="row"><a class="btn dim tableLink" href="../index.html">Classic table</a><a class="btn dim tableLink" href="../gas/index.html">Gas station table</a><a class="btn dim tableLink" href="../stonks/index.html">Stonks table</a><a class="btn dim tableLink" href="../gym-greybox-h/index.html">Gym greybox H</a><a class="btn dim tableLink" href="../gym-greybox-g/index.html">Gym greybox G</a><a class="btn dim tableLink" href="../gym-greybox-f/index.html">Gym greybox F</a></div>
+    <div class="row"><a class="btn dim tableLink" href="../index.html">Classic table</a><a class="btn dim tableLink" href="../gas/index.html">Gas station table</a><a class="btn dim tableLink" href="../stonks/index.html">Stonks table</a><a class="btn dim tableLink" href="../gym-greybox-h/index.html">Gym greybox H</a></div>
     <p class="note" id="lockNote"></p>
     <p class="turn">Turn your phone sideways for max chaos.</p>
     <div class="row"><button class="btn" id="playBtn" type="button">Play</button>
@@ -496,6 +496,9 @@ function vibrate(ms) {
 /* ================= canvas & sizing ================= */
 const cv = $('#cv'), cg = cv.getContext('2d', { alpha: false });
 const wc = document.createElement('canvas'), wg = wc.getContext('2d', { alpha: false });
+// past fry level 5 the ball and flippers get their own layer: pixelated too, but a little less than the table so they stay easy to follow
+const bc = document.createElement('canvas'), bgc = bc.getContext('2d');
+let bppu = 1;
 let dpr = 1, devW = 1, devH = 1, S = 1, u = 1, viewH = 200, ppu = 2, safeTop = 0, safeL = 0, safeR = 0;
 const PPU_BY_FRY = [4, 4, 4, 4, 4];
 // risk and reward: every fry level makes the table harder to see and pays a lot more
@@ -522,6 +525,9 @@ function resize() {
 function setPPU() {
   ppu = Math.min(S, PPU_BY_FRY[G.fry - 1]);
   wc.width = Math.ceil(VIEW_W * ppu) + 2; wc.height = Math.ceil(viewH * ppu) + 2;
+  // ball and flipper pixels: level 5's size, then a bit chunkier every level, never below 0.75 per table unit (the ball stays 12 pixels wide)
+  bppu = Math.min(S, Math.max(.75, PPU_BY_FRY[4] * Math.pow(.92, Math.max(0, G.fry - 5))));
+  bc.width = Math.ceil(VIEW_W * bppu) + 2; bc.height = Math.ceil(viewH * bppu) + 2;
 }
 addEventListener('resize', resize);
 
@@ -1892,23 +1898,16 @@ function drawHud() {
   }
   if (innerHeight > innerWidth) outlined(cg, 'turn sideways for max chaos', devW / 2, devH - 16 * u, 14 * u, '#00e5ff', 'center', GOOF, .3);
 }
-// past fry level 5: the table keeps frying (contrast burn, orange cook, meme stickers piling up, chunkier pixels),
-// with nothing that flashes, then the ball and flippers are drawn again, sharp, on top so it is still playable
-const FRY_STICK = ['😂', '💯', '🔥', '👌', '💀', '🅱️', '😳', '🗿', '‼️', '🤌'];
+// past fry level 5: the table keeps frying (contrast burn, orange cook, chunkier pixels; nothing piles up on top),
+// with nothing that flashes, then the ball and flippers are drawn again on top, pixelated too but less than the table, so it is still playable
 function fryPast5(c, xf, kk, sw, sh) {
   c.globalCompositeOperation = 'overlay'; c.globalAlpha = Math.min(.85, .22 * xf) * kk;
   c.drawImage(wc, 0, 0, sw, sh, 0, 0, devW, devH);
   c.globalCompositeOperation = 'multiply'; c.globalAlpha = Math.min(.45, .07 * xf) * kk; c.fillStyle = '#ff8a1e'; c.fillRect(0, 0, devW, devH);
   c.globalCompositeOperation = 'source-over';
-  const R = mulberry32(99), n = Math.min(40, xf * 3);
-  c.textAlign = 'center'; c.textBaseline = 'middle';
-  for (let i = 0; i < n; i++) {
-    const x = R() * devW, y = R() * devH, sz = (40 + R() * 70) * u, e = FRY_STICK[(R() * FRY_STICK.length) | 0], a = (R() - .5) * .8 + Math.sin(G.time * .4 + i) * .06;
-    c.save(); c.globalAlpha = .5 * kk; c.translate(x, y); c.rotate(a); c.font = `${sz}px ${EMOJI}`; c.fillText(e, 0, 0); c.restore();
-  }
   c.globalAlpha = 1;
-  // the clean pass: same drawing code, pointed at the screen at full resolution
-  g = c; c.save(); c.setTransform(S, 0, 0, S, -cam.x * S, -cam.y * S);
+  // the ball and flipper pass: same drawing code, on its own low-res layer, then blown up with hard pixel edges
+  g = bgc; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bc.width, bc.height); g.save(); g.setTransform(bppu, 0, 0, bppu, -cam.x * bppu, -cam.y * bppu);
   if (ART.ok) {
     for (const f of FLIP) { const fs = skin('flip'), sx = f.len / f.L0, rot = f.side ? f.a - Math.PI : f.a, n2 = f.side ? fs.R : fs.L; spr(n2, f.px, f.py, rot, sx, 1); }
     for (const b of balls) if (G.mode !== 'drain' || b.y < DRAIN_Y || b.ramp) drawBall3D(b);
@@ -1916,7 +1915,9 @@ function fryPast5(c, xf, kk, sw, sh) {
     for (const f of FLIP) drawFlipper(f);
     for (const b of balls) if (G.mode !== 'drain' || b.y < DRAIN_Y || b.ramp) drawBall(b);
   }
-  c.restore(); g = wg; c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  g.restore(); g = wg;
+  c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.imageSmoothingEnabled = false;
+  c.drawImage(bc, 0, 0, VIEW_W * bppu, viewH * bppu, 0, 0, devW, devH);
 }
 function render() {
   // world, at a low internal resolution that gets crunchier with every fry level
@@ -1928,7 +1929,7 @@ function render() {
   if (ART.ok) drawWorld3D(); else drawWorld();
   const c = cg;
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
-  c.imageSmoothingEnabled = true;
+  c.imageSmoothingEnabled = true;   // themed tables stay smooth
   const sw = VIEW_W * ppu, sh = viewH * ppu;
   c.drawImage(wc, 0, 0, sw, sh, 0, 0, devW, devH);
   if (chromaT > 0 && !chill) {

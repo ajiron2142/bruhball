@@ -24,7 +24,7 @@ sub('<li class="more"><b>Microwave the ball</b> (left side) to deep fry the tabl
     '      <li class="more"><b>LUNK target</b> (upstairs, under the alarm): knock it down for LUNK ALARM mode: 15 s of double aura with the alarm sounding, and every ramp climbs the LUNK jackpot and adds 3 s.</li>')
 sub('<li class="more"><b>Spell B-R-U-H</b> up top to raise your multiplier.</li>', '<li class="more"><b>Spell G-A-I-N-S</b> up top to raise your multiplier. We\'re all gonna make it, bruh.</li>')
 sub('<a class="btn dim tableLink" href="gas/index.html">Gas station table</a><a class="btn dim tableLink" href="stonks/index.html">Stonks table</a><a class="btn dim tableLink" href="gym/index.html">Gym table</a>',
-    '<a class="btn dim tableLink" href="../index.html">Classic table</a><a class="btn dim tableLink" href="../gas/index.html">Gas station table</a><a class="btn dim tableLink" href="../stonks/index.html">Stonks table</a><a class="btn dim tableLink" href="../gym-greybox-h/index.html">Gym greybox H</a><a class="btn dim tableLink" href="../gym-greybox-g/index.html">Gym greybox G</a><a class="btn dim tableLink" href="../gym-greybox-f/index.html">Gym greybox F</a>')
+    '<a class="btn dim tableLink" href="../index.html">Classic table</a><a class="btn dim tableLink" href="../gas/index.html">Gas station table</a><a class="btn dim tableLink" href="../stonks/index.html">Stonks table</a><a class="btn dim tableLink" href="../gym-greybox-h/index.html">Gym greybox H</a>')
 sub("const FONT = \"Anton", "const TABLE = 'gym';\nconst FONT = \"Anton")
 src = src.replace("'bruhball3d-best'", "'bruhgym-best'")
 
@@ -114,7 +114,7 @@ sub("const PPU_BY_FRY = [4, 2.6, 1.9, 1.4, 1.05];", "const PPU_BY_FRY = [4, 4, 4
 sub("  const d = f - 1;   // fry 1 is the clean 3D look; every level after adds the deep fry back", "  const d = 0 * f;   // the gym table stays clean at every pump level")
 sub("const P = FRY_SND[G.fry - 1], n = 2048,", "const P = FRY_SND[0], n = 2048,")
 sub("bass.gain.value = 8 + G.fry * 1.6;", "bass.gain.value = 9.6;")
-sub("c.imageSmoothingEnabled = G.fry < 4;", "c.imageSmoothingEnabled = true;")
+sub("c.imageSmoothingEnabled = G.fry < 2;   // hard pixel edges from the first fry level on, chunkier every level", "c.imageSmoothingEnabled = true;   // themed tables stay smooth")
 sub("  const f = G.fry, kk = chill ? .5 : 1;\n  c.globalCompositeOperation = 'overlay';", "  const f = 1, kk = chill ? .5 : 1;\n  c.globalCompositeOperation = 'overlay';")
 sub("c.globalAlpha = (.025 + .05 * fd) * kk; c.fillStyle = noisePat; c.fillRect(0, 0, devW, devH);", "")
 sub("gr.addColorStop(0, 'rgba(255,120,0,0)'); gr.addColorStop(.55, 'rgba(255,80,0,.12)'); gr.addColorStop(.85, 'rgba(150,20,0,.55)'); gr.addColorStop(1, 'rgba(60,0,0,.85)');",

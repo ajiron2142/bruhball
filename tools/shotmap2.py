@@ -1,7 +1,7 @@
 """Greybox shot maps, round 2, drawn in the game's own coordinates (the playable greybox's cabinet, slings and
-flippers), so a picked map can be built as drawn. Same key as tools/shotmap.py: grey blocks, purple gym toys,
+flippers), so a picked map can be built as drawn. Same key as the earlier shot maps: grey blocks, purple gym toys,
 blue arrows for the left flipper, orange for the right, dashed green for where the ball goes next.
-Usage: python3 tools/shotmap2.py <variant C|D|E|F|H> <out.png>   (needs Pillow)"""
+Usage: python3 tools/shotmap2.py <variant H> <out.png>   (needs Pillow)"""
 import sys, math, textwrap
 from PIL import Image, ImageDraw, ImageFont
 
@@ -110,195 +110,6 @@ def side_lanes(top, names=('SLED', 'R LANE')):
         line([(m(76), 346), (m(76), top + 30)], WALL, 3)
         text(m(SLED_X), 358, nm, 8, INK, 'Bold')
 
-# ---------------------------------------------------------------- variant C: two lofts, each with two ways up
-def variant_c():
-    cabinet()
-    # two small lofts in the back corners instead of one long deck; each floor tips hard toward a chute into the pops
-    for m in ((lambda x: x), M):
-        poly([(m(x), y) for x, y in arc(102, 110, 90, math.pi, 1.5 * math.pi)] + [(m(150), 20), (m(150), 180), (m(XL), 180)], LOFT)
-        rect(min(m(146), m(156)), 118, max(m(146), m(156)), 168, '#8f939c')
-        for k in range(3): head((m(52 + 30 * k), 150), (m(64 + 30 * k), 150), '#b8ae95', 7)
-    text(84, 132, 'SQUAT LOFT', 7, MUTED, 'Bold'); text(352, 132, 'CARDIO LOFT', 7, MUTED, 'Bold')
-    text(151, 108, 'CHUTE', 6, MUTED, 'Bold'); text(285, 108, 'CHUTE', 6, MUTED, 'Bold')
-    rect(36, 70, 72, 80, TOY); text(54, 60, 'PR BELL', 7, TOY, 'Bold')
-    rect(364, 70, 400, 78, TOY); text(382, 60, 'ROWER', 7, TOY, 'Bold'); text(382, 90, 'spinner', 6, TOY, 'Medium')
-    # open main floor between the lofts: GAIN lanes and three pops
-    for i, c in enumerate('GAIN'): rect(170 + i * 28, 34, 178 + i * 28, 60, BLOCK); text(188 + i * 28, 70, c, 8, INK, 'Bold')
-    for x, y in ((190, 132), (246, 132), (218, 178)): circle(x, y, 15, BLOCK, 'POP', sz=7)
-    common_floor()
-    side_lanes(182)
-    # each ramp rises straight from its mouth, then sweeps out in one curve onto its own side's loft: two mirrored horns
-    for m, nm in ((lambda x: x), 'LEG DAY'), (M, 'BULK'):
-        ramp([(m(LEG_X), 346), (m(LEG_X), 272), (m(110), 228), (m(96), 196), (m(78), 172)], nm, lab_at=.3)
-    lower_half()
-    ret([(156, 146), (174, 140), (186, 148)], False); ret([(280, 146), (262, 140), (250, 148)], False)
-    ret([(218, 238), (218, 198)], False)
-    ret([(30, 340), (40, 362), (52, 384)], False); ret([(406, 340), (396, 368), (380, 392)], False)
-    for tgt, bend in (((M(SLED_X), 350), -36), ((M(LEG_X), 350), -12), ((228, 436), 0)): arrow(LF, tgt, LCOL, bend)
-    for tgt, bend in (((SLED_X, 350), 36), ((LEG_X, 350), 12), ((208, 436), 0)): arrow(RF, tgt, RCOL, bend)
-    for n, (x, y) in enumerate(((SLED_X, 374), (LEG_X, 370), (218, 458), (M(LEG_X), 370), (M(SLED_X), 374), (54, 92), (382, 104), (82, 396), (366, 386)), 1): badge(x, y, n)
-    return [
-        ('1', 'SLED lane, onto the SQUAT LOFT', 'Right flipper', 'Up the left side onto the left loft. A short shot falls back down onto the speed bag.'),
-        ('2', 'LEG DAY ramp, onto the SQUAT LOFT', 'Right flipper', 'Straight up from its mouth, then one sweep out to the left loft. Its rails run down to the floor: no posts at the mouth.'),
-        ('3', 'DEADLIFT plates, then the treadmill', 'Either flipper', 'Drop all three plates to open the treadmill. A clean, hard run up the belt hits LUNK for LUNK ALARM; a weak one is carried back down.'),
-        ('4', 'BULK ramp, onto the CARDIO LOFT', 'Left flipper', 'The mirror image of LEG DAY. LEG DAY then BULK (or the other way) is a SUPERSET.'),
-        ('5', 'R LANE, onto the CARDIO LOFT', 'Left flipper', 'Up the right side. A short shot falls back onto the kettlebell. The plunger feeds this loft too.'),
-        ('6', 'PR BELL (squat loft)', 'Up top', 'Ring it from the loft. Each loft is small and tips hard toward its chute, so the ball drops into the pops in about a second.'),
-        ('7', 'ROWER spinner (cardio loft)', 'Up top', 'Spins as the ball crosses the loft; fast spins count strokes.'),
-        ('8', 'SPEED BAG', 'Lower left', 'Hangs off the left wall where SLED rejects and pop spill come down, and punches the ball back. 4 quick hits is a FLURRY.'),
-        ('9', 'KETTLEBELL', 'Lower right', 'Swings off the right wall the same way. Floor lamps show which shots are lit, and the left outlane has a SPOTTER kickback.'),
-    ]
-
-# ---------------------------------------------------------------- variant D: one open floor, one orbit, two framing ramps
-def variant_d():
-    cabinet()
-    # orbit: one clean arch that follows the cabinet's own curve, from the SLED lane round to the R LANE
-    loop = [(SLED_X, 346), (SLED_X, 140)] + arc(102, 110, 58, math.pi, 1.5 * math.pi) + arc(334, 110, 58, 1.5 * math.pi, 2 * math.pi) + [(M(SLED_X), 140), (M(SLED_X), 346)]
-    line(loop, '#c9ccd2', 56)
-    inner = [(76, 346), (76, 140)] + arc(102, 110, 26, math.pi + .26, 1.5 * math.pi) + arc(334, 110, 26, 1.5 * math.pi, 2 * math.pi - .26) + [(360, 140), (360, 346)]
-    line(inner, WALL, 3)
-    text(SLED_X, 358, 'L ORBIT', 8, INK, 'Bold'); text(M(SLED_X), 358, 'R ORBIT', 8, INK, 'Bold')
-    rect(24, 236, 64, 244, TOY); text(SLED_X, 226, 'CURL', 7, TOY, 'Bold'); text(SLED_X, 254, 'spinner', 6, TOY, 'Medium')
-    # inside the arch: GAIN lanes and pops, then the treadmill
-    for i, c in enumerate('GAIN'): rect(170 + i * 28, 96, 178 + i * 28, 118, BLOCK); text(188 + i * 28, 128, c, 8, INK, 'Bold')
-    for x, y in ((190, 168), (246, 168), (218, 210)): circle(x, y, 14, BLOCK, 'POP', sz=7)
-    common_floor()
-    # LEG DAY and BULK: mirrored ramps that rise inside the orbit and fall back down the outside as wire rails,
-    # framing the whole table. Each lands in its own side's inlane, which feeds the other ramp's flipper.
-    for m, nm in ((lambda x: x), 'LEG DAY'), (M, 'BULK'):
-        ramp([(m(LEG_X), 346), (m(LEG_X), 250), (m(124), 190), (m(150), 156)], nm, lab_at=.3)
-        rail = catmull([(m(150), 156), (m(130), 128), (m(90), 120), (m(30), 160), (m(22), 260), (m(22), 420), (m(30), 520), (m(50), 566)])
-        line(rail, '#aeb2ba', 7)
-    lower_half()
-    for m in ((lambda x: x), M):
-        ret([(m(150), 156), (m(130), 128), (m(90), 120), (m(30), 160), (m(22), 260), (m(22), 420), (m(30), 520), (m(50), 566)])
-    ret([(218, 238), (218, 226)], False)
-    for tgt, bend in (((M(SLED_X), 350), -36), ((M(LEG_X), 350), -12), ((228, 436), 0)): arrow(LF, tgt, LCOL, bend)
-    for tgt, bend in (((SLED_X, 350), 36), ((LEG_X, 350), 12), ((208, 436), 0)): arrow(RF, tgt, RCOL, bend)
-    for n, (x, y) in enumerate(((SLED_X, 374), (LEG_X, 370), (218, 458), (M(LEG_X), 370), (M(SLED_X), 374), (82, 396), (366, 386)), 1): badge(x, y, n)
-    return [
-        ('1', 'Left orbit through the CURL spinner', 'Right flipper', 'One arch round the whole top and down the right side, back to the flippers in about two seconds. Back-to-back orbits are CURLS.'),
-        ('2', 'LEG DAY ramp', 'Right flipper', 'Rises inside the orbit, then a wire rail runs back down the left wall to the LEFT inlane, set up for BULK. No posts at the mouth.'),
-        ('3', 'DEADLIFT plates, then the treadmill', 'Either flipper', 'Drop all three plates to open the treadmill. A clean, hard run hits LUNK for LUNK ALARM.'),
-        ('4', 'BULK ramp', 'Left flipper', 'The mirror image: rail down the right wall to the RIGHT inlane, set up for LEG DAY. The two ramps chained are a SUPERSET.'),
-        ('5', 'Right orbit', 'Left flipper', 'The same arch the other way.'),
-        ('6', 'SPEED BAG', 'Lower left', 'Off the left wall, where orbit and pop spill comes down. 4 quick hits is a FLURRY.'),
-        ('7', 'KETTLEBELL', 'Lower right', 'Swings off the right wall. Floor lamps show lit shots. One floor and nothing to wait for: every shot comes straight back.'),
-    ]
-
-# ---------------------------------------------------------------- variant E: balanced, not mirrored
-def variant_e():
-    """One loft on the left with LEG DAY wrapping up and round it; the right side is the treadmill lane and a short
-    BULK ramp into a scoop. The weight is even, the pieces are not."""
-    cabinet()
-    # left: the squat loft, tipped toward its chute into the pops
-    poly(arc(102, 110, 90, math.pi, 1.5 * math.pi) + [(150, 20), (150, 186), (XL, 186)], LOFT)
-    rect(146, 118, 156, 172, '#8f939c'); text(151, 108, 'CHUTE', 6, MUTED, 'Bold')
-    for k in range(3): head((52 + 30 * k, 158), (64 + 30 * k, 158), '#b8ae95', 7)
-    text(84, 140, 'SQUAT LOFT', 7, MUTED, 'Bold')
-    rect(48, 92, 84, 102, TOY); text(66, 82, 'PR BELL', 7, TOY, 'Bold')
-    # top centre-right: GAIN lanes and the pops sit a little right of centre, opposite the loft
-    for i, c in enumerate('GAIN'): rect(196 + i * 28, 34, 204 + i * 28, 60, BLOCK); text(214 + i * 28, 70, c, 8, INK, 'Bold')
-    for x, y in ((214, 132), (270, 124), (250, 182)): circle(x, y, 15, BLOCK, 'POP', sz=7)
-    # left lane up onto the loft
-    line([(SLED_X, 346), (SLED_X, 190)], '#c9ccd2', 56); line([(76, 346), (76, 216)], WALL, 3); text(SLED_X, 358, 'SLED', 8, INK, 'Bold')
-    # LEG DAY: climbs, wraps up and round the back of the loft, and rails down the left wall to the left inlane
-    ramp([(LEG_X, 346), (LEG_X, 262), (126, 200), (150, 150), (148, 96)], 'LEG DAY', lab_at=.25)
-    wrap = catmull([(148, 96), (126, 50), (76, 36), (34, 70), (22, 150), (20, 300), (24, 460), (46, 566)])
-    line(wrap, '#aeb2ba', 7)
-    # right: the TREADMILL is the right lane. Its belt runs down, against the ball.
-    poly([(362, 346), (418, 346), (418, 172), (362, 172)], TOY)
-    for k in range(5): text(390, 190 + k * 28, '▼', 8, '#e8dcff', 'Bold')
-    text(390, 330, 'TREADMILL', 7, '#ffffff', 'Bold'); line([(360, 346), (360, 176)], WALL, 3)
-    line([(418, 172), (396, 120), (350, 86), (306, 72)], '#c9ccd2', 30)
-    rect(372, 300, 408, 308, LAMP); text(390, 290, 'PACER', 6, INK, 'Bold')
-    # BULK: a short, steep ramp into the PRE-WORKOUT scoop
-    ramp([(M(LEG_X), 346), (M(LEG_X), 270), (326, 226)], 'BULK', lab_at=.4)
-    circle(326, 214, 12, '#3b3e45', 'SCOOP', sz=6); text(326, 236, 'PRE-WORKOUT', 6, INK, 'Bold')
-    # centre: the deadlift bank with LUNK standing behind it, open floor around both
-    for i in range(3): rect(190 + i * 19, 412, 205 + i * 19, 420, '#6e7079')
-    text(218, 402, 'DEADLIFT (drop)', 8, INK, 'Bold')
-    rect(198, 300, 238, 310, '#c0392b', 'LUNK', sz=7)
-    # lower half
-    line([(XL, 396), (52, 396)], TOY, 3); circle(64, 396, 12, TOY, 'BAG', sz=7); text(64, 418, 'SPEED BAG', 7, TOY, 'Bold')
-    rect(382, 400, 410, 470, '#cfd1d6'); circle(396, 456, 8, '#3b3e45'); rect(380, 392, 412, 400, TOY); text(396, 482, 'BENCH', 7, TOY, 'Bold')
-    rect(16, 600, 36, 612, '#2e9e5b'); text(26, 622, 'SPOTTER', 6, '#2e9e5b', 'Bold')
-    for x, y, a in ((60, 372, -100), (128, 380, -98), (218, 450, -90), (308, 380, -82), (390, 372, -84), (64, 436, -90)): lamp(x, y, a)
-    # where the ball goes next
-    ret([(148, 96), (126, 50), (76, 36), (34, 70), (22, 150), (20, 300), (24, 460), (46, 566)])
-    ret([(156, 146), (176, 140), (198, 136)], False)
-    ret([(306, 72), (270, 96), (256, 106)], False)
-    ret([(326, 202), (300, 186), (266, 182)], False)
-    ret([(218, 296), (218, 200)], False)
-    for tgt, bend in (((390, 350), -36), ((M(LEG_X), 350), -12), ((228, 424), 0)): arrow(LF, tgt, LCOL, bend)
-    for tgt, bend in (((SLED_X, 350), 36), ((LEG_X, 350), 12), ((208, 424), 0)): arrow(RF, tgt, RCOL, bend)
-    for n, (x, y) in enumerate(((SLED_X, 374), (LEG_X, 370), (252, 444), (M(LEG_X), 370), (390, 374), (66, 114), (82, 396), (368, 436)), 1): badge(x, y, n)
-    return [
-        ('1', 'SLED lane, onto the SQUAT LOFT', 'Right flipper', 'Up the left side onto the loft, which tips hard toward its chute: back in the pops in about a second. A short shot falls back onto the speed bag.'),
-        ('2', 'LEG DAY ramp, up and round', 'Right flipper', 'The one big wireform: it climbs, wraps round the back of the loft and rails all the way down the left wall to the LEFT inlane, set up for BULK.'),
-        ('3', 'DEADLIFT plates, then LUNK', 'Either flipper', 'Drop all three plates and LUNK stands behind them in the open. Hit it for LUNK ALARM; the ball carries on up into the pops.'),
-        ('4', 'BULK ramp into the PRE-WORKOUT scoop', 'Left flipper', 'Short and steep. The scoop holds the ball a beat, then kicks it into the pops. BULK then LEG DAY is a SUPERSET.'),
-        ('5', 'TREADMILL lane (right side)', 'Left flipper', 'The belt runs down, against the ball: only a clean, hard shot gets to the top and round into the GAIN lanes. Light PACER and the belt flips to run with you for a while: easy, fast laps for MILES.'),
-        ('6', 'PR BELL (on the loft)', 'Up top', 'Ring it from the loft.'),
-        ('7', 'SPEED BAG', 'Lower left', 'Off the left wall, under the SLED lane. Punches the ball back; 4 quick hits is a FLURRY and lights PACER.'),
-        ('8', 'BENCH (captive ball)', 'Lower right', 'A captive ball in a short slot above the right sling. Each knock up the slot is a rep; 10 is a BENCH PR. Floor lamps show lit shots, and the left outlane has a SPOTTER kickback.'),
-    ]
-
-# ---------------------------------------------------------------- variant F: orbits, crossing ramps, pops in the line of fire
-def variant_f():
-    """No treadmill and no loft. Two orbit lanes join over the top, the two ramps cross over the pops, and the pops,
-    plates and LUNK all sit right on flipper lines. Each ramp's mouth is one solid block with its lane wall."""
-    cabinet()
-    # the orbit: a playfield lane up one side, round under the cabinet roof and down the other (no ramp, no box)
-    orbit = catmull([(SLED_X, 346), (SLED_X, 190), (40, 120), (62, 58), (120, 30), (218, 25), (316, 30), (374, 58), (396, 120), (392, 190), (M(SLED_X), 346)])
-    line(orbit, '#dcdee2', 40)
-    line(orbit, MUTED, 1.5, (5, 5))
-    line([(76, 346), (76, 186)], WALL, 3); line([(360, 346), (360, 186)], WALL, 3)
-    text(SLED_X, 358, 'SLED', 8, INK, 'Bold'); text(M(SLED_X), 358, 'SPIN', 8, INK, 'Bold')
-    # SPIN BIKE: a spinner across the right lane
-    rect(370, 246, 414, 252, TOY); circle(370, 249, 3, '#3b3e45'); circle(414, 249, 3, '#3b3e45')
-    text(390, 266, 'SPIN BIKE', 6, TOY, 'Bold')
-    # GAIN lanes under the orbit
-    for i in range(5): rect(184 + i * 28, 48, 188 + i * 28, 74, BLOCK)
-    for i, c in enumerate('GAIN'): text(200 + i * 28, 66, c, 8, INK, 'Bold')
-    # pops straight up the middle, where a clean centre hit goes
-    for x, y in ((218, 252), (190, 206), (246, 206)): circle(x, y, 15, BLOCK, 'POP', sz=7)
-    # built-in ramp mouths: one solid block from the lane wall to each mouth, and a wedge on the inside; no gap, no loose posts
-    for pts in ([(76, 346), (96, 346), (96, 300), (76, 290)], [(132, 346), (146, 346), (132, 304)],
-                [(360, 346), (340, 346), (340, 300), (360, 290)], [(304, 346), (290, 346), (304, 304)]):
-        poly(pts, '#7d8089')
-    # LEG DAY: a tight hook up the left, round over the top-left and back down the left lane wall to the left inlane
-    ramp([(LEG_X, 346), (LEG_X, 262), (124, 196), (136, 146), (124, 108), (98, 98), (80, 118), (76, 180), (76, 420), (80, 520), (94, 572)], 'LEG DAY', w=24, lab_at=.04)
-    # BULK: the long one, a big lasso round the pops, across the top and down the right lane wall to the right inlane
-    ramp([(M(LEG_X), 346), (M(LEG_X), 270), (306, 206), (268, 160), (214, 148), (168, 162), (152, 132), (176, 102), (240, 94), (316, 100), (352, 124), (360, 190), (360, 420), (356, 520), (342, 572)], 'BULK', w=24, lab_at=.04)
-    # DEADLIFT plates on the right flipper's mid line, LUNK on the left flipper's mid line
-    for x, y in ((158, 393), (172, 386), (186, 379)):
-        line([(x - 5.4, y + 2.7), (x + 5.4, y - 2.7)], '#6e7079', 7)
-    text(166, 412, 'DEADLIFT', 8, INK, 'Bold')
-    line([(254, 381), (274, 391)], '#c0392b', 8); text(294, 392, 'LUNK', 8, '#c0392b', 'Bold')
-    # lower half
-    line([(XL, 404), (27, 404)], TOY, 3); circle(40, 404, 13, TOY, 'BAG', sz=7); text(44, 428, 'SPEED BAG', 7, TOY, 'Bold')
-    circle(398, 428, 11, TOY, 'BENCH', sz=6); line([(398, 440), (398, 456)], '#6e7079', 3)
-    rect(16, 616, 36, 624, '#2e9e5b'); text(26, 606, 'SPOTTER', 6, '#2e9e5b', 'Bold')
-    for x, y, a in ((44, 378, -90), (114, 378, -92), (218, 300, -90), (172, 428, -120), (264, 428, -60), (322, 378, -88), (392, 378, -90)): lamp(x, y, a)
-    # where the ball goes next
-    ret([(398, 366), (398, 410)], False)
-    ret([(40, 366), (40, 384)], False)
-    ret([(236, 270), (246, 330), (238, 410)], False)
-    for tgt, bend in (((376, 350), -36), ((M(LEG_X), 350), -12), ((218, 330), 0), ((264, 400), -6)): arrow(LF, tgt, LCOL, bend)
-    for tgt, bend in (((SLED_X, 350), 36), ((LEG_X, 350), 12), ((210, 330), 0), ((172, 400), 6)): arrow(RF, tgt, RCOL, bend)
-    for n, (x, y) in enumerate(((SLED_X, 326), (LEG_X, 394), (196, 282), (144, 374), (258, 366), (M(LEG_X), 394), (M(SLED_X), 326), (112, 470)), 1): badge(x, y, n)
-    return [
-        ('1', 'SLED orbit', 'Right flipper', 'Up the left lane, round under the roof and down the right lane through the SPIN BIKE, onto the BENCH. No box to drain out of.'),
-        ('2', 'LEG DAY ramp', 'Right flipper', 'A tight hook round the top-left, then down the left lane wall to the LEFT inlane, which sets up BULK on the left flipper.'),
-        ('3', 'Pops, straight up the middle', 'Either flipper', 'Three pops right in front of a clean centre hit. Part of the normal loop now, and they spill straight back down to the flippers.'),
-        ('4', 'DEADLIFT plates', 'Right flipper', 'Three drop plates on the right flipper\'s mid line. Drop all three to light LUNK.'),
-        ('5', 'LUNK', 'Left flipper', 'On the left flipper\'s mid line, so lighting it and cashing it uses both flippers. Lit LUNK starts LUNK ALARM.'),
-        ('6', 'BULK ramp, the long one', 'Left flipper', 'The long one: a big lasso round the pops, across the top and down the right lane wall to the RIGHT inlane, which sets up LEG DAY. Alternating is a SUPERSET.'),
-        ('7', 'SPIN CLASS orbit and the SPIN BIKE', 'Left flipper', 'The treadmill\'s replacement: a spinner across the right lane. A hard shot spins it fast for RPM, goes round the top and drops onto the speed bag.'),
-        ('8', 'SPEED BAG, BENCH, SPOTTER', 'Lower half', 'The orbits drop onto the bag and the bench. A FLURRY doubles SPIN BIKE for a while, a BENCH PR relights the SPOTTER.'),
-    ]
-
 # ---------------------------------------------------------------- variant H: greybox G cleaned up, laid out like a gym
 def variant_h():
     """Same flippers, middle and lower half as G. The top is one tidy CARDIO DECK with a straight front edge, no tire and
@@ -401,8 +212,8 @@ def variant_h():
     ]
 
 variant = sys.argv[1].upper(); out = sys.argv[2]
-shots = {'C': variant_c, 'D': variant_d, 'E': variant_e, 'F': variant_f, 'H': variant_h}[variant]()
-title = {'C': 'Gym greybox C: two small lofts, mirrored ramps', 'D': 'Gym greybox D: one open floor, orbit and ramps', 'E': 'Gym greybox E: balanced, not mirrored', 'F': 'Gym greybox F: an orbit, two built-in ramps, pops in the line of fire', 'H': 'Gym greybox H: G cleaned up, laid out like a gym'}[variant]
+shots = {'H': variant_h}[variant]()
+title = {'H': 'Gym greybox H: G cleaned up, laid out like a gym'}[variant]
 itext(36, 28, title, 26, INK, 'SemiBold')
 itext(36, 64, 'Plain blocks, no art, two flippers. Purple is this table\'s own toys, yellow arrows are floor lamps.', 15, MUTED)
 LX = 830; y = 112
