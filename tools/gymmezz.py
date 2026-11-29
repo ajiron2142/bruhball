@@ -15,7 +15,8 @@ g = GEOM; DZ = g['DECK_Z']; K = g['TILT']; XL, XLANE, XR = g['XL'], g['XLANE'], 
 PAL.update({'cable': ('#0e0f12', .55, 0, .3, 0), 'outlet': ('#dcdde2', .35, .2, .3, 0), 'led': ('#ff2a1a', .3, 0, 0, 3), 'bench': ('#1a1b20', .7, 0, .1, 0),
             'deckface': ('#18191e', .55, 0, .3, 0), 'nosing': ('#ffc21a', .4, 0, .5, .05),
             'bagBlue': ('#2a6cff', .78, 0, .15, .05), 'bagBlueD': ('#173f9e', .8, 0, .1, .02), 'webbing': ('#0f1013', .85, 0, 0, 0),
-            'towel': ('#f2f0ea', .95, 0, 0, .02), 'coil': ('#eef2f8', .25, .6, .5, .35)})
+            'towel': ('#f2f0ea', .95, 0, 0, .02), 'coil': ('#eef2f8', .25, .6, .5, .35),
+            'leather': ('#d4141c', .45, 0, .5, .08), 'tapeW': ('#f3f1ea', .8, 0, 0, .03), 'boardW': ('#5a3a22', .55, 0, .3, 0)})
 def sm(t): t = min(1, max(0, t)); return t*t*(3 - 2*t)
 def rail_y(x):
     if x <= 196: return 206 + (x - 54)*16/142
@@ -185,6 +186,15 @@ def bench():
             lathe(plate_prof(r, 3.4), px - sxn*6 + sxn*k*3.8 - (3.4 if sxn < 0 else 0), yo, bz, mat, 56, rot=(0, math.pi/2, 0))
         tube([(px + sxn*6, yo, bz), (px + sxn*8.6, yo, bz)], 2.2, 'chromeP', res=5)
     label('BENCH', cx, y1 + 10, 5.2, 'white', z=.15); text('10 REPS = PR', cx, y1 + 18, .12, 3.4, 'pYel', depth=.1)
+def speed_bag_mount():
+    """The speed bag's rebound board on the left wall below the turf lane: a round board on two steel arms, up at
+    head height (the bag itself is a sprite that hangs under its front edge), and SPEED BAG on the floor below."""
+    sb = g['SB']; x, y, zb = sb['px'], sb['py'], 22
+    yb = y - zb*K   # sheared back down so the board's front edge sits right over the bag
+    rbox(XL + 1.2, yb, 0, 2.4, 30, zb + 5, 'iron', .6)
+    for dy in (-9, 9): tube([(XL + 2, yb + dy, zb + 1), (x - 6, yb + dy*.6, zb + 1)], 1.1, 'chromeP', res=6)
+    disc(x - 7, yb, zb, 12.5, 2.6, 'boardW', .8, 48); disc(x - 7, yb, zb + 2.6, 9, .4, 'iron', .2, 40)
+    label('SPEED BAG', x - 6, y + 20, 4.6, 'white')
 def walking_pad():
     """The walking treadmill under the bench: a belt flush with the floor, open at both ends so the ball rides
     straight across. The game draws the moving slats and arrows on top."""
@@ -285,7 +295,7 @@ def build_table_mezz():
     me = bpy.data.meshes.new('floor'); bm = bmesh.new(); vs = [bm.verts.new(V(x, y, 0)) for x, y in g['PF']]
     f = bm.faces.new(vs); bmesh.ops.triangulate(bm, faces=[f], quad_method='BEAUTY', ngon_method='EAR_CLIP')
     bm.to_mesh(me); bm.free(); link(bpy.data.objects.new('floor', me), node_mat('floor', floor_gym))
-    deck(); turf_and_lane(); wall_rails(); upstairs(); bench(); walking_pad(); kb_corner(); deadlift_left()
+    deck(); turf_and_lane(); wall_rails(); upstairs(); bench(); walking_pad(); kb_corner(); speed_bag_mount(); deadlift_left()
     chalk_bucket(g['CHALK']['x'], g['CHALK']['y']); tv_and_start(); bottom_and_mouths()
     shear_scene()
 
@@ -345,17 +355,24 @@ def kb_bell():
     return o
 SPR.append(('kettlebell', 24, 24, 12, 12, kb_bell))
 def ball_spring():
-    """The ball as a spring-steel coil wound round a dark steel core, the coil's axis across the ball so it reads
-    as a spring from above and its turns roll by as the ball spins. Radius 16 like the other balls."""
-    o = [sphere(0, 0, 0, 13.2, 'steelD', (1, 1, 1), 32)]
-    pts = []; R = 14.6; n = 260; turns = 7.5
+    """The ball as a hollow spring-steel coil, no core: four wide turns, so the floor shows through between them,
+    with the coil's axis across the ball so it reads as a spring from above and its turns roll by as it spins.
+    The steel is bright and a little glowy so it holds up on the dark rubber floor and the wood deck. Radius 16."""
+    o = []; pts = []; R = 14.6; n = 260; turns = 4
     for i in range(n + 1):
         t = i/n; x = -R*.94 + 2*R*.94*t; rr = math.sqrt(max(0, R*R - x*x)); a = t*turns*2*math.pi
         pts.append((x, rr*math.cos(a), rr*math.sin(a)))
-    o.append(tube(pts, 1.75, 'coil', res=8))
-    for sx_ in (-1, 1): o.append(sphere(sx_*R*.94, 0, 0, 2.6, 'coil', (1, 1, 1), 16))
+    o.append(tube(pts, 2.3, 'coil', res=8))
+    for sx_ in (-1, 1): o.append(sphere(sx_*R*.94, 0, 0, 3.4, 'coil', (1, 1, 1), 16))
     return o
 SPR.append(('ballSpring', 40, 40, 20, 20, ball_spring))
+def speed_bag():
+    """A small red leather speed bag, teardrop shaped, hanging from its swivel; tilted like the table so its side shows."""
+    o = [lathe([(0, 0), (2.6, .3), (5.6, 2.6), (6.6, 5.6), (6, 9), (3.6, 11.6), (1.4, 13), (0, 13.4)], 0, 0, 0, 'leather', 40)]
+    o.append(lathe([(6.65, 4.4), (6.85, 5), (6.85, 6.2), (6.65, 6.8)], 0, 0, 0, 'tapeW', 40))
+    o.append(disc(0, 0, 13.2, 1.5, 1.4, 'chromeP', .3, 16))
+    return shear_objs([x for x in o if x.parent is None])
+SPR.append(('speedBag', 20, 28, 10, 12, speed_bag))
 TILT_SPR = ('bumper', 'bumperHot', 'npc', 'standSTARE', 'standMIRROR', 'sling0', 'sling1', 'sling0Hot', 'sling1Hot')
 SPR[:] = [s for s in SPR if s[0] not in ('bumper', 'bumperHot', 'npc')]
 SPR.append(('bumper', 50, 64, 25, 39, lambda: plate_stack(False)))

@@ -89,7 +89,7 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow
       <li class="more"><b>Two floors.</b> LEG DAY (left ramp), the turf sled lane and the plunger take the ball upstairs. It comes back down the stairs, the turf lane or the COOL DOWN rail, which sets it down by the kettlebell swinger.</li>
       <li class="more"><b>LEG DAY ramp</b>: hit it every ball, or the table counts it as a skipped leg day. Light L-E-G on the deck front for Never Skip Leg Day mode.</li>
       <li class="more"><b>START</b> (centre) loads a PR attempt on the TV. Three referee lights, one timed shot each: two whites is a GOOD LIFT, two reds is NO LIFT. Hit the plates on the racked bench bar for reps (10 is a bench PR), knock down the three deadlift plates (left), and the BULK ramp feeds the pre-workout scoop upstairs.</li>
-      <li class="more"><b>Walking treadmill</b> (under the bench): the belt drags the ball sideways and flips every ride. <b>Kettlebell swinger</b> (right): the bell bats the ball back into play.</li>
+      <li class="more"><b>Walking treadmill</b> (under the bench): the belt drags the ball sideways and flips every ride. <b>Kettlebell swinger</b> (right): the bell bats the ball back into play. <b>Speed bag</b> (left wall): hit it to set it rattling, and it can punch the ball back. Four quick hits is a FLURRY.</li>
       <li class="more"><b>LUNK target</b> (upstairs, under the alarm): knock it down for LUNK ALARM mode, 22 s of double aura, and every ramp climbs the LUNK jackpot.</li>
       <li class="more"><b>Spell G-A-I-N-S</b> up top to raise your multiplier. We're all gonna make it, bruh.</li>
       <li class="more"><b>Random chaos</b> happens. Not a bug, it's the vibe.</li>
@@ -268,6 +268,10 @@ const SPIN = { x: -999, y: -999, a: 0, w: 0, base: 0, len: 24, t: 4, hub: 8, coo
 // He is a fixed post (circ), the bell is a moving circle that bats the ball (see gymMoving). The COOL DOWN rail feeds him
 const KB = { px: 374, py: 364, dx: -.41, dy: .912, L0: 17, A: 11, w: 3.4, ph: 0, r: 8.5, x: 0, y: 0, vx: 0, vy: 0, swings: 0, flash: 0, cool: 0, guyCool: 0 };
 circs.push({ x: KB.px, y: KB.py, r: 9, e: .6, kind: 'kbguy', id: 0 });
+// a speed bag on the left wall where the turf lane comes out, above the left sling: a small teardrop bag hanging under a round rebound board. The bag
+// hangs far enough off the wall that the ball can always roll between them. A hit sets it rattling back and forth
+// against the board, and while it swings out it can punch the ball back (see sbStep and sbTouch in gym.js)
+const SB = { px: 43, py: 456, lo: -3, hi: 4, d: 0, v: 0, r: 6.5, x: 43, y: 506, vx: 0, vy: 0, wob: 0, hits: 0, rattles: 0, flurry: 0, flurryT: -9, cool: 0, flash: 0 };
 // a walking treadmill flush in the floor under the bench: its belt pushes a ball that rolls over it sideways, and flips
 // direction each time the ball comes back. Open at both ends, so nothing can pin the ball on it
 const TREAD = { x0: 166, x1: 270, y0: 392, y1: 410, dir: -1, v: 60, rides: 0, steps: 0, inside: false, flash: 0, belt: 0 };
@@ -335,7 +339,7 @@ const DRAIN_Y = 684, TOILET = { x: 218, y: 676 };
 const X_MIN = -10, X_MAX = 470, Y_MIN = -40, Y_MAX = 720, VIEW_W = X_MAX - X_MIN;
 const PF = [[158, 634], [XL, 560], [XL, 110], ...ARC, [XR, 110], [XR, 700], [XLANE, 700], [XLANE, 560], [278, 634], [268, 716], [168, 716]];
 const RAMPS_ART = [...RAMPS, COOL];
-const GEOX = { TABLE: 'gym', LAYOUT: 'mezz', DECK_Z, TILT, RAIL, ORBIT, MW, LUNK, LUNKT: { x: 338, y: 58 }, BENCH, CHALK, START, TV, TOILET, KB, TREAD,
+const GEOX = { TABLE: 'gym', LAYOUT: 'mezz', DECK_Z, TILT, RAIL, ORBIT, MW, LUNK, LUNKT: { x: 338, y: 58 }, BENCH, CHALK, START, TV, TOILET, KB, TREAD, SB,
   NPCS: NPCS.map(n => n.y), STANDS: STANDS.map(st => ({ x: st.x, y: st.y, k: st.k })),
   RAMPS: RAMPS_ART.map(R => ({ name: R.name, mx0: R.mx0, mx1: R.mx1, my: R.my, h: R.h, out: R.out, layer: R.layer, pts: R.pts })),
   INLANES: INLANES.map(q => ({ x: q.x, y: q.y })), SUS: SUS.map(q => ({ x: q.x, y: q.y, ch: q.ch })) };
@@ -887,7 +891,7 @@ const GYM_TV = [
 ];
 const LEG_EXCUSES = ['legs are tomorrow', 'my knee is acting up', 'running is leg day', 'I play soccer, legs are fine', 'leg day? I do cardio', 'jeans won\'t fit', 'legs are genetic bro', 'saving legs for summer'];
 // PR attempts: START loads the bar, and each of three referee lights is one timed shot
-const PR_SHOTS = [['LEG DAY', 'the LEG DAY ramp'], ['BULK', 'the BULK ramp'], ['BENCH', 'the bench plates'], ['KB', 'the kettlebell'], ['DEADLIFT', 'a deadlift plate'], ['TREAD', 'the treadmill']];
+const PR_SHOTS = [['LEG DAY', 'the LEG DAY ramp'], ['BULK', 'the BULK ramp'], ['BENCH', 'the bench plates'], ['KB', 'the kettlebell'], ['DEADLIFT', 'a deadlift plate'], ['TREAD', 'the treadmill'], ['SPEED', 'the speed bag']];
 const PR_TIME = 14;
 function gymReset() {
   Object.assign(G, { legDay: false, skipped: 0, legDays: 0, neverT: 0, jellyT: 0, cardio: 0, crush: 0, creatine: 0, plates: 0, wagmi: 0,
@@ -895,6 +899,7 @@ function gymReset() {
     reps: 0, prs: 0, lunkT: 0, lunkPot: 0, lunkShots: 0, lunkWhoop: 0, att: null, attCool: 0, prLb: 315, liftsGood: 0, tvMsg: null });
   LUNKT.s.on = true; LUNKT.fall = 0; LUNKT.resetT = 0;
   KB.swings = 0; TREAD.rides = 0; TREAD.steps = 0; TREAD.dir = -1;
+  Object.assign(SB, { d: 0, v: 0, wob: 0, hits: 0, rattles: 0, flurry: 0, flurryT: -9 });
 }
 // the TV shows one thing at a time: a message beats the scrolling announcements, a PR attempt beats a message
 function tvMsg(text, col = '#fff', dur = 1.6, sub = '') { G.tvMsg = { text, col, t: dur, sub }; }
@@ -1034,7 +1039,41 @@ function kbStep(dt) {
   const v = KB.A * KB.w * c / 2; KB.vx = KB.dx * v; KB.vy = KB.dy * v;
 }
 kbStep(0);
+// the speed bag: a stiff spring with stops at the rebound board, so a hit rattles it back and forth a few times
+// (ta-ka-ta) before it settles. It only moves out from the wall and back, never far enough in to pin the ball
+function sbStep(dt) {
+  const K = 420, C = 1.5;
+  SB.v += (-K * SB.d - C * SB.v) * dt; SB.d += SB.v * dt;
+  if (SB.d < SB.lo) { SB.d = SB.lo; if (SB.v < 0) { if (SB.v < -30) sbRattle(); SB.v = -SB.v * .85; } }
+  if (SB.d > SB.hi) { SB.d = SB.hi; if (SB.v > 0) { if (SB.v > 30) sbRattle(); SB.v = -SB.v * .85; } }
+  SB.wob *= Math.exp(-4 * dt);
+  SB.x = SB.px + SB.d; SB.y = SB.py; SB.vx = SB.v; SB.vy = 0;
+}
+function sbRattle() {
+  SB.rattles++; SB.flash = .1; SFX.rattle();
+  if (G.mode === 'play') addScore(200, SB.x, SB.y - 12);
+}
+function sbTouch(b, R0) {
+  const ex = b.x - SB.x, ey = b.y - SB.y, d2 = ex * ex + ey * ey, R = R0 + SB.r;
+  if (d2 >= R * R) return;
+  const d = Math.sqrt(d2) || 1e-4, nx = ex / d, ny = ey / d;
+  const close = (b.vx - SB.vx) * nx + (b.vy - SB.vy) * ny, jab = SB.v * nx;
+  const vn = resolve(b, nx, ny, R - d, .55, SB.vx, SB.vy, .002); squash(b, vn, nx, ny);
+  if (close < -25) sbHit(b, -close, nx, jab);
+}
+function sbHit(b, sp, nx, jab) {
+  SB.v -= nx * Math.min(260, sp); SB.wob = Math.min(3, sp / 70);
+  if (SB.cool > 0) return;
+  SB.cool = .15; SB.flash = .25; SB.hits++; SFX.rattle(); vibrate(8); burst(SB.x, SB.y, 5, ['#ff4a4a', '#ffffff'], 60, 0, .3);
+  attShot('SPEED');
+  if (jab > 40) { addScore(2500, SB.x, SB.y - 16); float(SB.x + 6, SB.y - 22, pick(['jab!', 'counterpunch', 'it hit back', 'one-two']), '#ffe100'); }
+  else addScore(1000, SB.x, SB.y - 16);
+  SB.flurry = G.time - SB.flurryT < 3 ? SB.flurry + 1 : 1; SB.flurryT = G.time;
+  if (SB.flurry === 4) { addScore(15000, SB.x, SB.y - 30); cap('SPEED BAG FLURRY', '🥊', '#ff4a4a', 1.05, 1.6); SFX.airhorn(); tvMsg('FLURRY', '#ff4a4a', 1.8, 'hands too fast'); }
+}
+SFX.rattle = () => { for (let i = 0; i < 3; i++) { noise(.03, .28, 'bandpass', 900, 600, 3, i * .055); tone(170, 110, .04, 'square', .035, i * .055); } };
 function gymMoving(b, R0) {
+  sbTouch(b, R0);
   const ex = b.x - KB.x, ey = b.y - KB.y, d2 = ex * ex + ey * ey, R = R0 + KB.r;
   if (d2 >= R * R) return;
   const d = Math.sqrt(d2) || 1e-4, nx = ex / d, ny = ey / d;
@@ -1120,9 +1159,9 @@ function gymTick(dt) {
     if (G.jellyF <= 0 && G.mode === 'play') { G.jellyF = 1.4; float(FLIP[0].px + 22, FLIP[0].py - 22, 'jelly legs 🦵', '#ffd0f0'); float(FLIP[1].px - 22, FLIP[1].py - 22, 'jelly legs 🦵', '#ffd0f0'); }
   }
   for (const k of ['shuffleT', 'windowT', 'gruntCool', 'alarmT', 'attCool']) if (G[k] > 0) G[k] -= dt;
-  KB.cool -= dt; KB.flash -= dt; KB.guyCool -= dt; TREAD.flash -= dt;
+  KB.cool -= dt; KB.flash -= dt; KB.guyCool -= dt; TREAD.flash -= dt; SB.cool -= dt; SB.flash -= dt;
   TREAD.belt += TREAD.dir * TREAD.v * (1 + Math.min(1.5, TREAD.rides * .08)) * dt;
-  attTick(dt); lunkTick(dt); kbStep(dt);
+  attTick(dt); lunkTick(dt); kbStep(dt); sbStep(dt);
   BENCH.cool[0] -= dt; BENCH.cool[1] -= dt; BENCH.flash[0] -= dt; BENCH.flash[1] -= dt;
   CHALK.cool -= dt; CHALK.flash -= dt; START.flash -= dt;
   for (const p of CHALK.puffs) { p.t += dt; const d = Math.exp(-2.2 * dt); p.vx *= d; p.vy = p.vy * d - 6 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
@@ -1193,7 +1232,7 @@ function drawGym() {
   }
   // the PR attempt's shot glows where it is
   if (G.att && !G.att.done && Math.sin(G.time * 7) > 0) {
-    const k = G.att.shot[0], P = k === 'BENCH' ? BENCH.plates : k === 'KB' ? [[KB.x, KB.y]] : k === 'DEADLIFT' ? [[70, 290]] : k === 'TREAD' ? [[218, 401]] : [];
+    const k = G.att.shot[0], P = k === 'BENCH' ? BENCH.plates : k === 'KB' ? [[KB.x, KB.y]] : k === 'DEADLIFT' ? [[70, 290]] : k === 'TREAD' ? [[218, 401]] : k === 'SPEED' ? [[SB.x, SB.y]] : [];
     for (const [x, y] of P) glow(x, y, 26, 'rgba(255,255,255,.55)');
   }
   // the treadmill belt: slats roll with the belt, and the console reads the pace
@@ -1206,6 +1245,7 @@ function drawGym() {
     g.restore();
     if (T.flash > 0) glow(218, (T.y0 + T.y1) / 2, 40, 'rgba(127,232,255,.35)'); }
   if (KB.flash > 0) glow(KB.x, KB.y, 20, 'rgba(255,255,255,.45)');
+  if (SB.flash > 0) glow(SB.x, SB.y, 16, 'rgba(255,90,90,.5)');
   // shuffle lights after G-A-I-N-S
   if (G.shuffleT > 0 && !chill) {
     const a = Math.min(1, G.shuffleT / 2);
@@ -1621,7 +1661,7 @@ function drawWorld() {
 }
 
 /* ================= Blender art: one table image plus a sprite sheet for moving parts ================= */
-const MAN = {"ppu":4.0,"w":300,"h":446,"sprites":{"flipL":{"x":0,"y":0,"w":66,"h":26,"ax":12,"ay":13},"flipR":{"x":68,"y":0,"w":66,"h":26,"ax":54,"ay":13},"ball":{"x":136,"y":0,"w":40,"h":40,"ax":20,"ay":20},"eye":{"x":178,"y":0,"w":20,"h":20,"ax":10,"ay":10},"arrowLit":{"x":200,"y":0,"w":22,"h":24,"ax":11,"ay":12},"starLit":{"x":224,"y":0,"w":18,"h":18,"ax":9,"ay":9},"flipCleanL":{"x":0,"y":42,"w":66,"h":26,"ax":12,"ay":13},"flipCleanR":{"x":68,"y":42,"w":66,"h":26,"ax":54,"ay":13},"ballPearl":{"x":136,"y":42,"w":40,"h":40,"ax":20,"ay":20},"sling0":{"x":178,"y":42,"w":78,"h":111,"ax":-47,"ay":-481},"sling0Hot":{"x":0,"y":155,"w":78,"h":111,"ax":-47,"ay":-481},"sling1":{"x":80,"y":155,"w":78,"h":111,"ax":-311,"ay":-481},"sling1Hot":{"x":160,"y":155,"w":78,"h":111,"ax":-311,"ay":-481},"standSTARE":{"x":240,"y":155,"w":30,"h":26,"ax":22,"ay":13},"standMIRROR":{"x":0,"y":268,"w":30,"h":26,"ax":22,"ay":13},"laneG":{"x":32,"y":268,"w":28,"h":28,"ax":14,"ay":14},"laneA":{"x":62,"y":268,"w":28,"h":28,"ax":14,"ay":14},"laneI":{"x":92,"y":268,"w":28,"h":28,"ax":14,"ay":14},"laneN":{"x":122,"y":268,"w":28,"h":28,"ax":14,"ay":14},"laneS":{"x":152,"y":268,"w":28,"h":28,"ax":14,"ay":14},"susL":{"x":182,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susLHot":{"x":206,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susE":{"x":230,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susEHot":{"x":254,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susG":{"x":278,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susGHot":{"x":0,"y":298,"w":22,"h":12,"ax":11,"ay":6},"flipLegL":{"x":24,"y":298,"w":66,"h":26,"ax":12,"ay":13},"flipLegR":{"x":92,"y":298,"w":66,"h":26,"ax":54,"ay":13},"ballPlate":{"x":160,"y":298,"w":40,"h":40,"ax":20,"ay":20},"flipLeg2L":{"x":202,"y":298,"w":66,"h":26,"ax":12,"ay":13},"flipLeg2R":{"x":0,"y":340,"w":66,"h":26,"ax":54,"ay":13},"ballBlack":{"x":68,"y":340,"w":40,"h":40,"ax":20,"ay":20},"ballIron":{"x":110,"y":340,"w":40,"h":40,"ax":20,"ay":20},"plunger":{"x":152,"y":340,"w":26,"h":12,"ax":13,"ay":4},"kbGuy":{"x":180,"y":340,"w":40,"h":40,"ax":20,"ay":20},"kettlebell":{"x":222,"y":340,"w":24,"h":24,"ax":12,"ay":12},"ballSpring":{"x":248,"y":340,"w":40,"h":40,"ax":20,"ay":20},"bumper":{"x":0,"y":382,"w":50,"h":64,"ax":25,"ay":39},"bumperHot":{"x":52,"y":382,"w":50,"h":64,"ax":25,"ay":39},"npc":{"x":104,"y":382,"w":16,"h":34,"ax":8,"ay":20}}};
+const MAN = {"ppu":4.0,"w":300,"h":446,"sprites":{"flipL":{"x":0,"y":0,"w":66,"h":26,"ax":12,"ay":13},"flipR":{"x":68,"y":0,"w":66,"h":26,"ax":54,"ay":13},"ball":{"x":136,"y":0,"w":40,"h":40,"ax":20,"ay":20},"eye":{"x":178,"y":0,"w":20,"h":20,"ax":10,"ay":10},"arrowLit":{"x":200,"y":0,"w":22,"h":24,"ax":11,"ay":12},"starLit":{"x":224,"y":0,"w":18,"h":18,"ax":9,"ay":9},"flipCleanL":{"x":0,"y":42,"w":66,"h":26,"ax":12,"ay":13},"flipCleanR":{"x":68,"y":42,"w":66,"h":26,"ax":54,"ay":13},"ballPearl":{"x":136,"y":42,"w":40,"h":40,"ax":20,"ay":20},"sling0":{"x":178,"y":42,"w":78,"h":111,"ax":-47,"ay":-481},"sling0Hot":{"x":0,"y":155,"w":78,"h":111,"ax":-47,"ay":-481},"sling1":{"x":80,"y":155,"w":78,"h":111,"ax":-311,"ay":-481},"sling1Hot":{"x":160,"y":155,"w":78,"h":111,"ax":-311,"ay":-481},"standSTARE":{"x":240,"y":155,"w":30,"h":26,"ax":22,"ay":13},"standMIRROR":{"x":0,"y":268,"w":30,"h":26,"ax":22,"ay":13},"laneG":{"x":32,"y":268,"w":28,"h":28,"ax":14,"ay":14},"laneA":{"x":62,"y":268,"w":28,"h":28,"ax":14,"ay":14},"laneI":{"x":92,"y":268,"w":28,"h":28,"ax":14,"ay":14},"laneN":{"x":122,"y":268,"w":28,"h":28,"ax":14,"ay":14},"laneS":{"x":152,"y":268,"w":28,"h":28,"ax":14,"ay":14},"susL":{"x":182,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susLHot":{"x":206,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susE":{"x":230,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susEHot":{"x":254,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susG":{"x":278,"y":268,"w":22,"h":12,"ax":11,"ay":6},"susGHot":{"x":0,"y":298,"w":22,"h":12,"ax":11,"ay":6},"flipLegL":{"x":24,"y":298,"w":66,"h":26,"ax":12,"ay":13},"flipLegR":{"x":92,"y":298,"w":66,"h":26,"ax":54,"ay":13},"ballPlate":{"x":160,"y":298,"w":40,"h":40,"ax":20,"ay":20},"flipLeg2L":{"x":202,"y":298,"w":66,"h":26,"ax":12,"ay":13},"flipLeg2R":{"x":0,"y":340,"w":66,"h":26,"ax":54,"ay":13},"ballBlack":{"x":68,"y":340,"w":40,"h":40,"ax":20,"ay":20},"ballIron":{"x":110,"y":340,"w":40,"h":40,"ax":20,"ay":20},"plunger":{"x":152,"y":340,"w":26,"h":12,"ax":13,"ay":4},"kbGuy":{"x":180,"y":340,"w":40,"h":40,"ax":20,"ay":20},"kettlebell":{"x":222,"y":340,"w":24,"h":24,"ax":12,"ay":12},"ballSpring":{"x":248,"y":340,"w":40,"h":40,"ax":20,"ay":20},"speedBag":{"x":0,"y":382,"w":20,"h":28,"ax":10,"ay":12},"bumper":{"x":22,"y":382,"w":50,"h":64,"ax":25,"ay":39},"bumperHot":{"x":74,"y":382,"w":50,"h":64,"ax":25,"ay":39},"npc":{"x":126,"y":382,"w":16,"h":34,"ax":8,"ay":20}}};
 const ART = { ok: false, n: 0 };
 const ART_FILES = { table: 'table', atlas: 'atlas', shadow: 'shadow', rampsLo: 'ramps-lo', rampsHi: 'ramps-hi' };
 for (const k in ART_FILES) {
@@ -1738,6 +1778,10 @@ function drawWorld3D() {
     sprS('kbGuy', KB.px, KB.py, ang, 1, 1, .6); spr('kbGuy', KB.px, KB.py, ang);
     g.strokeStyle = '#2a2b33'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(KB.px + KB.dx * 6, KB.py + KB.dy * 6); g.lineTo(KB.x, KB.y); g.stroke();
     sprS('kettlebell', KB.x, KB.y, ang, 1, 1, .7); spr('kettlebell', KB.x, KB.y, ang); }
+  // the speed bag: a short swivel chain from the board, the bag rattling out and back, jiggling after a hit
+  { const wy = SB.wob * Math.sin(G.time * 31), ang = SB.d * .05 + wy * .05;
+    g.strokeStyle = '#9aa0ad'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(SB.px - 5, SB.py - 4); g.lineTo(SB.x - 1, SB.y - 4 + wy); g.stroke();
+    sprS('speedBag', SB.x, SB.y + wy, ang, 1, 1, .6); spr('speedBag', SB.x, SB.y + wy, ang); }
   // toilet water swirls, and goes wild on a flush
   drawBagZip();
   // plunger and spring
@@ -1959,7 +2003,7 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 /* test hook for automated play-checks */
-window.__BB = { COOL, SPIN, KB, TREAD, LUNKT, attShot, BENCH, START, DECKGATES, floorZ, railY, PF, circs, segs, XLANE, G, ev, get balls() { return balls; }, FLIP, NPCS, SPIN, cam, startGame, launch, update, render, keys, startEvent, endEvent, EVENTS, mwCatch, get viewH() { return viewH; }, get ppu() { return ppu; }, applyFry, resize, buildTable, BUMPERS, ART, RAMPS, SUS, INLANES, SKINS, skinPick, unlocked, unlock, skin, cycleSkin };
+window.__BB = { COOL, SPIN, KB, TREAD, SB, LUNKT, attShot, BENCH, START, DECKGATES, floorZ, railY, PF, circs, segs, XLANE, G, ev, get balls() { return balls; }, FLIP, NPCS, SPIN, cam, startGame, launch, update, render, keys, startEvent, endEvent, EVENTS, mwCatch, get viewH() { return viewH; }, get ppu() { return ppu; }, applyFry, resize, buildTable, BUMPERS, ART, RAMPS, SUS, INLANES, SKINS, skinPick, unlocked, unlock, skin, cycleSkin };
 </script>
 </body>
 </html>

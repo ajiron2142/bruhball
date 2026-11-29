@@ -1,4 +1,4 @@
-// Gym table test: the headless play test plus checks of the two floors (stairs, rails, turf lane, ramps, COOL DOWN onto the floor by the kettlebell, the PR attempt's referee lights, reps, the treadmill, the kettlebell, LUNK ALARM).
+// Gym table test: the headless play test plus checks of the two floors (stairs, rails, turf lane, ramps, COOL DOWN onto the floor by the kettlebell, the PR attempt's referee lights, reps, the treadmill, the kettlebell, the speed bag, LUNK ALARM).
 // Setup once: cd tools && npm install @napi-rs/canvas
 // Usage: node tools/test.js <folder with index.html> [width] [height] [screenshot prefix]
 const fs=require('fs'),path=require('path');const {createCanvas,Image:NImage,DOMMatrix:NDM}=require('@napi-rs/canvas');
@@ -51,6 +51,9 @@ setTimeout(()=>{
       if(A2){A2.t=.001;B.update(1/120);if(!A2.done){A2.t=.001;B.update(1/120);}console.log('timeouts: lights',A2.lights.join(''),'done',!!A2.done);}}}
   {const b=put(218,401,0,-40);const r0=B.TREAD.rides;let vx=0;run(b,.25,b=>{vx=b.vx});console.log('treadmill: vx',Math.round(vx),'dir',B.TREAD.dir,'rides',B.TREAD.rides-r0);}
   {const s0=B.KB.swings;let hit=0;for(let k=0;k<3&&!hit;k++){const K=B.KB,b=put(K.px+K.dx*52,K.py+K.dy*52,-K.dx*300,-K.dy*300);run(b,.5,()=>{if(B.KB.swings>s0)return hit=1;});}console.log('kettlebell swings',B.KB.swings-s0);}
+  {const S=B.SB,h0=S.hits,r0=S.rattles,b=put(120,500,0,0),dx=S.px-120,dy=S.py-500,L=Math.hypot(dx,dy);b.vx=dx/L*320;b.vy=dy/L*320;let back=0;
+    run(b,1.2,()=>{if(b.vx>40)back=1;});console.log('speed bag hits',S.hits-h0,'rattles',S.rattles-r0,'ball knocked back',!!back,'bag d',S.d.toFixed(1));}
+  {const b=put(21,420,0,60);run(b,2.5,()=>b.y>485);console.log('wall gap past the speed bag: y',Math.round(b.y),'(want >485)');}
   {const b=put(336,110,0,-700);run(b,.4);console.log('LUNK target: lunkT',B.G.lunkT.toFixed(1),'target up',B.LUNKT.s.on);run(b,1.2);B.cam.y=0;B.render();fs.writeFileSync(outp+'-lunk.png',cv.toBuffer('image/png'));B.cam.y=450;B.render();fs.writeFileSync(outp+'-lunk2.png',cv.toBuffer('image/png'));
     for(let i=0;i<25*120&&B.G.lunkT>0;i++){B.update(1/120);if(B.G.mode!=='play')break;}console.log('lunk after: lunkT',B.G.lunkT.toFixed(1),'mode',B.G.mode);}
   {const r0=B.G.reps;const b=put(174,340,0,-700);run(b,.3);console.log('reps',B.G.reps-r0);}
