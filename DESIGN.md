@@ -104,3 +104,39 @@ skilled ball 95 s.
 Rebel's feedback: too back-heavy. The two ramps on the left start at the same height and both lead to the same
 areas, so they add little interest. Next design: spread the action down the table, and give each ramp its own
 height and its own destination.
+
+### Gym D: spread out (2026-11-30, removed)
+
+`core-table/layouts/gym-d.json`. Fixed C's back-heaviness: the speed bag, ramp mouths, chalk bucket and a bank of
+three JUDGES drop targets sat mid-table. Three ramps with their own starts and landings: LEG DAY (left, curvy climb to
+the pull-up guy, who dropped it down the mezzanine handrail into the speed bag), TREADMILL (right, straight over the
+top into the squat rack lanes) and PLATFORM (centre, locked behind the judges). Bots: skilled 181k a minute, masher
+107k, skill gap 1.69, no stuck balls.
+
+Rebel's feedback: sterile and repetitive. He kept hitting the left ramp, and every left ramp ended in the same speed
+bag juggle, which got boring. The table came out of the menu; the layout file stays as history.
+
+### Gym E: a gym that moves (2026-11-30, test table)
+
+`core-table/layouts/gym-e.json` plus its rules in `core-table/layouts/gym-e.js`, built into `gym-e/` by
+`tools/layout-page.js`. Answers D's feedback with things that move and modes that change what to aim for:
+
+- Moving toys: a KETTLEBELL swinging by itself mid-table (where it sends the ball depends on its swing), a sliding
+  MEDICINE BALL on the left, and a TREADMILL belt on the mezzanine that carries the ball to the pull-up bar.
+- Ramps that each start, look and land differently: BATTLE ROPES (left, rippling ropes that cross the whole top and
+  come down the right), TREADMILL (right, straight up onto the belt) and PLATFORM (centre, behind the judges: a
+  deadlift that slams down onto the medicine ball).
+- Pull-up guy as the showcase: every third pull-up sounds the HUNK ALARM, a second ball, every lane a jackpot.
+- The speed bag is a treat: hidden under the mezzanine until three hits on the weight stack, then the next pull-up
+  drops onto it for one flurry.
+- PR attempt from the chalk bucket: the TV calls lifts one at a time against a clock (a ring blinks on the called
+  one); each made adds 20 kg; all of them is a new PR and the next attempt calls more lifts with less time.
+- FATIGUE: the same lane three times in a row scores half. Five different shots in a row is a FULL BODY CIRCUIT.
+- Full banks score a flat 5,000 here: their reward is what they open (speed bag, spotter, platform).
+
+New core-table parts this needed (all optional, the template doesn't use them, golden replay exact): swingers,
+belts, deck drop gates and wires, a second ball, feature counting, and a table-script hook (`window.CORE_TABLE`).
+`tools/flow.js bots` now prints the hit share: of every aimed thing reached, the share each got.
+
+Bots (12 seeds, 3 min): skilled 142k a minute, masher 87k, skill gap 1.63, no stuck balls. The most-hit thing takes
+14-17% of hits for every bot style (D's left ramp dominated).

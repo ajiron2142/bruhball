@@ -53,6 +53,8 @@ function partsOf(T) {
   (T.SLING || []).forEach((s, i) => P.push({ name: i ? 'right sling' : 'left sling', get: () => s.flash }));
   (T.TOYS || []).forEach(q => P.push({ name: q.label || q.name, get: () => q.flash }));
   (T.SCOOPS || []).forEach(q => P.push({ name: q.label || q.name, get: () => q.flash }));
+  (T.SPRINGS || []).forEach(q => P.push({ name: q.label || q.name, get: () => q.flash }));
+  (T.SWINGERS || []).forEach(q => P.push({ name: q.label || q.name, get: () => q.flash }));
   return P;
 }
 function watcher(T) {
@@ -188,7 +190,7 @@ function botGame(T, style, seed, secs, aim) {
           if (Math.hypot(b.x - f.px, b.y - f.py) > f.len + 20) { s.mode = 'idle'; return; }   // it bounced off: give up
           if (s.j > 300) { s.mode = 'idle'; return; }   // never settled: let it go
           if (s.j > 40 && sp < 1 && Math.hypot(b.x - f.px, b.y - (f.py - 16.5)) < 3) {   // settled on the pivot, where the aim map's cradle starts: pick a target and its frame
-            const tg = Object.keys(aim[i]), arrow = T.ARROW_ORDER && T.RIDES[T.ARROW_ORDER[T.G.arrow]], nm = R => R.label || R.name, lit = tg.filter(n => (arrow && nm(arrow) === n) || (T.RIDES.find(R => nm(R) === n) || {}).lit > 0);
+            const tg = Object.keys(aim[i]), arrow = T.ARROW_ORDER && T.RIDES[T.ARROW_ORDER[T.G.arrow]], nm = R => R.label || R.name, want = T.HOOK && T.HOOK.want ? T.HOOK.want() : [], lit = tg.filter(n => want.includes(n) || (arrow && nm(arrow) === n) || (T.RIDES.find(R => nm(R) === n) || {}).lit > 0);
             const fresh = tg.filter(n => !recent.includes(n)), pick = (lit.length ? lit : fresh.length ? fresh : tg)[Math.floor(rnd() * (lit.length || fresh.length || tg.length))];
             const ks = aim[i][pick]; s.k = ks[Math.floor(rnd() * ks.length)] + Math.round((rnd() * 2 - 1) * noise);
             s.mode = 'aim'; s.j = 0;
@@ -213,7 +215,7 @@ function botGame(T, style, seed, secs, aim) {
     }
     if (q && q.stillT > 2.1) out.stuck++;
   }
-  out.score = T.G.score; return out;
+  out.score = T.G.score; out.feats = { ...T.G.feats }; return out;
 }
 function botsReport(T, secs) {
   const aim = aimTable(runShots(T));
@@ -224,6 +226,7 @@ function botsReport(T, secs) {
       const r = botGame(T, st, 1000 + i * 37, secs, aim);
       agg.shots += r.shots; agg.arrows += r.arrows; agg.score += r.score; agg.life.push(...r.life); agg.stuck += r.stuck;
       for (const k in r.drains) agg.drains[k] += r.drains[k]; for (const k in r.routes) agg.routes[k] = (agg.routes[k] || 0) + r.routes[k];
+      agg.feats = agg.feats || {}; for (const k in r.feats) agg.feats[k] = (agg.feats[k] || 0) + r.feats[k];
     }
     const mins = seeds * secs / 60, nd = agg.life.length || 1;
     const life = agg.life.length ? agg.life.reduce((a, b) => a + b, 0) / agg.life.length : secs;
@@ -231,6 +234,9 @@ function botsReport(T, secs) {
     R[st] = { perMin: +(agg.score / mins).toFixed(0), lanesPerMin: +(agg.shots / mins).toFixed(2), arrowsPerMin: +(agg.arrows / mins).toFixed(2), life: +life.toFixed(1), outlane: +((agg.drains.left + agg.drains.right) / nd).toFixed(2),
       variety: +ent.toFixed(2), routes: agg.routes, stuck: agg.stuck };
     console.log(st.padEnd(8), JSON.stringify(R[st]));
+    // HIT SHARE: of every aimed thing reached (lanes, toys, scoops, targets; not pops or spinners), the share each got
+    const FK = T.FEAT_KIND || {}, fs = Object.entries(agg.feats || {}).filter(([k]) => !/pop|spin/.test(FK[k] || '')), ft = fs.reduce((a, [, v]) => a + v, 0) || 1;
+    if (fs.length) console.log('         hit share:', fs.sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + Math.round(100 * v / ft) + '%').join(' · '));
   }
   console.log('skill gap (skilled score a minute / masher):', (R.skilled.perMin / Math.max(1, R.masher.perMin)).toFixed(2),
     '· aimed (arrow) shots a minute, skilled vs masher:', R.skilled.arrowsPerMin, 'vs', R.masher.arrowsPerMin);

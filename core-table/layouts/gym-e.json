@@ -1,0 +1,43 @@
+{
+ "script": "core-table/layouts/gym-e.js",
+ "names": { "leftOrbit": "CARDIO", "rightOrbit": "ROWER", "plunger": "BENCH PRESS", "topLanes": "SQUAT RACK", "pops": "PLATE TREE" },
+ "lanes": { "top": 196, "bottom": 250, "inner": 84 },
+ "topLanes": { "xs": [275, 299, 323], "y0": 62, "y1": 92, "post": 2.5 },
+ "pops": [ { "x": 268, "y": 128, "r": 11 }, { "x": 330, "y": 128, "r": 11 }, { "x": 305, "y": 170, "r": 11 } ],
+ "deck": {
+  "label": "MEZZANINE", "lx": 168, "ly": 200,
+  "rail": [ [236, 236], [210, 240], "BAG", [184, 244], [112, 256], "DROP", [86, 260] ],
+  "gates": [ "BAG" ],
+  "wires": { "DROP": { "side": 0, "ctrl": [ [99, 262], [78, 282], [56, 322], [49, 430], [50, 500], [50.8, 553.6], [58, 569.1], [67, 573.4] ] } },
+  "walls": [ [ [236, 56], [236, 236] ], [ [210, 240], [210, 266] ], [ [184, 244], [184, 266] ] ]
+ },
+ "belts": [ { "name": "TREADMILL BELT", "x0": 168, "x1": 234, "y0": 110, "y1": 138, "vx": -230, "vy": -45, "k": 14 } ],
+ "ramps": [
+  { "name": "LEFT RAMP", "label": "BATTLE ROPES", "side": 0, "toRail": 1, "mouth": [96, 134, 300], "h": 46,
+    "ctrl": [ [115, 300], [121, 250], [122, 200], [117, 150], [122, 96], [150, 64], [218, 54], [300, 54], [350, 64], [374, 96], [384, 150], [388, 206] ] },
+  { "name": "RIGHT RAMP", "label": "TREADMILL", "side": 1, "mouth": [286, 324, 300], "h": 40, "out": true, "outV": [-150, 0],
+    "ctrl": [ [305, 300], [300, 250], [284, 200], [262, 160], [244, 134], [228, 124] ] },
+  { "name": "CENTRE RAMP", "label": "PLATFORM", "side": 0, "mouth": [201, 235, 410], "h": 30, "out": true, "outV": [0, 40],
+    "ctrl": [ [218, 410], [220, 362], [206, 324], [176, 308], [146, 318], [126, 348], [106, 370] ] }
+ ],
+ "banks": [
+  { "name": "LEFT BANK", "label": "WEIGHT STACK", "side": 0, "flush": true, "x": 15, "y": 300, "u": [0, 1], "n": [1, 0] },
+  { "name": "RIGHT BANK", "label": "DUMBBELL RACK", "side": 1, "flush": true, "round": 6, "x": 418, "y": 300, "u": [0, 1], "n": [-1, 0] },
+  { "name": "JUDGES", "label": "JUDGES", "side": 0, "flush": true, "drop": true, "gate": "CENTRE RAMP", "x": 218, "y": 424, "u": [1, 0], "n": [0, 1] }
+ ],
+ "springs": [
+  { "name": "SPEED BAG", "x": 197, "y": 282, "r": 10, "ax": 0, "ay": -1, "K": 380, "lo": -6, "hi": 8, "e": 0.6, "push": [-45, 0], "mount": [197, 246],
+    "pts": 2500, "out": 1.4, "outV": [-70, 40], "outCap": "FLURRY", "outPts": 25000, "hide": true },
+  { "name": "MEDICINE BALL", "x": 100, "y": 400, "r": 11, "ax": 0, "ay": -1, "K": 260, "lo": -14, "hi": 14, "e": 0.62, "push": [60, -120], "pts": 500 }
+ ],
+ "swingers": [ { "name": "KETTLEBELL", "px": 252, "py": 262, "len": 46, "amp": 0.5, "period": 1.9, "r": 11, "e": 0.55, "pts": 1000 } ],
+ "scoops": [
+  { "name": "PULL-UP BAR", "look": "bar", "x": 170, "y": 124, "r": 11, "maxV": 900, "hold": 1.0, "pts": 5000, "ex": 170, "ey": 138, "vx": 0, "vy": 60 },
+  { "name": "CHALK BUCKET", "x": 346, "y": 352, "r": 10, "up": true, "maxV": 1600, "hold": 0.7, "pts": 2500, "ex": 350, "ey": 320, "vx": -100, "vy": -760 }
+ ],
+ "spinners": [ { "name": "JUMP ROPE", "x0": 14, "x1": 82, "y": 228 } ],
+ "kickbacks": [ { "name": "SPOTTER", "x": 26, "y": 624 } ],
+ "tv": { "x": 218, "y": 530, "w": 96, "h": 30, "label": "TV · PR CALL" },
+ "arrows": [ "BATTLE ROPES", "ROWER", "TREADMILL", "CARDIO" ],
+ "help": "<b>Chalk up</b> (the chalk bucket) to try a PR: the TV calls the lifts, one at a time, against the clock. <b>The treadmill</b> carries you to the pull-up bar: <b>3 pull-ups</b> sound the HUNK ALARM (two balls, every lane a jackpot). <b>3 hits on the weight stack</b> drop the speed bag in for the next pull-up. <b>Five different shots in a row</b> is a full body circuit; the same lane three times in a row makes you tired."
+}
