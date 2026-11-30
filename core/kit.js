@@ -2,7 +2,8 @@
    Ball size, flipper length, thickness and angles, the gap between the flipper tips, the inlanes that feed
    the flippers and the slingshots above them. A table can reskin the flippers, ball and slings however it
    likes, but their shape and size (the hitbox) come from here, so a flip plays the same on every table.
-   Today only the feel lab uses this (to try kits side by side); the tables still have KIT0 built in.
+   Every table builds its lower playfield from STANDARD (below). KIT0 is the bottom the tables had before it, kept so
+   the feel lab and the bot tests can still compare against it.
 
    Units are the tables' own (the playfield is 412 wide, from x 12 to 424; the flippers' middle is x 218).
    Everything is built for the left side and mirrored (x -> 436 - x) for the right. */
@@ -24,6 +25,10 @@
                   // behind the flipper and a short flatter bridge crosses the pivot, which leaves a little shelf the
                   // ball slows on and then drops off
   };
+  // THE STANDARD: picked in the feel lab (Slim+ there). Slimmer slings set a little taller, a slightly narrower
+  // inlane, a thinner flipper tip, and the inlane running in one straight line onto the flipper. With Grip it beat
+  // the old bottom (KIT0) on the bots beyond luck, mostly on aim and cradling.
+  const STANDARD = Object.assign({}, KIT0, { name: 'STANDARD', smooth: 1, r2: 3.6, inw: 24.439, slH: 66.927 });
   const CX = 218, PY = 640, GX = 40, GY = 574, SLX = 54;
   // Everything the kit builds. walls: [ax, ay, bx, by, opts] for the table's own seg(); slings: A, B, C corners
   // (the kick edge is C to A); flips: the two flippers; feed: a ball coming down each inlane (x, y, direction).
@@ -53,7 +58,9 @@
       { px, py: PY, len: K.len, r1: K.r1, r2: K.r2, rest: K.rest, up: -K.lift },
       { px: 436 - px, py: PY, len: K.len, r1: K.r1, r2: K.r2, rest: Math.PI - K.rest, up: Math.PI + K.lift },
     ];
-    return { K, br: K.br, walls, slings, flips, feed: { L: feed, R: [436 - feed[0], feed[1], -ux, uy] } };
+    // inlane: where the left guide ends on the flipper (the right one is its mirror), for tables whose inlane starts
+    // somewhere else (the tables without outlanes run it from the side wall)
+    return { K, br: K.br, walls, slings, flips, inlaneEnd: [GE, M(GE)], feed: { L: feed, R: [436 - feed[0], feed[1], -ux, uy] } };
   }
   // A kit has to be a real pinball bottom: a ball fits down the middle between the resting tips (so it can drain),
   // fits in the inlanes, and the sling stays clear of the flipper. A kit that breaks one of these isn't a kit.
@@ -66,5 +73,5 @@
     if (K.br > 9) bad.push('ball too big for the plunger lane');
     return bad;
   }
-  window.BB = Object.assign(window.BB || {}, { KIT0, lower, checkKit: check });
+  window.BB = Object.assign(window.BB || {}, { KIT0, STANDARD, lower, checkKit: check });
 })();

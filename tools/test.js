@@ -19,6 +19,7 @@ global.Image=class{set src(s){this._s=s;fs.readFile(path.join(dir,s),(e,b)=>{if(
 const origDraw=Object.getPrototypeOf(createCanvas(1,1).getContext('2d')).drawImage;
 Object.getPrototypeOf(createCanvas(1,1).getContext('2d')).drawImage=function(im,...a){return origDraw.call(this,im&&im._im?im._im:im,...a)};
 const ce=console.error;console.warn=(...a)=>errs.push(a.join(' '));
+for(const m of html.matchAll(/<script src="([^"]+)"><\/script>/g))(0,eval)(fs.readFileSync(path.join(dir,m[1].split('?')[0]),'utf8'));   // the shared core scripts first (physics, kit, camera)
 try{eval(js.replace("'use strict';",""));}catch(e){console.log('BOOT ERR',e.stack);process.exit(1);}
 setTimeout(()=>{
  const B=window.__BB;console.log('ART.ok',B.ART.ok,'ppu',B.ppu,'viewH',B.viewH);

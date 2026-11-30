@@ -146,6 +146,8 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:
 </div>
 
 <script src="../core/physics.js"></script>
+<script src="../core/kit.js?v=s1"></script>
+<script src="../core/camera.js?v=s1"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -181,7 +183,9 @@ function markPresets() {
 }
 
 /* ================= table geometry (world units, y down) ================= */
-const BR0 = 8, BRMAX = 8;
+// the lower playfield (outlane posts, inlanes, slings, flippers, ball size) is the shared STANDARD: core/kit.js
+const KIT = BB.lower(BB.STANDARD);
+const BR0 = KIT.br, BRMAX = KIT.br;
 const XL = 12, XLANE = 424, XR = 448;
 const GRAV0 = 620, MAXV0 = 1700;
 const STEP = 1 / 120, SUB = 8, DT = STEP / SUB;   // physics always runs at 120 steps a second, 8 substeps each
@@ -206,13 +210,11 @@ chain([[XR, 110], [XR, 690]], { t: 3 });
 chain([[XLANE, 672], [XLANE, 140]], { t: 2 });
 const GATE = seg(XLANE, 140, XR, 126, { oneway: true, kind: 'gate', t: 1, e: 0.2 });
 const plSeg = seg(XLANE, 664, XR, 664, { kind: 'plunger', e: 0.05, t: 2, draw: false });
-// outlane guides, then the inlanes slope down onto the flippers
-chain([[40, 468], [40, 574], [158, 634]], { t: 3 });
-chain([[396, 468], [396, 574], [278, 634]], { t: 3 });
-seg(40, 468, 54, 488, { t: 2 }); seg(396, 468, 382, 488, { t: 2 });   // roofs over the gaps between guides and slings, too narrow for a ball, so it rolls on
-seg(158, 634, 169.8, 636.4, { t: 3 }); seg(278, 634, 266.2, 636.4, { t: 3 });
+// outlane posts, the inlanes running straight down onto the flippers, and the roofs over the gaps between the posts
+// and slings (too narrow for a ball, so it rolls on)
+for (const w of KIT.walls) seg(...w);
 // slingshots (kick edge last)
-const SLING = [{ A: [54, 488], B: [54, 552], C: [118, 585] }, { A: [382, 488], B: [382, 552], C: [318, 585] }];
+const SLING = KIT.slings.map(q => ({ A: q.A, B: q.B, C: q.C }));
 SLING.forEach((s, i) => { seg(...s.A, ...s.B, { e: .4 }); seg(...s.B, ...s.C, { e: .4 }); s.kick = seg(...s.C, ...s.A, { kind: 'sling', id: i, e: 0.5 }); s.flash = 0; s.cool = 0; });
 
 // ORBIT LANES: SLED on the left, SPIN CLASS on the right. A ball that reaches the top of a lane fast enough rides
@@ -297,8 +299,7 @@ const BENCH = { push: [-260, 60], rest: 0, px: 368, py: 444, ax: .56, ay: -.83, 
 const SPOT = { x: 26, y: 624, lit: true, flash: 0 };
 // flippers
 const FLIP = [
-  { px: 168, py: 640, len: 42, r1: 7, r2: 4, rest: 0.5, up: -0.5, a: 0.5, w: 0, side: 0 },
-  { px: 268, py: 640, len: 42, r1: 7, r2: 4, rest: Math.PI - 0.5, up: Math.PI + 0.5, a: Math.PI - 0.5, w: 0, side: 1 },
+  ...KIT.flips.map((q, i) => ({ ...q, a: q.rest, w: 0, side: i })),   // the standard's (core/kit.js)
 ];
 // ramps: a mouth on the playfield, then a wire path in the air that the ball rides (no collisions up there)
 function catmull(P, step) {
@@ -1039,12 +1040,9 @@ function updateCamera(dt) {
     ty = G.mode === 'drain' ? cam.y : Y_MIN + (0.5 - 0.5 * Math.cos(G.time * 0.18)) * (span - viewH);
     cam.y += (ty - cam.y) * (1 - Math.exp(-dt * 2));
   } else {
+    // CENTRE camera on the lowest ball that isn't up on a ramp: core/camera.js
     let b = balls[0]; for (const q of balls) if (q.y > b.y && !q.ramp) b = q;
-    const look = clamp(b.vy * 0.1, -viewH * .18, viewH * .08);
-    ty = b.y - viewH * .55 + look;
-    if (G.mode === 'plunger') ty = Y_MAX - viewH;
-    cam.y += (ty - cam.y) * (1 - Math.exp(-dt * 4.5));
-    if (G.mode === 'play') { const m = Math.min(40, viewH * .14); if (b.y - cam.y < m) cam.y = b.y - m; if (b.y - cam.y > viewH - m) cam.y = b.y - viewH + m; }
+    cam.y = BB.centreCam(cam.y, b, viewH, dt, { hold: G.mode === 'plunger', bottom: Y_MAX - viewH, play: G.mode === 'play', top: Math.min(40, viewH * .14) });
   }
   cam.y = clamp(cam.y, Y_MIN, Y_MAX - viewH);
 }

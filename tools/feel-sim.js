@@ -33,6 +33,7 @@ function boot() {
   Object.defineProperty(global, 'navigator', { value: {}, configurable: true });
   Object.defineProperty(global, 'performance', { value: { now: () => 0 }, configurable: true });
   (0, eval)(fs.readFileSync(path.join(__dirname, '..', 'core', 'kit.js'), 'utf8'));   // the flipper kits
+  (0, eval)(fs.readFileSync(path.join(__dirname, '..', 'core', 'camera.js'), 'utf8'));   // the camera
   (0, eval)(js);
   return window.__LAB;
 }
@@ -312,7 +313,7 @@ function centreDrop() {
   }
   return ok / 9;
 }
-// FLIPPER KITS on a real table: swap the table's own lower playfield (built from KIT0) for a kit's, in memory only.
+// FLIPPER KITS on a real table: swap the table's own lower playfield (built from the STANDARD) for a kit's, in memory only.
 // Nothing is written back to the table.
 function mkSeg(ax, ay, bx, by, o = {}) {
   const s = { ax, ay, bx, by, t: o.t ?? 2, e: o.e ?? 0.36, kind: o.kind || 'wall', id: o.id ?? 0, on: true, oneway: false, draw: true };
@@ -324,7 +325,7 @@ function mkSeg(ax, ay, bx, by, o = {}) {
 function kitTable(T, k) {
   const BB = window.BB, g = BB.lower(k || {});
   if (!T._kit) {
-    const g0 = BB.lower({}), edges = [...g0.walls.map(w => w.slice(0, 4)), ...g0.slings.flatMap(q => [[...q.A, ...q.B], [...q.B, ...q.C], [...q.C, ...q.A]])];
+    const g0 = BB.lower(BB.STANDARD), edges = [...g0.walls.map(w => w.slice(0, 4)), ...g0.slings.flatMap(q => [[...q.A, ...q.B], [...q.B, ...q.C], [...q.C, ...q.A]])];
     const same = (s, e) => (Math.hypot(s.ax - e[0], s.ay - e[1]) < 1.2 && Math.hypot(s.bx - e[2], s.by - e[3]) < 1.2) || (Math.hypot(s.ax - e[2], s.ay - e[3]) < 1.2 && Math.hypot(s.bx - e[0], s.by - e[1]) < 1.2);
     T._kit = T.segs.filter(s => edges.some(e => same(s, e)));
     if (T._kit.length !== edges.length) throw new Error('table lower playfield not found: ' + T._kit.length + ' of ' + edges.length);

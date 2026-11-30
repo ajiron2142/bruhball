@@ -145,6 +145,8 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow
 </div>
 
 <script src="../core/physics.js"></script>
+<script src="../core/kit.js?v=s1"></script>
+<script src="../core/camera.js?v=s1"></script>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
@@ -177,7 +179,9 @@ const GOOF = "'Comic Neue', 'Comic Sans MS', 'Chalkboard SE', cursive";
 const EMOJI = "'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif";
 
 /* ================= table geometry (world units, y down) ================= */
-const BR0 = 8, BRMAX = 15;
+// the lower playfield (flippers, inlanes, slings, ball size) is the shared STANDARD: core/kit.js
+const KIT = BB.lower(BB.STANDARD), [IN_L, IN_R] = KIT.inlaneEnd;
+const BR0 = KIT.br, BRMAX = 15;
 const XL = 12, XLANE = 424, XR = 448;
 const GRAV0 = 620, MAXV0 = 1700;
 const STEP = 1 / 120, SUB = 8, DT = STEP / SUB;
@@ -201,8 +205,8 @@ chain([[XR, 110], [XR, 690]], { t: 3 });
 chain([[XLANE, 672], [XLANE, 140]], { t: 2 });                  // plunger lane wall
 const GATE = seg(XLANE, 140, XR, 126, { oneway: true, kind: 'gate', t: 1, e: 0.2 });
 const plSeg = seg(XLANE, 664, XR, 664, { kind: 'plunger', e: 0.05, t: 2, draw: false });
-chain([[XL, 560], [158, 634]], { t: 3 });                      // inlane slopes down to the flippers
-chain([[XLANE, 560], [278, 634]], { t: 3 });
+chain([[XL, 560], IN_L], { t: 3 });                      // inlane runs straight down onto the flipper (the standard's)
+chain([[XLANE, 560], IN_R], { t: 3 });
 // left orbit (buy the dip): a guide wall that splits a lane off the left wall and curves into the top arch
 const ORBIT = { x: 54, y0: 430, cy: 110, r: 48, a1: 1.32 * Math.PI, sense: [214, 300] };
 chain([[ORBIT.x, ORBIT.y0], [ORBIT.x, ORBIT.cy], ...arcPts(102, ORBIT.cy, ORBIT.r, Math.PI, ORBIT.a1, 10).slice(1)], { t: 2.5, e: .4 });
@@ -210,16 +214,11 @@ chain([[ORBIT.x, ORBIT.y0], [ORBIT.x, ORBIT.cy], ...arcPts(102, ORBIT.cy, ORBIT.
 const SCREEN = { x: 218, y: 452, w: 150, h: 62 };
 const GRAN = { x: 106, y: 440, eyes: [[-4.6, -2.6], [4.6, -2.6]], er: 2.4, full: 50000 };
 const STORE = { x: 330, y: 410 };
-// bridge from each inlane onto the top of its flipper pivot, so a slow ball can't sit in the crease between them
-seg(158, 634, 169.8, 636.4, { t: 3 }); seg(278, 634, 266.2, 636.4, { t: 3 });
 // top lanes: H O D L
 const LANE_X = [160, 200, 240, 280], LANE_Y = 62, LETTERS = 'HODL';
 for (const x of [140, 180, 220, 260, 300]) seg(x, 48, x, 76, { t: 2.5, e: 0.5, kind: 'post' });
 // slingshots (kick edge last)
-const SLING = [
-  { A: [54, 488], B: [54, 552], C: [118, 585] },
-  { A: [382, 488], B: [382, 552], C: [318, 585] },
-];
+const SLING = KIT.slings.map(q => ({ A: q.A, B: q.B, C: q.C }));   // the standard's
 SLING.forEach((s, i) => { seg(...s.A, ...s.B, { e: .4 }); seg(...s.B, ...s.C, { e: .4 }); s.kick = seg(...s.C, ...s.A, { kind: 'sling', id: i, e: 0.5 }); s.flash = 0; s.cool = 0; });
 // slushie cup pop bumpers: one nest of three under the top lanes
 const BUMPERS = [{ x: 180, y: 140, r: 17 }, { x: 256, y: 140, r: 17 }, { x: 218, y: 198, r: 17 }];
@@ -238,8 +237,8 @@ const STANDS = [
 const SPIN = { x: 218, y: 340, a: 0, w: 2.4, base: 2.4, len: 27, t: 4.5, hub: 9, cool: 0 };
 // flippers
 const FLIP = [
-  { px: 168, py: 640, L0: 42, len: 42, r1: 7, r2: 4, rest: 0.5, up: -0.5, a: 0.5, w: 0, side: 0 },
-  { px: 268, py: 640, L0: 42, len: 42, r1: 7, r2: 4, rest: Math.PI - 0.5, up: Math.PI + 0.5, a: Math.PI - 0.5, w: 0, side: 1 },
+  // the standard's (core/kit.js); L0 is the normal length, which the events stretch and shrink from
+  ...KIT.flips.map((q, i) => ({ ...q, L0: q.len, a: q.rest, w: 0, side: i })),
 ];
 // ramps: a mouth on the playfield, then a wire ramp in the air that the ball rides (no collisions up there)
 function catmull(P, step) {
@@ -1345,13 +1344,10 @@ function updateCamera(dt) {
     ty = Y_MIN + (0.5 - 0.5 * Math.cos(G.time * 0.18)) * (span - viewH);
     cam.y += (ty - cam.y) * (1 - Math.exp(-dt * 2));
   } else {
-    // follow the lowest ball (the one about to drain)
+    // CENTRE camera on the lowest ball (the one about to drain): core/camera.js
     let b = null; for (const q of balls) if (q !== G.held && (!b || q.y > b.y)) b = q; if (!b) b = balls[0];
-    const look = clamp(b.vy * 0.1, -viewH * .18, viewH * .08);
-    ty = b.y - viewH * .55 + look;
-    if (G.mode === 'plunger' || G.mode === 'drain') ty = Y_MAX - viewH;
-    cam.y += (ty - cam.y) * (1 - Math.exp(-dt * 4.5));
-    if (G.mode === 'play') { const m = Math.min(40, viewH * .14); if (b.y - cam.y < m) cam.y = b.y - m; if (b.y - cam.y > viewH - m) cam.y = b.y - viewH + m; }
+    const HOLD = G.mode === 'plunger' || G.mode === 'drain';
+    cam.y = BB.centreCam(cam.y, b, viewH, dt, { hold: HOLD, bottom: Y_MAX - viewH, play: G.mode === 'play', top: Math.min(40, viewH * .14) });
   }
   cam.y = clamp(cam.y, Y_MIN, Y_MAX - viewH);
 }

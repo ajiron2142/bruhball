@@ -19,6 +19,7 @@ global.document={createElement:t=>createCanvas(1,1),querySelector:q=>els[q]||(el
 global.navigator={vibrate:()=>true,userAgent:'node'};global.screen={};
 let rafCb=null;global.requestAnimationFrame=f=>{rafCb=f;};global.performance={now:()=>0};
 console.warn=(...a)=>errs.push(a.join(' '));
+for(const m of html.matchAll(/<script src="([^"]+)"><\/script>/g))(0,eval)(fs.readFileSync(path.join(dir,m[1].split('?')[0]),'utf8'));   // the shared core scripts first (physics, kit, camera)
 try{eval(js.replace("'use strict';",""));}catch(e){console.log('BOOT ERR',e.stack);process.exit(1);}
 const B=window.__BB, F=1/120;
 const shot=n=>{B.render();fs.writeFileSync(outp+'-'+n+'.png',cv.toBuffer('image/png'));};

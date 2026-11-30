@@ -199,7 +199,7 @@ if os.path.exists('stonks/art/out/atlas.json'):
 sub('const FRY_CAP = Infinity;', 'const FRY_CAP = 5;   // this table tops out at five levels')
 from iosfs import patch as ios_fullscreen_fix  # iPad and iPhone: no page fullscreen, Add to Home Screen tip instead
 src = ios_fullscreen_fix(src)
-src = src.replace('<script src="core/physics.js"></script>', '<script src="../core/physics.js"></script>')  # shared physics, one folder up
+src = src.replace('<script src="core/', '<script src="../core/')  # shared physics, kit and camera, one folder up
 src = src.rstrip() + "\n</body>\n</html>\n" if src.rstrip().endswith('</script>') else src
 os.makedirs('stonks', exist_ok=True)
 open('stonks/index.html', 'w').write(src)

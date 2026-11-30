@@ -197,21 +197,19 @@ sub("    const n = 'stand' + st.k, x = st.k === 'CAM' ? st.x - 2 : st.x + 1.5;\n
     "    const n = 'stand' + st.k, fl = st.x < 218 ? -1 : 1, x = st.x - 2 * fl;\n    sprS(n, x, st.y, 0, fl, 1, .5); spr(n, x, st.y, 0, fl);")
 sub("st.k === 'W' ? 'rgba(80,255,80,.7)' : st.k === 'L' ? 'rgba(255,80,80,.7)' : 'rgba(60,230,255,.7)'", "st.k === 'STARE' ? 'rgba(255,120,220,.7)' : 'rgba(200,240,255,.8)'")
 sub("if (hot) glow(q.x, q.y, 20, 'rgba(200,90,255,.6)');", "if (hot) glow(q.x, q.y, 20, 'rgba(90,255,120,.6)');")
-# camera test: Follow (the original), 2 zones or 3 zones, switched in the pause menu (or C on a keyboard) and remembered.
+# camera test: Centre (the main camera, core/camera.js), 2 zones or 3 zones, switched in the pause menu (or C on a keyboard) and remembered.
 # Zones split the table into fixed camera stops from the top to the bottom. The camera holds a stop while the ball is
 # comfortably in view, then glides to the next stop with an eased move instead of tracking the ball one to one. A
 # fast ball can still never leave the screen: if it gets near an edge the camera keeps it in view
 sub('      <button class="btn dim" id="chillBtn" type="button">Flashing on</button>',
-    '      <button class="btn dim" id="chillBtn" type="button">Flashing on</button>\n      <button class="btn dim" id="camBtn" type="button">Camera: follow</button>')
-sub("""    cam.y += (ty - cam.y) * (1 - Math.exp(-dt * 4.5));
-    if (G.mode === 'play') {""", """    if (camMode > 0) { camZones(b, dt); return; }
+    '      <button class="btn dim" id="chillBtn" type="button">Flashing on</button>\n      <button class="btn dim" id="camBtn" type="button">Camera: centre</button>')
+sub("""    cam.y = BB.centreCam(""", """    if (camMode > 0) { camZones(b, dt); return; }
     camZ.k = -1;
-    cam.y += (ty - cam.y) * (1 - Math.exp(-dt * 4.5));
-    if (G.mode === 'play') {""")
+    cam.y = BB.centreCam(""")
 sub("/* ================= camera: up and down only, fixed zoom ================= */",
 """/* ================= camera: up and down only, fixed zoom ================= */
-const CAM_MODES = ['follow', '2 zones', '3 zones'];
-let camMode = Math.max(0, CAM_MODES.indexOf(lsGet('bruhball-cam') || 'follow'));
+const CAM_MODES = ['centre', '2 zones', '3 zones'];   // centre is the main camera (an old saved 'follow' lands on it)
+let camMode = Math.max(0, CAM_MODES.indexOf(lsGet('bruhball-cam') || 'centre'));
 const camZ = { k: -1, from: 0, to: 0, t: 1 };
 function camZones(b, dt) {
   const n = camMode + 1, lo = Y_MIN, hi = Y_MAX - viewH, stops = [];
@@ -290,7 +288,7 @@ if os.path.exists('gym/art/out/atlas.json'):
 sub('const FRY_CAP = Infinity;', 'const FRY_CAP = 5;   // this table tops out at five levels')
 from iosfs import patch as ios_fullscreen_fix  # iPad and iPhone: no page fullscreen, Add to Home Screen tip instead
 src = ios_fullscreen_fix(src)
-src = src.replace('<script src="core/physics.js"></script>', '<script src="../core/physics.js"></script>')  # shared physics, one folder up
+src = src.replace('<script src="core/', '<script src="../core/')  # shared physics, kit and camera, one folder up
 src = src.rstrip() + "\n</body>\n</html>\n" if src.rstrip().endswith('</script>') else src
 os.makedirs('gym', exist_ok=True)
 open('gym/index.html', 'w').write(src)

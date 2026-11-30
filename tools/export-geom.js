@@ -5,6 +5,7 @@ const src = fs.readFileSync(process.argv[2] || 'index.html', 'utf8');
 const a = src.indexOf('/* ================= table geometry'), b = src.indexOf('/* ================= game state');
 if (a < 0 || b < 0) throw new Error('geometry markers not found');
 const body = src.slice(a, b);
+global.window = global; (0, eval)(fs.readFileSync(require('path').join(__dirname, '..', 'core', 'kit.js'), 'utf8'));   // the shared flipper kit (BB.STANDARD) the lower playfield is built from
 const names = ['segs', 'PF', 'ARC', 'SLING', 'BUMPERS', 'MW', 'SPIN', 'TOILET', 'LANE_X', 'LANE_Y', 'NPCS', 'STANDS', 'FLIP',
   'X_MIN', 'X_MAX', 'Y_MIN', 'Y_MAX', 'XL', 'XLANE', 'XR', 'GEOX'];
 const vals = new Function(body + `\nreturn {${names.map(n => `${n}: typeof ${n} === 'undefined' ? undefined : ${n}`).join(',')}};`)();
