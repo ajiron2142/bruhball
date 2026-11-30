@@ -20,6 +20,9 @@
     slW: 64,      // sling length along its bottom edge (x span)
     slH: 64,      // sling height along its outer edge
     slDy: .4576,  // how much lower the sling's inner corner sits than a bottom edge parallel to the inlane
+    smooth: 0,    // 1: the inlane runs in one straight line onto the flipper. 0 (today's tables): the inlane ends just
+                  // behind the flipper and a short flatter bridge crosses the pivot, which leaves a little shelf the
+                  // ball slows on and then drops off
   };
   const CX = 218, PY = 640, GX = 40, GY = 574, SLX = 54;
   // Everything the kit builds. walls: [ax, ay, bx, by, opts] for the table's own seg(); slings: A, B, C corners
@@ -27,7 +30,13 @@
   function lower(k) {
     const K = Object.assign({}, KIT0, k);
     const tipX = (2 * CX - K.gap) / 2 - K.r2, px = tipX - K.len * Math.cos(K.rest), s = K.r1 / 7;
-    const GE = [px - 10 * s, PY - 6 * s], BRG = [px + 1.8 * s, PY - 3.6 * s];
+    let GE = [px - 10 * s, PY - 6 * s], BRG = [px + 1.8 * s, PY - 3.6 * s];
+    if (K.smooth) {
+      // aim the inlane guide straight at the flipper's pivot so the ball rolls off it and onto the flipper with no
+      // shelf: the guide's top edge runs tangent to the top of the pivot (guide half-width 3), and the guide ends there
+      const q = K.r1 - 3, ddx = px - GX, ddy = PY - GY, d = Math.hypot(ddx, ddy), a = Math.atan2(ddy, ddx) - Math.asin(q / d);
+      GE = [px + q * Math.sin(a), PY - q * Math.cos(a)];
+    }
     const dx = GE[0] - GX, dy = GE[1] - GY, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = uy, ny = -ux;
     const ox = GX + nx * K.inw, oy = GY + ny * K.inw, B = [SLX, oy + uy * (SLX - ox) / ux];
     const C = [SLX + K.slW, B[1] + uy * K.slW / ux + K.slDy], A = [SLX, B[1] - K.slH], postTop = A[1] - 20;
@@ -38,7 +47,7 @@
     const roof = [GX, postTop, A[0], A[1], { t: 2 }];                                         // roof over the slot between guide and sling
     const bridge = [GE[0], GE[1], BRG[0], BRG[1], { t: 3 }];                                  // bridge onto the flipper's pivot
     // (in the order the tables have always built them, so today's kit plays exactly as before)
-    const walls = [post, guide, mw(post), mw(guide), roof, mw(roof), bridge, mw(bridge)];
+    const walls = [post, guide, mw(post), mw(guide), roof, mw(roof)].concat(K.smooth ? [] : [bridge, mw(bridge)]);
     const slings = [{ A, B, C }, { A: M(A), B: M(B), C: M(C) }];
     const flips = [
       { px, py: PY, len: K.len, r1: K.r1, r2: K.r2, rest: K.rest, up: -K.lift },

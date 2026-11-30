@@ -122,8 +122,10 @@ The board never shakes, jolts or freezes in the lab, and the camera's look-ahead
 
 `core/kit.js` holds the lower playfield every table will share: ball size, flipper length, thickness and taper, rest and up angles, the gap between the flipper tips, inlane width and slingshot shape. `BB.KIT0` is today's setup; `BB.lower(kit)` builds the walls, slings, flippers and inlane feed spot from a kit, and `BB.checkKit(kit)` lists anything that breaks (ball doesn't fit between the tips or down the inlane, sling hits a flipper, ball too big for the plunger lane). The tables still draw their own copy of today's setup; only the lab builds from `core/kit.js` until a setup is picked.
 
+- `smooth: 1` runs the inlane guide in one straight line onto the flipper's pivot. The tables still have the old guide, which ends behind the pivot with a short flatter bridge over it: that left a little shelf the ball slowed on, then dropped off (the bump). Smoothing it raised Today's bot score from 82.8 to 85.5.
+- The kit tests also run a button-masher bot (both flippers nonstop, never looking) and count balls lost straight down the middle. The lab's "All the numbers" page shows every measure for every setup.
 - Flipper hitboxes stay the same on every table. A table can reskin its flippers, never reshape them.
-- The lab's SETUPS row plays each candidate setup with Grip.
+- The lab's SETUPS row plays each candidate setup with Grip, and the lab has three cameras to try (Now, Centre, Ahead; key C).
 - `node tools/feel-sim.js kits <set.json> <firstSeed> <count>` plays the lab bots and gym greybox H's bots on each kit (`FIXED=1` adds the fixed catch, aim, cradle and punch tests, averaged over five feed spots), with the same seeds for every kit.
 
 ## Tools

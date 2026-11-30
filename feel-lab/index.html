@@ -71,6 +71,17 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:
   .btn{min-height:40px;font-size:15px;padding:6px 12px}
   .card h2{font-size:24px}
 }
+.numsCard{max-width:min(1100px,100%)}
+.numsWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:8px}
+.nums{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;width:100%}
+.nums th,.nums td{padding:6px 9px;text-align:right;border-bottom:1px solid var(--line)}
+.nums th{color:var(--muted);font-weight:600;font-size:12px;vertical-align:bottom;white-space:normal;min-width:6ch;line-height:1.2}
+.nums th:first-child,.nums td:first-child{text-align:left;position:sticky;left:0;background:var(--panel)}
+.nums td:first-child{color:var(--text);font-weight:600}
+.nums tr.top td{color:var(--hot)}
+.nums td.best{color:#6fd3a4;font-weight:600}
+.glos{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 16px;font-size:12px;color:var(--muted);line-height:1.35}
+.glos b{color:var(--text);font-weight:600}
 [hidden]{display:none!important}
 </style>
 <div id="stage"><canvas id="cv" aria-label="Bruhball feel lab table"></canvas></div>
@@ -90,8 +101,9 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:
       <li><b>Try the same shots</b> with each: a LOOP up either lane and round the top, the three TARGETS, the pops, and catching the ball on a flipper.</li>
     </ul>
     <ul class="help" id="feelList"></ul>
-    <div class="row"><button class="btn" id="playBtn" type="button">Play</button><a class="btn dim" href="../index.html">Main menu</a></div>
-    <div class="keys">Keys: Z and M (or arrows) flip, number keys switch setup or feel, K swaps the row, N or Space for a new ball, P pauses.</div>
+<div class="feel"><p class="note"><b>Camera</b></p><div class="presets" style="grid-template-columns:repeat(3,1fr)"><button class="btn camBtn" data-cam="0" type="button">Now</button><button class="btn camBtn" data-cam="1" type="button">Centre</button><button class="btn camBtn" data-cam="2" type="button">Ahead</button></div><p class="presetNote" id="camNote"></p></div>
+    <div class="row"><button class="btn" id="playBtn" type="button">Play</button><button class="btn dim" id="numsBtn" type="button">All the numbers</button><a class="btn dim" href="../index.html">Main menu</a></div>
+    <div class="keys">Keys: Z and M (or arrows) flip, number keys switch setup or feel, K swaps the row, C changes camera, N or Space for a new ball, P pauses.</div>
   </div>
 </div>
 
@@ -99,9 +111,21 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:
   <div class="card">
     <h2>PAUSED</h2>
     <div class="row"><button class="btn" id="resumeBtn" type="button">Resume</button>
+    <button class="btn dim" id="numsBtn2" type="button">All the numbers</button>
     <a class="btn dim" href="../index.html">Main menu</a></div>
+<div class="feel"><p class="note"><b>Camera</b></p><div class="presets" style="grid-template-columns:repeat(3,1fr)"><button class="btn camBtn" data-cam="0" type="button">Now</button><button class="btn camBtn" data-cam="1" type="button">Centre</button><button class="btn camBtn" data-cam="2" type="button">Ahead</button></div><p class="presetNote" id="camNote2"></p></div>
     <div class="row"><button class="btn dim" id="soundBtn" type="button">Sound on</button>
     <button class="btn dim" id="buzzBtn" type="button">Vibration on</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="numbers" hidden>
+  <div class="card numsCard">
+    <h2>ALL THE NUMBERS</h2>
+    <p class="note" id="numsNote"></p>
+    <div class="numsWrap"><table class="nums" id="numsTable"></table></div>
+    <ul class="glos" id="numsGlos"></ul>
+    <div class="row"><button class="btn" id="numsBack" type="button">Back</button></div>
   </div>
 </div>
 
@@ -230,13 +254,13 @@ const FLIP = [
   { px: 168, py: 640, len: 42, r1: 7, r2: 4, rest: 0.5, up: -0.5, a: 0.5, w: 0, side: 0 },
   { px: 268, py: 640, len: 42, r1: 7, r2: 4, rest: Math.PI - 0.5, up: Math.PI + 0.5, a: Math.PI - 0.5, w: 0, side: 1 },
 ];
-// FLIPPER KITS: the same lower playfield every table will share. TODAY is today's; the others are what the bots liked best (matched bot runs, 120 games each, all with Grip).
+// FLIPPER KITS: the same lower playfield every table will share. TODAY is today's with the straight inlane; the others are the bots' next best and the old bumpy one (matched bot runs, 120 games each, all with Grip).
 const KITS = [
-  Object.assign({}, BB.KIT0, {}, { name: 'TODAY', note: "Today's flippers, lanes and ball, the same on every table.", sc: {"aim": 83, "cradle": 54, "life": 58, "nov": 24, "gap": 4.5, "gym": 86, "score": 83} }),
-  Object.assign({}, BB.KIT0, {"br": 8.957, "len": 41.167, "r1": 6.303, "r2": 4.894, "rest": 0.595, "lift": 0.469, "inw": 25.87, "slW": 60.116, "slH": 65.049, "gap": 23.248}, { name: 'STEADY', note: "The bots' pick, by a hair: a slightly bigger ball and a wider gap, and much easier to hold the ball on a flipper. Longer balls here, about even on the gym.", sc: {"aim": 86, "cradle": 81, "life": 73, "nov": 23, "gap": 6.1, "gym": 83, "score": 84} }),
-  Object.assign({}, BB.KIT0, {"br": 7.542, "len": 40.235, "r1": 6.018, "r2": 4.385, "rest": 0.641, "lift": 0.499, "inw": 28.685, "slW": 71.833, "slH": 65.55, "gap": 19.733}, { name: 'SKILL', note: "A smaller ball and longer slings: the biggest gap between skilled and new players, but new players drain sooner.", sc: {"aim": 86, "cradle": 62, "life": 54, "nov": 20, "gap": 7.8, "gym": 82, "score": 82} }),
-  Object.assign({}, BB.KIT0, {"r1": 5.5, "r2": 3, "rest": 0.62}, { name: 'EASY', note: "Thinner flippers that rest a little lower: new players last longest, but skill matters least.", sc: {"aim": 75, "cradle": 62, "life": 62, "nov": 27, "gap": 1.5, "gym": 84, "score": 81} }),
-  Object.assign({}, BB.KIT0, {"len": 36, "gap": 32.814}, { name: 'REAL', note: "Real pinball proportions: shorter flippers and a wider gap. On our wider tables the ball drains about twice as fast.", sc: {"aim": 66, "cradle": 66, "life": 35, "nov": 15, "gap": 4.4, "gym": 59, "score": 66} }),
+  Object.assign({}, BB.KIT0, {"smooth": 1}, { id: 'NOW', name: 'TODAY', note: "Today's flippers, lanes and ball, now with the inlane running straight onto the flipper (no bump). Top of the bot ranking.", sc: {"aim": 73, "cradle": 71, "life": 56, "nov": 26, "gap": 4.5, "gym": 82, "score": 85.5} }),
+  Object.assign({}, BB.KIT0, {"smooth": 1, "r2": 3.342, "inw": 24.439, "slH": 66.927}, { id: 'S10', name: 'SLIM', note: "Thinner flipper tips, slightly narrower inlanes and taller slings. Ties Today overall: a bit better on the gym, a bit worse here.", sc: {"aim": 69, "cradle": 71, "life": 63, "nov": 26, "gap": 5.2, "gym": 87, "score": 85.5} }),
+  Object.assign({}, BB.KIT0, {"smooth": 1, "inw": 24.446, "br": 7.658, "len": 41.305}, { id: 'S1', name: 'SMALL', note: "A slightly smaller ball, narrower inlanes. Skill pays off most and mashing pays off least, but beginners drain a little sooner.", sc: {"aim": 72, "cradle": 71, "life": 55, "nov": 24, "gap": 7.5, "gym": 83, "score": 84.7} }),
+  Object.assign({}, BB.KIT0, {"r1": 5.5, "r2": 3, "rest": 0.62, "smooth": 1}, { id: 'TWEAK', name: 'EASY', note: "Thinner flippers that rest a little lower: beginners last longest, but aiming is harder.", sc: {"aim": 62, "cradle": 67, "life": 65, "nov": 27, "gap": 4.8, "gym": 80, "score": 83.5} }),
+  Object.assign({}, BB.KIT0, {}, { id: 'NOW_BUMP', name: 'OLD', note: "Today's setup with the old bump before the flippers, to feel the difference.", sc: {"aim": 83, "cradle": 54, "life": 58, "nov": 24, "gap": 4.5, "gym": 86, "score": 82.8} }),
 ];
 let kitI = 0, KIT = BB.lower(KITS[0]);
 function buildKit(k) {
@@ -269,6 +293,7 @@ function kitWords(k) {
   if (k.r1 !== K0.r1 || k.r2 !== K0.r2) out.push('flipper ' + f(k.r1 * 2, 1) + ' thick at the base, ' + f(k.r2 * 2, 1) + ' at the tip (now ' + f(K0.r1 * 2) + ', ' + f(K0.r2 * 2) + ')');
   if (k.rest !== K0.rest) out.push('rests ' + f(k.rest * 180 / Math.PI) + '\u00b0 down (now ' + f(K0.rest * 180 / Math.PI) + ')');
   if (k.lift !== K0.lift) out.push('flips to ' + f(k.lift * 180 / Math.PI) + '\u00b0 up (now ' + f(K0.lift * 180 / Math.PI) + ')');
+  if ((k.smooth || 0) !== (K0.smooth || 0)) out.push(k.smooth ? 'straight inlane onto the flipper' : 'the old bump before the flipper');
   if (Math.abs(k.gap - K0.gap) > .01) out.push('tips ' + f(k.gap) + ' apart (now ' + f(K0.gap) + ')');
   if (Math.abs(k.inw - K0.inw) > .01) out.push('inlanes ' + f(k.inw - 5) + ' wide (now ' + f(K0.inw - 5) + ')');
   if (k.slW !== K0.slW || k.slH !== K0.slH) out.push('slings ' + f(k.slW) + ' by ' + f(k.slH) + ' (now ' + f(K0.slW) + ' by ' + f(K0.slH) + ')');
@@ -283,6 +308,15 @@ let balls = [];
 function mkBall(x, y) { return { x, y, vx: 0, vy: 0, w: 0, r: BR0, stillT: 0, trail: [], lane: 0 }; }
 setKit(+(lsGet('bruhball-lab-kit') || 0) || 0, true);
 const cam = { x: X_MIN, y: Y_MAX - 220 }; let camLook = 0;
+// CAMERAS to try by hand (up and down only, no zoom, always eased)
+const CAMS = [
+  { id: 'now', name: 'NOW', note: 'today\'s camera: ball a little above the middle, a small look ahead' },
+  { id: 'centre', name: 'CENTRE', note: 'ball held near the middle, never in the bottom 30% of the screen' },
+  { id: 'ahead', name: 'AHEAD', note: 'like Centre, plus more room below a falling ball, and it heads down to the flippers early' },
+];
+let camI = clamp(+(lsGet('bruhball-lab-cam') || 0) || 0, 0, CAMS.length - 1);
+function setCam(i) { camI = (i + CAMS.length) % CAMS.length; lsSet('bruhball-lab-cam', String(camI)); camLook = 0; camBtns(); }
+function camBtns() { document.querySelectorAll('.camBtn').forEach(b => b.classList && b.dataset && b.classList.toggle('on', +b.dataset.cam === camI)); for (const id of ['#camNote', '#camNote2']) { const n = $(id); if (n) n.textContent = CAMS[camI].note; } }
 const parts = [], floats = [], caps = [];
 let shakeA = 0, hitStop = 0, kickX = 0, kickY = 0;
 function shake(a) { shakeA = Math.max(shakeA, a * FEEL.shake); }
@@ -406,6 +440,7 @@ addEventListener('keydown', e => {
   if (G.mode === 'title') { if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); startLab(); } return; }
   if (G.paused) return;
   if (e.code === 'KeyK' && !e.repeat) { toggleChips(); return; }
+  if (e.code === 'KeyC' && !e.repeat) { setCam(camI + 1); return; }
   const n = +e.key, list = chipMode === 'kit' ? KITS : FEELS; if (n >= 1 && n <= list.length && !e.repeat) { if (chipMode === 'kit') setKit(n - 1); else setFeel(n - 1); return; }
   if ((e.code === 'KeyN' || e.code === 'Space') && !e.repeat) { e.preventDefault(); serve(true); return; }
   const k = KEYMAP[e.code]; if (k) { keys[k] = true; e.preventDefault(); }
@@ -588,14 +623,37 @@ function updateCamera(dt) {
     ty = Y_MIN + (0.5 - 0.5 * Math.cos(G.time * 0.18)) * (span - viewH);
     cam.y += (ty - cam.y) * (1 - Math.exp(-dt * 2));
   } else {
-    const b = balls[0];
-    // The tables look ahead along the ball's speed, which made the camera lurch whenever a hit flipped the ball around.
-    // In the lab that look-ahead eases in slowly, so a hit never jolts the view.
-    const lookT = clamp(b.vy * 0.1, -viewH * .18, viewH * .08); camLook += (lookT - camLook) * (1 - Math.exp(-dt * 2.5)); const look = camLook;
-    ty = b.y - viewH * .55 + look;
-    if (G.mode === 'serve') ty = Y_MAX - viewH;
-    cam.y += (ty - cam.y) * (1 - Math.exp(-dt * 4.5));
-    if (G.mode === 'play') { const m = Math.min(40, viewH * .14), mt = Math.min(viewH * .3, Math.max(m, (88 * u + 12) / S)); if (b.y - cam.y < mt) cam.y = b.y - mt; if (b.y - cam.y > viewH - m) cam.y = b.y - viewH + m; }
+    const b = balls[0], C0 = CAMS[camI];
+    if (C0.id === 'now') {
+      // The tables look ahead along the ball's speed, which made the camera lurch whenever a hit flipped the ball around.
+      // In the lab that look-ahead eases in slowly, so a hit never jolts the view.
+      const lookT = clamp(b.vy * 0.1, -viewH * .18, viewH * .08); camLook += (lookT - camLook) * (1 - Math.exp(-dt * 2.5)); const look = camLook;
+      ty = b.y - viewH * .55 + look;
+      if (G.mode === 'serve') ty = Y_MAX - viewH;
+      cam.y += (ty - cam.y) * (1 - Math.exp(-dt * 4.5));
+      if (G.mode === 'play') { const m = Math.min(40, viewH * .14), mt = Math.min(viewH * .3, Math.max(m, (88 * u + 12) / S)); if (b.y - cam.y < mt) cam.y = b.y - mt; if (b.y - cam.y > viewH - m) cam.y = b.y - viewH + m; }
+    } else {
+      // CENTRE keeps the ball near the middle and never lets it get within 30% of the bottom edge.
+      // AHEAD also looks ahead the way the ball is going (more room below a falling ball), and once a falling ball
+      // gets within about two screens of the flippers it eases down so the flippers are already in view when it arrives.
+      const ahead = C0.id === 'ahead', bottom = Y_MAX - viewH;
+      const lookT = ahead ? clamp(b.vy * 0.14, -viewH * .14, viewH * .25) : 0;
+      camLook += (lookT - camLook) * (1 - Math.exp(-dt * 3));
+      ty = b.y - viewH * .5 + camLook;
+      if (ahead) {
+        // only for a falling ball, and never so far that the ball rides up under the score bar (25% from the top)
+        const fy = KIT.flips[0].py, low = clamp((b.y - (fy - viewH * 1.7)) / (viewH * .9), 0, 1), fall = clamp(b.vy / 250, 0, 1);
+        const w = low * low * (3 - 2 * low) * fall;
+        ty += (Math.min(bottom, b.y - viewH * .25) - ty) * Math.max(0, w);
+      }
+      if (G.mode === 'serve') ty = bottom;
+      cam.y += (ty - cam.y) * (1 - Math.exp(-dt * (ty > cam.y ? 6 : 4.5)));
+      if (G.mode === 'play') {
+        const mb = viewH * .3, mt = Math.min(viewH * .3, Math.max(Math.min(40, viewH * .14), (88 * u + 12) / S));
+        if (b.y - cam.y > viewH - mb) cam.y = b.y - viewH + mb;
+        if (b.y - cam.y < mt) cam.y = b.y - mt;
+      }
+    }
   }
   cam.y = clamp(cam.y, Y_MIN, Y_MAX - viewH);
 }
@@ -685,11 +743,11 @@ function drawHud() {
   cg.font = `${12 * u}px ${UIF}`; const nw = cg.measureText(nums).width, room = devW - 2 * Math.max(pad, safeL + 8 * u, safeR + 8 * u);
   outlined(cg, nums, devW / 2, y1, 12 * u * Math.min(1, room / (nw || 1)), '#f3c35a', 'center', UIF, 0);
   const B = FEELS[0].sc, q = F.sc, ks = KITS[kitI].sc, k0 = KITS[0].sc;
-  const sims = kitRow ? (ks ? 'with Grip  ·  sims: aim ' + ks.aim + '  ·  cradle ' + ks.cradle + '  ·  ball life ' + ks.life + 's  ·  beginner ' + ks.nov + 's, pro ' + ks.gap.toFixed(1) + 'x  ·  gym ' + ks.gym + '  ·  score ' + ks.score + (kitI && k0 ? ' (now ' + k0.score + ')' : '') : 'with Grip')
+  const sims = kitRow ? (ks ? 'with Grip  ·  sims: aim ' + ks.aim + '  ·  cradle ' + ks.cradle + '  ·  ball life ' + ks.life + 's  ·  beginner ' + ks.nov + 's, pro ' + ks.gap.toFixed(1) + 'x  ·  gym ' + ks.gym + '  ·  score ' + ks.score + (kitI && k0 ? ' (Today ' + k0.score + ')' : '') : 'with Grip')
     : 'sims: catch ' + q.catch + '%  ·  aim ' + q.aim + '  ·  cradle ' + q.cradle + '  ·  moves ' + q.moves + '  ·  rolls ' + q.roll + '%  ·  beginner ' + q.nov + 's, pro ' + q.gap.toFixed(1) + 'x  ·  punch ' + q.punch.toFixed(2) + 'x  ·  gym ' + q.gym + '  ·  score ' + q.score + (feelI ? ' (Bruh ' + B.score + ')' : '');
   cg.font = `${12 * u}px ${UIF}`; const sw = cg.measureText(sims).width;
   outlined(cg, sims, devW / 2, y1 + 15 * u, 12 * u * Math.min(1, room / (sw || 1)), '#b9a3f5', 'center', UIF, 0);
-  const st = 'loops ' + STATS.loops + '  ·  targets ' + STATS.targets + '  ·  pops ' + STATS.pops + '  ·  drains ' + STATS.drains + '  ·  this ball ' + mmss(G.ballT) + '  ·  longest ' + mmss(STATS.longest);
+  const st = 'loops ' + STATS.loops + '  ·  targets ' + STATS.targets + '  ·  pops ' + STATS.pops + '  ·  drains ' + STATS.drains + '  ·  this ball ' + mmss(G.ballT) + '  ·  longest ' + mmss(STATS.longest) + '  ·  camera ' + CAMS[camI].name.toLowerCase();
   outlined(cg, st, devW / 2, y2, 12 * u, '#c9c8d2', 'center', UIF, 0);
   if (innerHeight > innerWidth) outlined(cg, 'turn sideways to play', devW / 2, devH - 16 * u, 14 * u, '#1d1d22', 'center', UIF, .3);
 }
@@ -705,7 +763,7 @@ function render() {
 }
 
 /* ================= panels ================= */
-function show(id) { for (const k of ['title', 'pause']) $('#' + k).hidden = k !== id; }
+function show(id) { for (const k of ['title', 'pause', 'numbers']) $('#' + k).hidden = k !== id; }
 function togglePause() {
   G.paused = !G.paused; ptrs.clear(); keys.L = keys.R = false;
   show(G.paused ? 'pause' : null); if (G.paused) $('#resumeBtn').focus();
@@ -715,6 +773,67 @@ function feelList() {
   KITS.forEach((F, i) => { const li = document.createElement('li'); li.innerHTML = `<b>${i + 1}. ${F.name[0] + F.name.slice(1).toLowerCase()}:</b> `; li.appendChild(document.createTextNode(F.note)); ul.appendChild(li); });
 }
 feelList();
+// ALL THE NUMBERS: every measure for each setup from the last matched bot run, ranked by overall score
+const KIT_TABLE = /*KIT_TABLE*/{"seeds":120,"rows":[{"name":"DOWNslow","label":"Today, slower flipper drop","v":{"lab ball life s":56.7376,"lab lively %":71.0686,"lab dead time %":0.6468,"lab action/min":26.8225,"beginner life lab s":25.974,"pro/beginner lab x":4.5475,"gym ball life s":68.5069,"gym lively %":64.9709,"beginner life gym s":32.8634,"pro/beginner gym x":2.1949,"masher life lab s":44.0367,"masher/skilled lab":0.3979,"skilled life lab s":71.6418,"masher life gym s":60.0144,"masher/skilled gym":1.9199,"skilled life gym s":65.9679,"middle drains %":9.5635,"skilled middle drains %":7.9931,"gym middle drains %":2.6667,"LAB SCORE":86.9547,"GYM SCORE":81.6782,"OVERALL":85.6355,"catch":0.7,"roll":0.8001,"aim":0.7625,"cradle":0.7083,"moves":0.6667,"punch":1.016},"vs":{"OVERALL":[0.15,-1.45,1.64]}},{"name":"S10","label":"Slim","v":{"lab ball life s":63.1579,"lab lively %":71.2835,"lab dead time %":0.7269,"lab action/min":26.83,"beginner life lab s":26.3158,"pro/beginner lab x":5.2122,"gym ball life s":63.1252,"gym lively %":64.6028,"beginner life gym s":33.3923,"pro/beginner gym x":2.6715,"masher life lab s":51.6129,"masher/skilled lab":0.4447,"skilled life lab s":86.0215,"masher life gym s":58.0879,"masher/skilled gym":0.9618,"skilled life gym s":91.6743,"middle drains %":11.5506,"skilled middle drains %":14.5635,"gym middle drains %":2.9107,"LAB SCORE":85.0464,"GYM SCORE":86.9871,"OVERALL":85.5316,"catch":0.7,"roll":0.8001,"aim":0.6875,"cradle":0.7083,"moves":0.5833,"punch":0.979},"vs":{"OVERALL":[0.04,-1.6,1.21]}},{"name":"NOW","label":"Today","v":{"lab ball life s":55.6845,"lab lively %":71.5777,"lab dead time %":0.6649,"lab action/min":26.6475,"beginner life lab s":26.1438,"pro/beginner lab x":4.4945,"gym ball life s":76.2053,"gym lively %":65.4804,"beginner life gym s":32.4691,"pro/beginner gym x":2.8246,"masher life lab s":46.875,"masher/skilled lab":0.4338,"skilled life lab s":74.5342,"masher life gym s":62.8976,"masher/skilled gym":1.0632,"skilled life gym s":91.4357,"middle drains %":7.7024,"skilled middle drains %":7.4663,"gym middle drains %":3.2877,"LAB SCORE":86.5806,"GYM SCORE":82.2117,"OVERALL":85.4884,"catch":0.7,"roll":0.8001,"aim":0.7312,"cradle":0.7083,"moves":0.6667,"punch":1.0087},"vs":{}},{"name":"DOWNfast","label":"Today, faster flipper drop","v":{"lab ball life s":59.2593,"lab lively %":71.3613,"lab dead time %":0.6171,"lab action/min":26.6875,"beginner life lab s":26.7261,"pro/beginner lab x":4.5085,"gym ball life s":79.6145,"gym lively %":65.1157,"beginner life gym s":33.9975,"pro/beginner gym x":2.092,"masher life lab s":45.4545,"masher/skilled lab":0.38,"skilled life lab s":73.6196,"masher life gym s":65.7718,"masher/skilled gym":1.5229,"skilled life gym s":71.7822,"middle drains %":10.6607,"skilled middle drains %":7.1944,"gym middle drains %":3.7639,"LAB SCORE":87.5614,"GYM SCORE":76.2722,"OVERALL":84.7391,"catch":0.7,"roll":0.8001,"aim":0.7625,"cradle":0.7083,"moves":0.6667,"punch":1.016},"vs":{"OVERALL":[-0.75,-2.74,1.05]}},{"name":"S1","label":"Small","v":{"lab ball life s":55.2995,"lab lively %":71.5171,"lab dead time %":0.7164,"lab action/min":25.4175,"beginner life lab s":23.9044,"pro/beginner lab x":7.5263,"gym ball life s":54.8109,"gym lively %":63.9309,"beginner life gym s":30.0034,"pro/beginner gym x":2.2616,"masher life lab s":40.4722,"masher/skilled lab":0.2661,"skilled life lab s":107.6233,"masher life gym s":52.4101,"masher/skilled gym":1.4108,"skilled life gym s":78.2633,"middle drains %":6.1726,"skilled middle drains %":4.0278,"gym middle drains %":2.3611,"LAB SCORE":85.3141,"GYM SCORE":82.8507,"OVERALL":84.6983,"catch":0.7,"roll":0.8001,"aim":0.7188,"cradle":0.7083,"moves":0.5833,"punch":0.9893},"vs":{"OVERALL":[-0.79,-2.54,0.69]}},{"name":"S30","label":"Search C","v":{"lab ball life s":45.0281,"lab lively %":71.3545,"lab dead time %":0.6733,"lab action/min":26.0425,"beginner life lab s":24.3655,"pro/beginner lab x":2.6963,"gym ball life s":59.9933,"gym lively %":65.7988,"beginner life gym s":29.2937,"pro/beginner gym x":3.1802,"masher life lab s":36.98,"masher/skilled lab":0.6265,"skilled life lab s":45.6274,"masher life gym s":50.3896,"masher/skilled gym":0.711,"skilled life gym s":76.6544,"middle drains %":6.8337,"skilled middle drains %":3.004,"gym middle drains %":4.626,"LAB SCORE":82.8758,"GYM SCORE":88.8114,"OVERALL":84.3597,"catch":0.8,"roll":0.8001,"aim":0.7188,"cradle":0.6667,"moves":0.5917,"punch":1.0157},"vs":{"OVERALL":[-1.13,-2.69,-0.22]}},{"name":"TWEAK","label":"Easy","v":{"lab ball life s":64.8649,"lab lively %":71.4569,"lab dead time %":0.7578,"lab action/min":26.6075,"beginner life lab s":26.6075,"pro/beginner lab x":4.7829,"gym ball life s":69.2837,"gym lively %":64.9248,"beginner life gym s":36.1215,"pro/beginner gym x":2.0653,"masher life lab s":48.8798,"masher/skilled lab":0.4082,"skilled life lab s":82.7586,"masher life gym s":68.5212,"masher/skilled gym":1.9971,"skilled life gym s":100.4171,"middle drains %":5.2579,"skilled middle drains %":5.7639,"gym middle drains %":4.8433,"LAB SCORE":84.7295,"GYM SCORE":79.8248,"OVERALL":83.5034,"catch":0.7,"roll":0.8001,"aim":0.625,"cradle":0.6667,"moves":0.5833,"punch":0.944},"vs":{"OVERALL":[-1.99,-3.73,-0.22]}},{"name":"A27","label":"Search A","v":{"lab ball life s":52.9801,"lab lively %":71.3038,"lab dead time %":0.6355,"lab action/min":29.0475,"beginner life lab s":20.0501,"pro/beginner lab x":6.9399,"gym ball life s":89.8764,"gym lively %":63.0946,"beginner life gym s":36.0942,"pro/beginner gym x":3.4794,"masher life lab s":46.7836,"masher/skilled lab":0.4842,"skilled life lab s":73.8462,"masher life gym s":80.5831,"masher/skilled gym":1.5549,"skilled life gym s":116.6712,"middle drains %":12.9187,"skilled middle drains %":0.1667,"gym middle drains %":9.8552,"LAB SCORE":85.7359,"GYM SCORE":75.6614,"OVERALL":83.2173,"catch":0.7,"roll":0.8001,"aim":0.8313,"cradle":0.7083,"moves":0.5833,"punch":1.0222},"vs":{"OVERALL":[-2.27,-3.76,-0.75]}},{"name":"NOW_BUMP","label":"Old Today (bump)","v":{"lab ball life s":57.6923,"lab lively %":71.7854,"lab dead time %":0.6912,"lab action/min":25.325,"beginner life lab s":24.1206,"pro/beginner lab x":4.4608,"gym ball life s":67.6128,"gym lively %":65.4345,"beginner life gym s":31.4826,"pro/beginner gym x":3.0795,"masher life lab s":43.8757,"masher/skilled lab":0.5008,"skilled life lab s":78.1759,"masher life gym s":61.9102,"masher/skilled gym":0.8429,"skilled life gym s":78.1064,"middle drains %":5.9385,"skilled middle drains %":1.0,"gym middle drains %":5.1815,"LAB SCORE":81.9188,"GYM SCORE":85.6292,"OVERALL":82.8464,"catch":0.6,"roll":0.8001,"aim":0.8313,"cradle":0.5417,"moves":0.0667,"punch":0.9383},"vs":{"OVERALL":[-2.64,-3.98,-1.3]}},{"name":"GAP22","label":"Today, gap 22","v":{"lab ball life s":51.0638,"lab lively %":71.3751,"lab dead time %":0.6843,"lab action/min":26.02,"beginner life lab s":19.7044,"pro/beginner lab x":7.6346,"gym ball life s":57.4009,"gym lively %":65.1229,"beginner life gym s":23.4557,"pro/beginner gym x":3.7998,"masher life lab s":39.3443,"masher/skilled lab":0.3366,"skilled life lab s":84.8057,"masher life gym s":44.5865,"masher/skilled gym":0.6694,"skilled life gym s":75.7797,"middle drains %":18.0913,"skilled middle drains %":1.5556,"gym middle drains %":19.9137,"LAB SCORE":82.9308,"GYM SCORE":82.1714,"OVERALL":82.741,"catch":0.8,"roll":0.8001,"aim":0.725,"cradle":0.7083,"moves":0.5833,"punch":0.9921},"vs":{"OVERALL":[-2.75,-4.15,-1.63]}},{"name":"A18","label":"Skill","v":{"lab ball life s":53.3333,"lab lively %":72.2116,"lab dead time %":0.6922,"lab action/min":24.92,"beginner life lab s":19.3548,"pro/beginner lab x":2.6747,"gym ball life s":80.7245,"gym lively %":64.786,"beginner life gym s":27.8992,"pro/beginner gym x":2.4895,"masher life lab s":52.9801,"masher/skilled lab":1.2983,"skilled life lab s":32.7422,"masher life gym s":68.8877,"masher/skilled gym":1.9287,"skilled life gym s":80.9768,"middle drains %":8.0711,"skilled middle drains %":0.0,"gym middle drains %":10.3433,"LAB SCORE":81.6406,"GYM SCORE":78.3094,"OVERALL":80.8078,"catch":0.6,"roll":0.8003,"aim":0.75,"cradle":0.6667,"moves":0.2083,"punch":1.0117},"vs":{"OVERALL":[-4.68,-6.39,-3.33]}},{"name":"R16","label":"Real-ish","v":{"lab ball life s":54.9199,"lab lively %":70.5483,"lab dead time %":0.7534,"lab action/min":25.6925,"beginner life lab s":18.7062,"pro/beginner lab x":10.6365,"gym ball life s":50.7505,"gym lively %":61.8908,"beginner life gym s":19.7162,"pro/beginner gym x":3.8173,"masher life lab s":44.5269,"masher/skilled lab":0.3044,"skilled life lab s":119.403,"masher life gym s":37.7783,"masher/skilled gym":0.6395,"skilled life gym s":67.3958,"middle drains %":24.7616,"skilled middle drains %":4.3056,"gym middle drains %":22.9213,"LAB SCORE":82.8162,"GYM SCORE":72.4973,"OVERALL":80.2365,"catch":0.5,"roll":0.8001,"aim":0.7625,"cradle":0.7917,"moves":0.2417,"punch":0.9875},"vs":{"OVERALL":[-5.25,-6.74,-3.74]}},{"name":"GAP26","label":"Today, gap 26","v":{"lab ball life s":43.1655,"lab lively %":71.2736,"lab dead time %":0.6514,"lab action/min":26.34,"beginner life lab s":17.1429,"pro/beginner lab x":9.2324,"gym ball life s":50.7502,"gym lively %":64.0092,"beginner life gym s":22.7412,"pro/beginner gym x":3.0122,"masher life lab s":29.5567,"masher/skilled lab":0.2149,"skilled life lab s":96.7742,"masher life gym s":39.1695,"masher/skilled gym":0.7321,"skilled life gym s":63.2867,"middle drains %":31.2796,"skilled middle drains %":15.0972,"gym middle drains %":18.545,"LAB SCORE":79.3565,"GYM SCORE":77.1208,"OVERALL":78.7976,"catch":0.8,"roll":0.8001,"aim":0.6562,"cradle":0.625,"moves":0.6667,"punch":0.9987},"vs":{"OVERALL":[-6.69,-8.04,-5.34]}},{"name":"A21","label":"Steady","v":{"lab ball life s":68.7679,"lab lively %":70.0662,"lab dead time %":0.7949,"lab action/min":25.7925,"beginner life lab s":21.978,"pro/beginner lab x":7.7462,"gym ball life s":48.1053,"gym lively %":56.894,"beginner life gym s":26.4753,"pro/beginner gym x":2.0363,"masher life lab s":62.6632,"masher/skilled lab":0.5248,"skilled life lab s":127.6596,"masher life gym s":44.4663,"masher/skilled gym":1.2838,"skilled life gym s":53.3971,"middle drains %":11.4345,"skilled middle drains %":0.2778,"gym middle drains %":7.4084,"LAB SCORE":81.6444,"GYM SCORE":68.9265,"OVERALL":78.465,"catch":0.7,"roll":0.8001,"aim":0.7,"cradle":0.75,"moves":0.5833,"punch":0.8677},"vs":{"OVERALL":[-7.02,-8.62,-5.32]}},{"name":"A15","label":"Search B","v":{"lab ball life s":62.0155,"lab lively %":70.0972,"lab dead time %":0.8109,"lab action/min":25.2025,"beginner life lab s":20.4255,"pro/beginner lab x":10.3103,"gym ball life s":109.2888,"gym lively %":51.2253,"beginner life gym s":41.3351,"pro/beginner gym x":3.7747,"masher life lab s":50.4202,"masher/skilled lab":0.3202,"skilled life lab s":135.5932,"masher life gym s":109.3022,"masher/skilled gym":0.999,"skilled life gym s":137.305,"middle drains %":17.3879,"skilled middle drains %":2.5,"gym middle drains %":28.2242,"LAB SCORE":78.0213,"GYM SCORE":61.1168,"OVERALL":73.7951,"catch":0.5,"roll":0.8003,"aim":0.6625,"cradle":0.7083,"moves":0.375,"punch":0.8381},"vs":{"OVERALL":[-11.69,-13.21,-10.19]}},{"name":"REAL","label":"Real","v":{"lab ball life s":32.2581,"lab lively %":72.0693,"lab dead time %":0.6872,"lab action/min":24.1125,"beginner life lab s":14.8148,"pro/beginner lab x":4.4101,"gym ball life s":41.1167,"gym lively %":64.1732,"beginner life gym s":21.0253,"pro/beginner gym x":2.5888,"masher life lab s":20.8153,"masher/skilled lab":0.3413,"skilled life lab s":40.4722,"masher life gym s":26.9454,"masher/skilled gym":0.4874,"skilled life gym s":57.9798,"middle drains %":48.1516,"skilled middle drains %":38.4563,"gym middle drains %":39.5483,"LAB SCORE":69.3026,"GYM SCORE":69.4993,"OVERALL":69.3518,"catch":0.6,"roll":0.8001,"aim":0.55,"cradle":0.7083,"moves":0.2083,"punch":0.8282},"vs":{"OVERALL":[-16.14,-17.57,-14.73]}}]}/*END*/;
+const NUM_COLS = [
+  ['OVERALL', 'Overall score', 1, 'hi', 'the one score setups are ranked by: three quarters this lab table, one quarter the gym table'],
+  ['vs', 'vs Today (95% range)', 0, null, 'overall score minus Today\'s on the same games; if the range doesn\'t cross 0, the difference is real, not luck'],
+  ['LAB SCORE', 'Lab score', 1, 'hi', 'this table: the timing windows below, how lively and long the balls are, and skill paying off'],
+  ['GYM SCORE', 'Gym score', 1, 'hi', 'gym greybox H: ball life, liveliness and skill paying off'],
+  ['lab ball life s', 'Ball life (s)', 0, null, 'average seconds a ball lasts with a normal player bot here; about 60 is the target, much longer gets dull'],
+  ['beginner life lab s', 'Beginner ball life (s)', 0, 'hi', 'the same for a sloppy beginner bot'],
+  ['pro/beginner lab x', 'Skilled vs beginner', 1, 'hi', 'how many times more a skilled bot scores per ball than a beginner: how much skill pays off'],
+  ['gym ball life s', 'Gym ball life (s)', 0, null, 'average ball life on the gym table'],
+  ['beginner life gym s', 'Gym beginner life (s)', 0, 'hi', 'beginner ball life on the gym table'],
+  ['pro/beginner gym x', 'Gym skilled vs beginner', 1, 'hi', 'skill payoff on the gym table'],
+  ['skilled life lab s', 'Skilled ball life (s)', 0, 'hi', 'ball life for the skilled bot here'],
+  ['masher life lab s', 'Masher ball life (s)', 0, null, 'ball life for a bot that mashes both flippers nonstop without looking at the ball'],
+  ['masher/skilled lab', 'Masher vs skilled points', 2, 'lo', 'points per ball the masher gets, as a share of the skilled bot\'s: lower means aiming pays off more than mashing'],
+  ['masher life gym s', 'Gym masher ball life (s)', 0, null, 'the masher\'s ball life on the gym table'],
+  ['masher/skilled gym', 'Gym masher vs skilled', 2, 'lo', 'the masher\'s points per ball against the skilled bot\'s on the gym table'],
+  ['middle drains %', 'Down the middle (%)', 0, null, 'share of the normal bot\'s lost balls that went straight down between the flipper tips'],
+  ['skilled middle drains %', 'Skilled down the middle (%)', 0, null, 'the same for the skilled bot: balls even good timing didn\'t save'],
+  ['lab lively %', 'Lively (%)', 0, 'hi', 'share of time the ball is moving fast enough to be fun here'],
+  ['gym lively %', 'Gym lively (%)', 0, 'hi', 'the same on the gym table'],
+  ['lab action/min', 'Hits a minute', 0, 'hi', 'targets, pops, slings and loops a minute'],
+  ['lab dead time %', 'Stuck time (%)', 1, 'lo', 'share of time the ball sits still somewhere it shouldn\'t'],
+  ['aim', 'Aim window', 0, 'hi', 'how forgiving the timing is for each key shot (100 = an 8 frame window)'],
+  ['cradle', 'Cradle', 0, 'hi', 'catch the ball, let it settle, let go and shoot: how many key shots that makes'],
+  ['catch', 'Catch', 0, 'hi', 'share of falling balls a held-up flipper catches'],
+  ['moves', 'Moves', 0, 'hi', 'timing windows for passing the ball between flippers and drop catches'],
+  ['roll', 'Rolls', 0, 'hi', 'how freely a ball rolls down a held flipper (100 = like a real ball)'],
+  ['punch', 'Punch', 2, null, 'how hard a flipper shot hits, against Bruh (1.00)'],
+];
+function numbersTable() {
+  const T = KIT_TABLE; if (!T) return;
+  const rows = T.rows;
+  const pct = new Set(['aim', 'cradle', 'catch', 'moves', 'roll']);
+  const val = (r, k) => pct.has(k) ? r.v[k] * 100 : r.v[k];
+  const best = {};
+  for (const [k, , , dir] of NUM_COLS) if (dir) { const vs = rows.filter(r => r.v[k] !== undefined).map(r => val(r, k)); best[k] = dir === 'hi' ? Math.max(...vs) : Math.min(...vs); }
+  let h = '<thead><tr><th>Setup</th>' + NUM_COLS.map(c => '<th>' + c[1] + '</th>').join('') + '</tr></thead><tbody>';
+  rows.forEach((r, i) => {
+    h += '<tr' + (i === 0 ? ' class="top"' : '') + '><td>' + (i + 1) + '. ' + r.label + '</td>';
+    for (const [k, , d] of NUM_COLS) {
+      if (k === 'vs') { const o = r.vs.OVERALL; h += '<td>' + (o ? (o[0] >= 0 ? '+' : '') + o[0].toFixed(1) + ' (' + o[1].toFixed(1) + ' to ' + o[2].toFixed(1) + ')' : 'the baseline') + '</td>'; continue; }
+      if (r.v[k] === undefined) { h += '<td></td>'; continue; }
+      const v = val(r, k), b = best[k] !== undefined && Math.abs(v - best[k]) < 1e-9;
+      h += '<td' + (b ? ' class="best"' : '') + '>' + v.toFixed(d) + '</td>';
+    }
+    h += '</tr>';
+  });
+  $('#numsTable').innerHTML = h + '</tbody>';
+  $('#numsNote').textContent = 'Every setup played the same ' + T.seeds + ' sets of bot games (a normal, a beginner, a skilled and a button-masher bot, on this table and on the gym table), all with Grip. Ranked by overall score; green is the best in each column. Rows starting "Today," are experiments that change one thing from Today. Scroll sideways for more.';
+  const g = $('#numsGlos'); g.innerHTML = '';
+  for (const c of NUM_COLS) { const li = document.createElement('li'); li.innerHTML = '<b>' + c[1] + ':</b> '; li.appendChild(document.createTextNode(c[4])); g.appendChild(li); }
+}
+let numsFrom = 'title';
+function openNumbers(from) { numsFrom = from; numbersTable(); show('numbers'); $('#numsBack').focus(); }
+$('#numsBtn').addEventListener('click', () => openNumbers('title'));
+document.querySelectorAll('.camBtn').forEach(b => b.dataset && b.addEventListener('click', () => setCam(+b.dataset.cam)));
+camBtns();
+$('#numsBtn2').addEventListener('click', () => openNumbers('pause'));
+$('#numsBack').addEventListener('click', () => show(numsFrom));
 $('#playBtn').addEventListener('click', () => { audioOn(); startLab(); });
 $('#resumeBtn').addEventListener('click', () => togglePause());
 function updateBtns() { $('#soundBtn').textContent = muted ? 'Sound off' : 'Sound on'; $('#buzzBtn').textContent = buzzOn ? 'Vibration on' : 'Vibration off'; }
@@ -733,5 +852,5 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__LAB = { G, get balls() { return balls; }, FLIP, FEELS, FEEL, P, P0, LANE_TOP, STATS, setFeel, startLab, serve, update, render, keys, cam, resize, get viewH() { return viewH; }, TGTS, POPS, STEP, setFxSeed: v => { fxSeed = v; }, KITS, setKit, buildKit, get KIT() { return KIT; }, segs };
+window.__LAB = { G, get balls() { return balls; }, FLIP, FEELS, FEEL, P, P0, LANE_TOP, STATS, setFeel, startLab, serve, update, render, keys, cam, resize, get viewH() { return viewH; }, TGTS, POPS, STEP, setFxSeed: v => { fxSeed = v; }, KITS, setKit, buildKit, get KIT() { return KIT; }, segs, CAMS, setCam, get camI() { return camI; } };
 </script>

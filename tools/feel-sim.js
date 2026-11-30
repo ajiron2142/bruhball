@@ -212,17 +212,25 @@ function moves(caught) {
 //   novice  sloppy: anywhere from 0 to 14 frames late, misses one ball in eight, never cradles
 //   skilled tight timing, and catches slow balls, lets them settle, then lets go and flips at the frame
 //           this feel's own cradle test found best, aiming at a different key shot each time
+//   masher  mashes both flippers nonstop at random, never looking at the ball (a setup shouldn't reward this)
+// Drains are also sorted by where the ball went out: down the middle between the flipper tips, or anywhere else.
+function masher(s, rnd) {
+  if (s.t > 0) { if (--s.t === 0) s.wait = 3 + Math.floor(rnd() * 10); return true; }
+  if (s.wait > 0) { s.wait--; return false; }
+  s.t = 4 + Math.floor(rnd() * 7); return true;
+}
 function flow(seed, secs, style = 'human', plan = null) {
   let rs = seed; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
   L.startLab(); setFeel(CUR); L.setFxSeed && L.setFxSeed(seed % 2147483646 + 1); L.STATS.drains = 0; L.serve(true); L.G.score = 0;   // the lab's own dice restart with the game, so a seed always plays the same game
   const st = L.FLIP.map(() => ({ t: 0, wait: -1, hold: 0, calm: 0, rel: -1, aimN: 0 }));
-  let good = 0, upT = 0, dead = 0, n = 0, escapes = 0;
-  const s0 = { ...L.STATS };
+  let good = 0, upT = 0, dead = 0, n = 0, escapes = 0, mid = 0, lx = 218, nd = L.STATS.drains;
+  const s0 = { ...L.STATS }, midW = (L.FLIP[1].px - L.FLIP[0].px) / 2 - L.FLIP[0].len * Math.cos(L.FLIP[0].rest) + 6;
   for (let k = 0; k < secs * 120; k++) {
     const b = ball();
     if (b && (b.x < 12 || b.x > 448 || b.y < 18 || b.y > 720)) escapes++; // through a wall: tunneling
     if (b && L.G.mode === 'play') {
       L.FLIP.forEach((f, i) => {
+        if (style === 'masher') { L.keys[i ? 'R' : 'L'] = masher(st[i], rnd); return; }
         const s = st[i], side = i ? 'R' : 'L', tipx = f.px + Math.cos(f.rest) * f.len * 22 / 42, tipy = f.py + Math.sin(f.rest) * f.len * 22 / 42;
         const d = Math.hypot(b.x - tipx, b.y - tipy), near = d < 40 && b.vy > -50, sp = Math.hypot(b.vx, b.vy);
         const shots = plan && plan[side];
@@ -250,12 +258,14 @@ function flow(seed, secs, style = 'human', plan = null) {
       if (sp < 30 && b.y < 600 && b.x < 424) dead++;
       n++;
     }
+    if (b) lx = b.x;
     step();
+    if (L.STATS.drains > nd) { nd = L.STATS.drains; if (Math.abs(lx - 218) < midW) mid++; }
   }
   L.keys.L = L.keys.R = false;
   const S = L.STATS, mins = secs / 60, drains = S.drains - s0.drains;
   return { flow: upT ? good / upT : 0, dead: n ? dead / n : 0, drainsPerMin: drains / mins, actionPerMin: (S.loops + S.targets + S.pops - s0.loops - s0.targets - s0.pops) / mins, loopsPerMin: (S.loops - s0.loops) / mins,
-    perBall: L.G.score / Math.max(1, drains), escapes };
+    perBall: L.G.score / Math.max(1, drains), escapes, mid: drains ? mid / drains : 0 };
 }
 
 // NATURAL: a ball set at the tip of a held-up flipper should roll down it like a real ball, picking up speed.
@@ -334,7 +344,8 @@ function tablePlay(T, seed, secs, style) {
   let rs = seed; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
   T.startGame(); T.G.score = 0;
   const st = T.FLIP.map(() => ({ t: 0, wait: -1 }));
-  let playT = 0, drains = 0, prevMode = T.G.mode, good = 0, upT = 0, escapes = 0, score = 0, last = 0;
+  let playT = 0, drains = 0, prevMode = T.G.mode, good = 0, upT = 0, escapes = 0, score = 0, last = 0, mid = 0, lx = 218;
+  const midW = (T.FLIP[1].px - T.FLIP[0].px) / 2 - T.FLIP[0].len * Math.cos(T.FLIP[0].rest) + 6, cx = (T.FLIP[1].px + T.FLIP[0].px) / 2;
   for (let k = 0; k < secs * 120; k++) {
     if (T._br) for (const q of T.balls) q.r = T._br;
     const G = T.G, b = T.balls[0];
@@ -343,6 +354,7 @@ function tablePlay(T, seed, secs, style) {
     if (b && G.mode === 'play' && !b.ramp) {
       if (b.x < 0 || b.x > 460 || b.y < 0 || b.y > 720) escapes++;
       T.FLIP.forEach((f, i) => {
+        if (style === 'masher') { T.keys[i ? 'R' : 'L'] = masher(st[i], rnd); return; }
         const s = st[i], tipx = f.px + Math.cos(f.rest) * f.len * 22 / 42, tipy = f.py + Math.sin(f.rest) * f.len * 22 / 42;
         const near = Math.hypot(b.x - tipx, b.y - tipy) < 40 && b.vy > -50;
         if (s.wait < 0 && s.t <= 0 && near) s.wait = style === 'novice' ? (rnd() < .125 ? 9999 : Math.floor(rnd() * 15)) : style === 'skilled' ? 1 + Math.floor(rnd() * 2) : 1 + Math.floor(rnd() * 6);
@@ -353,12 +365,13 @@ function tablePlay(T, seed, secs, style) {
       if (b.y < 560) { upT++; if (sp > 250 && sp < 1100) good++; }
     } else { T.keys.L = T.keys.R = false; }
     if (G.mode === 'play') playT++;
+    if (b) lx = b.x;
     T.update(1 / 120);
-    if ((T.G.mode === 'drain' || T.G.mode === 'over') && prevMode !== T.G.mode && prevMode === 'play') drains++;
+    if ((T.G.mode === 'drain' || T.G.mode === 'over') && prevMode !== T.G.mode && prevMode === 'play') { drains++; if (Math.abs(lx - cx) < midW) mid++; }
     prevMode = T.G.mode;
   }
   score += T.G.score - last;
-  return { life: playT / 120 / Math.max(1, drains), perBall: score / Math.max(1, drains), flow: upT ? good / upT : 0, escapes };
+  return { life: playT / 120 / Math.max(1, drains), perBall: score / Math.max(1, drains), flow: upT ? good / upT : 0, escapes, mid: drains ? mid / drains : 0 };
 }
 function tableCheck(rel, c, seeds = [7, 99, 123]) {
   Object.assign(LP, L.P0, c);
@@ -521,12 +534,12 @@ else if (cmd === 'kits') {
     CUR = c; L.startLab(); setFeel(c); const cs = cradleShot(control().caught); setFeel(c);
     for (let i = 0; i < n; i++) {
       const sd = 50000 + (s0 + i) * 10;
-      const h = flow(sd, 200), nv = flow(sd + 1, 200, 'novice'), sk = flow(sd + 2, 200, 'skilled', cs.plan);
+      const h = flow(sd, 200), nv = flow(sd + 1, 200, 'novice'), sk = flow(sd + 2, 200, 'skilled', cs.plan), ma = flow(sd + 3, 200, 'masher');
       Object.assign(LP, L.P0, c); kitTable(T, kit);
-      const gh = tablePlay(T, sd + 5, 200, 'human'), gn = tablePlay(T, sd + 6, 200, 'novice'), gs = tablePlay(T, sd + 7, 200, 'skilled');
+      const gh = tablePlay(T, sd + 5, 200, 'human'), gn = tablePlay(T, sd + 6, 200, 'novice'), gs = tablePlay(T, sd + 7, 200, 'skilled'), gm = tablePlay(T, sd + 8, 200, 'masher');
       setFeel(c);
-      console.log(JSON.stringify({ name, seed: sd, lab: { flow: h.flow, dead: h.dead, dpm: h.drainsPerMin, act: h.actionPerMin, novDpm: nv.drainsPerMin, novPB: nv.perBall, skPB: sk.perBall, skDpm: sk.drainsPerMin, esc: h.escapes + nv.escapes + sk.escapes },
-        gym: { life: gh.life, flow: gh.flow, novLife: gn.life, novPB: gn.perBall, skPB: gs.perBall, esc: gh.escapes + gn.escapes + gs.escapes } }));
+      console.log(JSON.stringify({ name, seed: sd, lab: { flow: h.flow, dead: h.dead, dpm: h.drainsPerMin, act: h.actionPerMin, novDpm: nv.drainsPerMin, novPB: nv.perBall, skPB: sk.perBall, skDpm: sk.drainsPerMin, maPB: ma.perBall, maDpm: ma.drainsPerMin, mid: h.mid, skMid: sk.mid, esc: h.escapes + nv.escapes + sk.escapes + ma.escapes },
+        gym: { life: gh.life, flow: gh.flow, novLife: gn.life, novPB: gn.perBall, skPB: gs.perBall, skLife: gs.life, maLife: gm.life, maPB: gm.perBall, mid: gh.mid, esc: gh.escapes + gn.escapes + gs.escapes + gm.escapes } }));
     }
   }
 }
