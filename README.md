@@ -109,6 +109,7 @@ The board never shakes, jolts or freezes in the lab, so only the ball is judged;
 - The kit tests also run a button-masher bot (both flippers nonstop, never looking) and count balls lost straight down the middle. The lab's "All the numbers" page shows every measure for every setup.
 - Flipper hitboxes stay the same on every table. A table can reskin its flippers, never reshape them.
 - The lab's chip row plays each candidate setup with Grip and the Centre camera.
+- Last round (43 setups searched around Today and Slim on 48 games each, the best 9 checked again on 120 fresh games): SLIM+ (Slim with a tip 7.2 wide, between Slim's 6.7 and Today's 8) scores 87.1 against Today's 85.7 over 168 games, a real gap, but mashing pays a little more and more skilled balls go down the middle. TAPER (Slim's tips on a 13.1-wide base, inlanes a little narrower) is level with Today overall, with the longest balls, the biggest skill payoff, the least for mashing and almost no skilled balls down the middle.
 - `node tools/feel-sim.js kits <set.json> <firstSeed> <count>` plays the lab bots and gym greybox H's bots on each kit (`FIXED=1` adds the fixed catch, aim, cradle and punch tests, averaged over five feed spots), with the same seeds for every kit.
 
 ## Tools
