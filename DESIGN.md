@@ -65,3 +65,29 @@ Measured with `tools/flow.js` on `core-table` (bots: 12 seeds of 3 minutes each)
 Skill gap (skilled score a minute over masher's): 2.27. Each flipper reaches both ramps, both orbits, the pops and
 both banks by timing alone; every ramp and orbit returns down a side rail to an inlane, and the pops return to the
 flippers.
+
+## Progress: gym layouts on the template (2026-11-30)
+
+The first whole-gym pass was built as data on the core template (`core-table/layouts/gym-a.json` and
+`gym-b.json`, loaded with `node tools/flow.js map core-table <out.png> <layout.json>`). Stills are in
+`docs/history/` (27 to 29). Neither was built into the playable gym.
+
+| | Skilled score a minute | Masher score a minute | Skill gap | Seconds a ball, skilled |
+|---|---|---|---|---|
+| A: speed bag in the middle | 103,034 | 52,824 | 1.95 | 85 |
+| B: chalk bucket scoop in the middle | 92,287 | 69,931 | 1.32 | 131 |
+
+What carries forward from this pass:
+
+- Toy mapping (rules 8 and 9): plates are the pop bumpers (plate tree); the drop bank is a cable machine's weight
+  stack (it replaced the deadlift blocks); dumbbells appear once; the spin bike is a spinner (flywheel); the rower
+  is the right orbit's rail and seat (it replaced the sled); the bench press is the plunger; the spotter is the
+  outlane kickback; the TV shows the next arrow shot.
+- The old gym's top pops were oversized (r15) and off-centre. That was drift, not a design choice; the template's
+  pops are r12 and centred on the table.
+- A centre speed bag under the pops (A) rewards aim most. A speed bag guarding the right outlane (B) makes the
+  table forgiving but lets mashing score close to aimed play.
+
+Rebel's feedback: both look good, but the next gym design should keep what earlier greyboxes had and these lost:
+an asymmetric layout (more depth and layers) and two floors, with balls dropping from the upper floor to the lower
+one. Both A and B dropped the upstairs deck.
