@@ -34,7 +34,8 @@ greybox blocks), but the hitboxes come from the core and the data, never from th
      inlanes and slings from it.
    - **Camera: Centre** (`core/camera.js`). It moves up and down only, with no zoom, and the whole table width
      always fits.
-   - **No board shake, jolt or freeze** in anything that judges feel. **Phone vibration stays on.**
+   - **The board never shakes or jolts**, on any table (`shake()` and `kick()` are no-ops); no hit-freeze in anything
+     that judges feel. **Phone vibration stays on.**
    - **The same flipper hitbox everywhere.** A table reskins how flippers look, never their shape or size.
 3. **Fixed time step.** Physics always runs at 120 steps a second with 8 substeps each (1/960 s), whatever the
    screen's refresh rate. A frame runs as many whole steps as the time owed, so play is the same on every device

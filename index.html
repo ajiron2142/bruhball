@@ -556,7 +556,8 @@ function buildTable() {
 }
 
 /* ================= helpers for effects ================= */
-function shake(a) { if (!reduceMotion && !chill) shakeA = Math.max(shakeA, a); else shakeA = Math.max(shakeA, a * .25); }
+// the board never shakes (the shared standard); the phone still buzzes. shake() stays as a no-op so hits can still call it
+function shake(a) {}
 function burst(x, y, n, cols, sp = 80, grav = 0, life = .5) { for (let i = 0; i < n && parts.length < 360; i++) { const a = Math.random() * 6.283, s = sp * (.4 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: grav, t: life * (.6 + Math.random() * .6), c: cols[(Math.random() * cols.length) | 0], e: null, sz: 1.5 + Math.random() * 2 }); } }
 function emojiPuff(x, y, e, n = 2, sp = 60) { for (let i = 0; i < n && parts.length < 360; i++) { const a = Math.random() * 6.283, s = sp * (.4 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 30, g: -20, t: .8 + Math.random() * .4, c: null, e, sz: 9 + Math.random() * 6 }); } }
 function float(x, y, s, col = '#fff') { floats.push({ x, y, t: 1, s, col }); if (floats.length > 14) floats.shift(); }
