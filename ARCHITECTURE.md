@@ -58,9 +58,10 @@ greybox blocks), but the hitboxes come from the core and the data, never from th
 ## The future path
 
 - **Now:** the Rust core compiled to WebAssembly, running in the browser, with JavaScript table scripts, so it
-  still plays on GitHub Pages and on a phone. The gym (`gym-rust/`) is the first table on it. It is built from the
-  JavaScript gym (`gym-greybox-h/`) by `tools/make-gym-rust.py`, so change the JavaScript gym and rerun that until
-  the JavaScript gym is retired. Other tables move over one at a time, each after its own replays match.
+  still plays on GitHub Pages and on a phone. The gym prototype (`gym-rust/`) is the first table on it, and the
+  only gym prototype: edit `gym-rust/index.html` directly. The JavaScript gym it was ported from (`gym-greybox-h/`)
+  is retired; it is in git history. The art gym (`gym/`) stays as it is until the prototype's layout is final.
+  Other tables move over one at a time, each after its own replays match.
 - **Next:** layouts move into data files, and the table scripts shrink to event handlers on the core's contacts.
 - **Maybe later:** a native Rust app (iPhone, iPad, Steam) with the same core and Luau table scripts. Because the
   core already holds all the physics and tables are data plus thin scripts, that move means rewriting only the
@@ -78,12 +79,13 @@ greybox blocks), but the hitboxes come from the core and the data, never from th
 
 ## Testing
 
-- `tools/golden.js record` plays the JavaScript gym (`gym-greybox-h`) with fixed, seeded inputs and saves its ball
-  paths and scores in `tools/golden/`. `tools/golden.js check <table>` plays another build of the table with the
-  same inputs and reports where the paths first differ and how the scores compare.
+- `tools/golden.js record gym-rust 60` plays the gym prototype with fixed, seeded inputs and saves its ball paths
+  and scores in `tools/golden/gym-rust-<seed>.json`. `tools/golden.js check gym-rust` plays it again with the same
+  inputs and fails unless every path and score matches; CI runs it on every push. After a change that is meant to
+  change play, record again and commit the new replays with it. The older `gym-greybox-h-*.json` replays were
+  recorded on the retired JavaScript gym and stay as the reference the Rust port was checked against.
 - `tools/golden.js compare <a> <b>` plays two tables side by side and fails unless every ball path and score is
-  identical. CI runs it on `gym-greybox-h` and `gym-rust` with `TRIG=core` (both use the core's sin and cos, since
-  browsers can differ from each other in the last bit).
+  identical (with `TRIG=core`, both use the core's sin and cos, since browsers can differ in the last bit).
 - `node tools/feel-sim.js tables <set.json>` plays bots on any table (`TBL=...`) for ball life, liveliness and
   skill payoff. It sets the JavaScript core's feel from the set file on top of the lab's old base feel, so for the
   standard pass `tools/golden/grip.json` (an empty feel there is not Grip). Tables on the Rust core always play the

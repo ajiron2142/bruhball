@@ -1,9 +1,9 @@
 // Strict-audio crash check for gym greybox H: boots a table headless with a fake Web Audio that throws on a non-finite value,
 // the way Safari and Chrome do, then plays rower strokes, ramps and random balls. A sound called with a bad
 // number used to throw inside the game loop and freeze the table.
-// Usage: node tools/test-audio-strict.js gym-greybox-h
+// Usage: node tools/test-audio-strict.js gym-rust
 const fs=require('fs'),path=require('path');const {createCanvas,DOMMatrix:NDM}=require('@napi-rs/canvas');
-const dir=process.argv[2]||'gym-greybox-h',W=1920,H=1080;
+const dir=process.argv[2]||'gym-rust',W=1920,H=1080;
 const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
 const js=/<script>([\s\S]*?)<\/script>/.exec(html)[1];
 function el(id){return {id,hidden:false,style:{},textContent:'',listeners:{},addEventListener(t,f){(this.listeners[t]=this.listeners[t]||[]).push(f)},focus(){},click(){for(const f of this.listeners.click||[])f({})}};}
@@ -18,6 +18,7 @@ const bad=[];const chk=(n,v)=>{if(!Number.isFinite(v)){bad.push(n);throw new Typ
 const P=()=>({value:1,setValueAtTime(v){chk('setValueAtTime',v)},exponentialRampToValueAtTime(v){chk('exponentialRamp',v);if(v<=0)throw new RangeError('ramp to 0')},linearRampToValueAtTime(v){chk('linearRamp',v)}});
 const N=()=>({connect(){},start(){},stop(){},frequency:P(),gain:P(),Q:P(),threshold:P(),ratio:P(),attack:P(),release:P(),type:''});
 global.AudioContext=function(){return {state:'running',currentTime:0,sampleRate:8000,destination:{},resume(){},createGain:N,createOscillator:N,createBiquadFilter:N,createDynamicsCompressor:N,createBufferSource:N,createBuffer:(c,n)=>({getChannelData:()=>new Float32Array(n)})};};
+global.BB_CORE_WASM=fs.readFileSync(path.join(__dirname,'..','core','bruhcore.wasm'));   // the Rust core, at once
 for(const m of html.matchAll(/<script src="([^"]+)"><\/script>/g))(0,eval)(fs.readFileSync(path.join(dir,m[1].split('?')[0]),'utf8'));   // the shared core scripts first (physics, kit, camera)
 eval(js.replace("'use strict';",""));
 audioOn();   // the same unlock a first tap does

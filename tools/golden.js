@@ -1,10 +1,14 @@
 // Golden replays: play a table with fixed, seeded bot inputs and keep the ball's path and the score, so another
 // build of the same table (the Rust core port) can be checked against it step by step.
 //
-//   node tools/golden.js record [table] [secs]    play the table (default gym-greybox-h) and save tools/golden/<name>-<seed>.json
-//   node tools/golden.js check <table> [name]     play <table> with the same inputs and compare with the saved replays
+//   node tools/golden.js record [table] [secs]    play the table (default gym-rust) and save tools/golden/<name>-<seed>.json
+//   node tools/golden.js check <table> [name]     play <table> with the same inputs and compare with the saved replays;
+//                                                 fails unless every one matches exactly. CI runs this on gym-rust
 //   node tools/golden.js compare <a> <b> [secs]   play two tables side by side (no saved files) and fail unless they
-//                                                 match exactly; CI runs this on the JavaScript gym and the Rust gym
+//                                                 match exactly
+//
+// The gym prototype (gym-rust) is the only gym now. Its replays are tools/golden/gym-rust-<seed>.json; the older
+// gym-greybox-h-*.json were recorded on the JavaScript gym it was ported from, and stay as the reference for that port.
 //
 // TRIG=core: both commands use the Rust core's sin and cos in place of the JavaScript engine's. Browsers' sin and cos
 // can differ in the last bit (from each other, and from the Rust core's), and that alone splits two paths after a
@@ -74,7 +78,7 @@ function play(T, seed, secs, rec) {
 
 const [cmd, a1, a2] = process.argv.slice(2);
 if (cmd === 'record') {
-  const rel = a1 || 'gym-greybox-h', secs = +a2 || 30, T = bootTable(rel), name = path.basename(rel);
+  const rel = a1 || 'gym-rust', secs = +a2 || 30, T = bootTable(rel), name = path.basename(rel);
   fs.mkdirSync(OUT, { recursive: true });
   for (const seed of SEEDS) {
     const r = play(T, seed, secs);
@@ -82,8 +86,8 @@ if (cmd === 'record') {
     console.log(name, 'seed', seed, 'score', r.score, 'drains', r.drains);
   }
 } else if (cmd === 'check') {
-  const rel = a1, name = a2 || 'gym-greybox-h', T = bootTable(rel);
-  let sumA = 0, sumB = 0, dA = 0, dB = 0;
+  const rel = a1, name = a2 || 'gym-rust', T = bootTable(rel);
+  let sumA = 0, sumB = 0, dA = 0, dB = 0, bad = 0;
   for (const seed of SEEDS) {
     const g = JSON.parse(fs.readFileSync(path.join(OUT, name + tag + '-' + seed + '.json'), 'utf8')), r = play(T, seed, g.secs);
     let first = -1, worst = 0;
@@ -92,11 +96,13 @@ if (cmd === 'record') {
       const d = !p || !q ? (p === q ? 0 : Infinity) : Math.max(...p.map((v, i) => Math.abs(v - q[i])));
       if (d > 1e-9 && first < 0) { first = k; worst = d; }
     }
+    if (first >= 0 || r.score !== g.score) bad++;
     sumA += g.score; sumB += r.score; dA += g.drains; dB += r.drains;
     console.log('seed', seed, first < 0 ? 'EXACT for all ' + g.secs + ' s' : 'exact for ' + (first / 120).toFixed(2) + ' s (step ' + first + ', off by ' + worst.toExponential(1) + ')',
       '· score', r.score, 'vs', g.score, '· drains', r.drains, 'vs', g.drains);
   }
   console.log('total score', sumB, 'vs', sumA, '· drains', dB, 'vs', dA);
+  if (bad) { console.log(bad + ' of ' + SEEDS.length + ' replays differ: if the change was meant, record them again'); process.exit(1); }
 } else if (cmd === 'compare') {
   const secs = +process.argv[5] || 60; let bad = 0;
   for (const seed of SEEDS) {

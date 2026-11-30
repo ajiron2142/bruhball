@@ -2,7 +2,7 @@
 // each one for T seconds. Without flips every ball must drain sooner or later; one still alive is an endless loop (Nov 30:
 // a ball resting on the DEADLIFT plates rolled off onto a grazing sling kick and could bounce sling to sling forever).
 // Exits 1 if any ball is still alive. Setup once: cd tools && npm install @napi-rs/canvas
-// Usage: [SEED=7] [T=60] node tools/loop-gym.js gym-greybox-h 1920 1080 x <tries>
+// Usage: [SEED=7] [T=60] node tools/loop-gym.js gym-rust 1920 1080 x <tries>
 const fs=require('fs'),path=require('path');const {createCanvas,Image:NImage,DOMMatrix:NDM}=require('@napi-rs/canvas');
 const dir=process.argv[2], W=+process.argv[3]||1920, H=+process.argv[4]||1080, outp=process.argv[5]||'bb3';
 const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
@@ -21,6 +21,7 @@ global.Image=class{set src(s){this._s=s;fs.readFile(path.join(dir,s),(e,b)=>{if(
 const origDraw=Object.getPrototypeOf(createCanvas(1,1).getContext('2d')).drawImage;
 Object.getPrototypeOf(createCanvas(1,1).getContext('2d')).drawImage=function(im,...a){return origDraw.call(this,im&&im._im?im._im:im,...a)};
 const ce=console.error;console.warn=(...a)=>errs.push(a.join(' '));
+global.BB_CORE_WASM=fs.readFileSync(path.join(__dirname,'..','core','bruhcore.wasm'));   // the Rust core, at once
 for(const m of html.matchAll(/<script src="([^"]+)"><\/script>/g))(0,eval)(fs.readFileSync(path.join(dir,m[1].split('?')[0]),'utf8'));   // the shared core scripts first (physics, kit, camera)
 try{eval(js.replace("'use strict';",""));}catch(e){console.log('BOOT ERR',e.stack);process.exit(1);}
 setTimeout(()=>{

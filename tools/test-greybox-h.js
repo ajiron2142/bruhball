@@ -1,12 +1,12 @@
-// Gym greybox H test: boots gym-greybox-h/index.html headless, takes screenshots, checks every shot on map H
+// Gym prototype test (map H): boots gym-rust/index.html headless, takes screenshots, checks every shot on map H
 // (three ramps that all finish on the CARDIO DECK, REPS and SUPERSET, both orbits and the SPIN BIKE, the CHALK BUCKET into
-// the plates, DEADLIFT and LUNK ALARM with its power set, the PUMP PARTY circuit and multiball start to finish, the GYM
+// the plates, DEADLIFT and the POWER SET they light, the PUMP PARTY circuit and multiball start to finish, the GYM
 // PULL-UP BAR and its skill shot, the DUMBBELLS and DROP SET, a full ROWER stroke, speed bag, spotter, a floor lamp for every
 // TV shot), sweeps real flipper shots, hunts for traps, and checks the fixed step.
 // Setup once: cd tools && npm install @napi-rs/canvas
-// Usage: node tools/test-greybox-h.js gym-greybox-h [width] [height] [screenshot prefix]
+// Usage: node tools/test-greybox-h.js gym-rust [width] [height] [screenshot prefix]
 const fs=require('fs'),path=require('path');const {createCanvas,DOMMatrix:NDM}=require('@napi-rs/canvas');
-const dir=process.argv[2]||'gym-greybox-h', W=+process.argv[3]||1920, H=+process.argv[4]||1080, outp=process.argv[5]||'gb';
+const dir=process.argv[2]||'gym-rust', W=+process.argv[3]||1920, H=+process.argv[4]||1080, outp=process.argv[5]||'gb';
 const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
 const js=/<script>([\s\S]*?)<\/script>/.exec(html)[1];
 const errs=[];
@@ -19,6 +19,7 @@ global.document={createElement:t=>createCanvas(1,1),querySelector:q=>els[q]||(el
 global.navigator={vibrate:()=>true,userAgent:'node'};global.screen={};
 let rafCb=null;global.requestAnimationFrame=f=>{rafCb=f;};global.performance={now:()=>0};
 console.warn=(...a)=>errs.push(a.join(' '));
+global.BB_CORE_WASM=fs.readFileSync(path.join(__dirname,'..','core','bruhcore.wasm'));   // the Rust core, at once
 for(const m of html.matchAll(/<script src="([^"]+)"><\/script>/g))(0,eval)(fs.readFileSync(path.join(dir,m[1].split('?')[0]),'utf8'));   // the shared core scripts first (physics, kit, camera)
 try{eval(js.replace("'use strict';",""));}catch(e){console.log('BOOT ERR',e.stack);process.exit(1);}
 const B=window.__BB, F=1/120;
@@ -46,11 +47,11 @@ try{
  // REPS: same ramp twice in a row; SUPERSET: then a different one
  {put(100,300,0,0);ride(B.RAMPS[0]);ride(B.RAMPS[0]);console.log('LEG DAY twice -> reps',B.G.reps);
   const s0=B.G.score;ride(B.RAMPS[1]);console.log('then CALF RAISE -> superset pays',B.G.score-s0>=20000);}
- // plates and LUNK ALARM: hit each plate face-on along its normal
+ // plates and the POWER SET: hit each plate face-on along its normal
  {const PN=B.PN;for(let k=0;k<3;k++){const p=B.PLATES[k];put(p.x+PN[0]*30,p.y+PN[1]*30,-PN[0]*600,-PN[1]*600);B.PLATES.slice(0,k).forEach(q=>{q.s.on=false;q.fall=1;});run(.3);}
-  console.log('plates down',B.PLATES.filter(p=>!p.s.on).length,'LUNK lit',B.LUNK.lit);
+  console.log('plates down',B.PLATES.filter(p=>!p.s.on).length,'POWER SET lit',B.LUNK.lit);
   const lit=B.LUNK.lit;const b=put(276,370,243,-867);B.LUNK.lit=lit;B.PLATES.forEach(p=>{p.s.on=false;});const s0=B.G.score;let pw=0,ph=0;run(3,q=>{if(B.SHAKER.powerT>0)pw=1;if(B.SHAKER.powerT>0)B.POPS.forEach(p=>{if(p.flash>.3)ph++;});});
-  console.log('lit LUNK then CHALK BUCKET -> LUNK ALARM lunkT',B.G.lunkT.toFixed(1),'power set',!!pw,'plates reset',B.PLATES.every(p=>p.s.on),'aura in 3s',B.G.score-s0);}
+  console.log('lit POWER SET then CHALK BUCKET -> alarm (none expected) hunkT',B.G.lunkT.toFixed(1),'power set',!!pw,'plates reset',B.PLATES.every(p=>p.s.on),'aura in 3s',B.G.score-s0);}
  {const p=B.PLATES[1];put(p.x-B.PN[0]*30,p.y-B.PN[1]*30,0,300);run(.6);console.log('plate hit from behind stays up',B.PLATES.every(q=>q.s.on));}
  {let pass=0;const P=B.PLATES;for(let k=0;k<3;k++){const p=P[k];put(p.x-B.PN[0]*30,p.y-B.PN[1]*30,0,250);P.forEach(q=>{q.s.on=false;q.fall=1;});B.LUNK.lit=true;let ok=null;run(.6,b=>{const d=(b.x-p.x)*B.PN[0]+(b.y-p.y)*B.PN[1],vn=b.vx*B.PN[0]+b.vy*B.PN[1];if(vn<0&&d>-20){ok=false;return 1;}if(d>12){ok=true;return 1;}});if(ok)pass++;}console.log('all down: balls from behind pass through',pass+'/3');}
  // PUMP PARTY: the circuit (three ramps and an orbit) lights it, the SHAKER starts 3-ball multiball, rides pay jackpots, it ends at one ball
@@ -60,11 +61,11 @@ try{
    if(i===4*120&&B.balls.length){const q=B.balls.find(q=>!q.ramp&&!(q.hold>0))||B.balls[0];q.x=(R0.mx0+R0.mx1)/2;q.y=R0.my+14;q.vx=0;q.vy=-1000;q.ramp=null;}
    if(mbOn&&!B.G.mb){ended=true;break;}if(B.G.mode!=='play')break;}
   console.log('multiball started',mbOn,'most balls',most,'jackpots',B.G.jacks,'ended',ended,'after',(i/120).toFixed(1)+'s','balls left',B.balls.length,'mode',B.G.mode);}
- // PULL-UP BAR: the belt holds the ball for a rep then drops it; every 5 reps sets off LUNK ALARM and a weight class
+ // PULL-UP BAR: the belt holds the ball for a rep then drops it; every 5 reps sets off HUNK ALARM and a weight class
  {put(218,200,0,0);const m0=B.G.mult;let held=0,out=0,lunks=0,lk=false;for(let k=0;k<10;k++){const b=B.balls[0];b.x=150;b.y=92;b.vx=500;b.vy=-40;b.ramp=null;b.onPull=false;b.pull=0;B.PULL.cool=0;
    let got=false,t=0;run(2,(q,i)=>{if(q.pull>0){got=true;t++;}if(B.G.lunkT>0&&!lk){lk=true;lunks++;}if(B.G.lunkT<=0)lk=false;if(got&&!(q.pull>0))return 1;});if(got)held++;if(got&&!(b.pull>0)&&b.y>B.PULL.y0-20)out++;
-   if(k===4||k===9){console.log('  after',k+1,'reps -> held for',(t/120).toFixed(2)+'s','lunk',B.G.lunkT>0,'mult',B.G.mult);B.G.lunkT=0;lk=false;}}
-  console.log('10 balls into the belt -> caught',held,'dropped back out',out,'reps',B.PULL.reps,'lunk alarms',lunks,'mult',m0,'->',B.G.mult);}
+   if(k===4||k===9){console.log('  after',k+1,'reps -> held for',(t/120).toFixed(2)+'s','hunk',B.G.lunkT>0,'mult',B.G.mult);B.G.lunkT=0;lk=false;}}
+  console.log('10 balls into the belt -> caught',held,'dropped back out',out,'reps',B.PULL.reps,'hunk alarms',lunks,'mult',m0,'->',B.G.mult);}
  // DUMBBELLS: knock all three for a DROP SET, then the rack resets
  {put(218,200,0,0);const s0=B.G.score;for(const d of B.DBS){const b=B.balls[0];b.x=d.x;b.y=d.y+30;b.vx=0;b.vy=-500;b.ramp=null;run(.3);}const lit=B.DBS.filter(d=>d.lit).length;run(1.5);console.log('3 dumbbell shots -> drop sets',B.G.dropSets,'lit before reset',lit,'rack reset',B.DBS.every(d=>!d.lit),'paid',B.G.score-s0);}
  // ROWER: knock the seat back along its rail hard and it is a full stroke; every third stroke lights the spotter

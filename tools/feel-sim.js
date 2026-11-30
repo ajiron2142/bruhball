@@ -487,14 +487,14 @@ else if (cmd === 'tables') {
   // a set of feels {"NAME": {settings}} on the gym greybox and the Bruh table
   const set = JSON.parse(fs.readFileSync(args[0], 'utf8'));
   // TBL=a/index.html,b/index.html picks other tables; SEEDS=1,2,3,... plays more (or other) games than the default 7,99,123
-  for (const rel of (process.env.TBL || 'gym-greybox-h/index.html,index.html').split(','))
+  for (const rel of (process.env.TBL || 'gym-rust/index.html,index.html').split(','))
     for (const [name, c] of Object.entries(set)) { const r = tableCheck(rel, c, process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : undefined); console.log(JSON.stringify({ table: rel, name, ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +v.toFixed(2)])) })); }
 }
 else if (cmd === 'confirm') {
   // the last check before feels go in the lab: fresh bot games (8 on the lab, 6 on the gym greybox), never used while searching
   const set = JSON.parse(fs.readFileSync(args[0], 'utf8')); BRUH_PUNCH = +args[1] || bruhBase().m.punch;
   for (const [name, c] of Object.entries(set)) {
-    const o = +process.env.SEEDOFF || 0, e = evaluate(c, { seeds: [1, 2, 3, 4, 5, 6, 7, 8].map(i => 1000 + o + i), secs: 200 }), g = tableCheck('gym-greybox-h/index.html', c, [1, 2, 3, 4, 5, 6].map(i => 2000 + o + i));
+    const o = +process.env.SEEDOFF || 0, e = evaluate(c, { seeds: [1, 2, 3, 4, 5, 6, 7, 8].map(i => 1000 + o + i), secs: 200 }), g = tableCheck('gym-rust/index.html', c, [1, 2, 3, 4, 5, 6].map(i => 2000 + o + i));
     const lifeS = clamp(1 - Math.abs(Math.log(g.life / 60)) / Math.log(4), 0, 1), flowS = clamp((g.flow - .4) / .4, 0, 1), skillS = Math.sqrt(clamp((g.nov - 10) / 20, 0, 1) * clamp((g.gap - 1) / 1.5, 0, 1));
     const gym = 100 * (.4 * lifeS + .3 * flowS + .3 * skillS) * (g.escapes ? .5 : 1);
     console.log(JSON.stringify({ name, c, combined: +(.75 * e.sc.total + .25 * gym).toFixed(1), lab: +e.sc.total.toFixed(1), gym: +gym.toFixed(1), sc: Object.fromEntries(Object.entries(e.sc).map(([k, v]) => [k, Math.round(v)])),
@@ -512,7 +512,7 @@ else if (cmd === 'h2h') {
     for (let i = 0; i < n; i++) {
       const sd = 50000 + (s0 + i) * 10;
       const h = flow(sd, 200), nv = flow(sd + 1, 200, 'novice'), sk = flow(sd + 2, 200, 'skilled', cs.plan);
-      Object.assign(LP, L.P0, c); const T = bootTable('gym-greybox-h/index.html');
+      Object.assign(LP, L.P0, c); const T = bootTable('gym-rust/index.html');
       const gh = tablePlay(T, sd + 5, 200, 'human'), gn = tablePlay(T, sd + 6, 200, 'novice'), gs = tablePlay(T, sd + 7, 200, 'skilled');
       setFeel(c);
       console.log(JSON.stringify({ name, seed: sd, lab: { flow: h.flow, dead: h.dead, dpm: h.drainsPerMin, act: h.actionPerMin, novDpm: nv.drainsPerMin, novPB: nv.perBall, skPB: sk.perBall, skDpm: sk.drainsPerMin, esc: h.escapes + nv.escapes + sk.escapes },
@@ -526,7 +526,7 @@ else if (cmd === 'kits') {
   const set = JSON.parse(fs.readFileSync(args[0], 'utf8')), s0 = +args[1], n = +args[2];
   const c0 = Object.fromEntries(Object.keys(L.P0).filter(k => k in LP).map(k => [k, LP[k]]));   // the core feel, from core/physics.js
   L.buildKit({}); BRUH_PUNCH = bruhBase().m.punch;
-  const T = bootTable('gym-greybox-h/index.html');
+  const T = bootTable('gym-rust/index.html');
   for (const [name, k0] of Object.entries(set)) {
     const { core, ...kit } = k0, c = Object.assign({}, c0, core);
     L.buildKit(kit);
@@ -557,7 +557,7 @@ else if (cmd === 'worker') {
     const e = evaluate(job.c, opts);
     const out = { id: job.id, c: job.c, total: e.sc.total, sc: e.sc, m: { roll: e.m.roll, control: e.m.control, escapes: e.m.escapes, gap: e.m.gap, novice: e.m.novice, skilled: e.m.skilled, punch: e.m.punch, moves: e.m.moves, cradle: e.m.cradle }, life: e.life };
     if (job.mode === 'high') {
-      const g = tableCheck('gym-greybox-h/index.html', job.c);
+      const g = tableCheck('gym-rust/index.html', job.c);
       const lifeS = clamp(1 - Math.abs(Math.log(g.life / 60)) / Math.log(4), 0, 1), flowS = clamp((g.flow - .4) / .4, 0, 1);
       const skillS = Math.sqrt(clamp((g.nov - 10) / 20, 0, 1) * clamp((g.gap - 1) / 1.5, 0, 1));
       out.gym = { ...g, score: 100 * (.4 * lifeS + .3 * flowS + .3 * skillS) * (g.escapes ? .5 : 1) };

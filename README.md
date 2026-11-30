@@ -6,7 +6,7 @@ Play: open `index.html` in a browser, or serve the folder (for example with GitH
 
 **Working on Bruhball (people and agents): read [ARCHITECTURE.md](ARCHITECTURE.md) first.** It says what goes in the shared Rust core, the shared standard, a table's data and a table's script, and the rules every table follows.
 
-The gym on the Rust core is `gym-rust/index.html`: the same table as the gym greybox (`gym-greybox-h/`), with its physics in `core-rs/`.
+The gym prototype is `gym-rust/index.html` (map H), with its physics on the Rust core in `core-rs/`. It is the only gym prototype; the JavaScript gym it was ported from (`gym-greybox-h/`) is retired.
 
 ## How it's made
 
@@ -69,16 +69,16 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 - **G-A-I-N-S** lanes raise the multiplier and start the shuffle lights. Grunt too much and the lunk alarm goes off.
 - Made by `tools/make-gym.py` with `tools/gym-layout.js` (the layout and floor heights), `tools/gym.js` (rules) and `tools/gymmezz.py` (the art, built on `tools/gymgame.py`). Re-render with `sh tools/render-gym.sh`, and test the physics with `node tools/test-gym.js gym` (needs `@napi-rs/canvas`).
 
-## Gym greybox H
+## Gym prototype (map H)
 
-`gym-greybox-h/index.html` is map H: G cleaned up and laid out like a real gym, so every shot is easy to read. It is the only gym prototype now; the earlier greyboxes (B, F and G) are in the git history and docs/history. The gym table with art and the H title screen link to each other. The plan is in `design/gym-greybox-H.png` (drawn by `tools/shotmap2.py H`).
+`gym-rust/index.html` is map H: G cleaned up and laid out like a real gym, so every shot is easy to read. It is the only gym prototype now; the earlier greyboxes (B, F and G) are in the git history and docs/history. The gym table with art and the H title screen link to each other. The plan is in `design/gym-greybox-H.png` (drawn by `tools/shotmap2.py H`).
 
 - **Zones:** floor signs name each part of the room: the CARDIO DECK upstairs, FREE WEIGHTS in the middle, the FRONT DESK (the TV) at the bottom and the TURF in the SLED lane.
 - **CARDIO DECK (upstairs):** one deck across the back with an angled front edge. Every stretch slopes down into an opening (a GAP on the left, the STAIRS in the middle, a GAP on the right), so a ball upstairs is back on the floor in about 1.1 s on average. The openings are open from above and solid from below. A MIRROR runs along the back wall (decoration only). The tire and the deck pop are gone.
-- **PULL-UP BAR (replaces the gym scale):** a little guy hangs from a bar on the back wall of the deck with a dip belt round his waist. A ball that comes down the plunge or off LEG DAY drops into the belt, he grunts out one pull-up with it dangling (about a second), then lets it drop back into play. Each catch is a rep; every 5 reps (`PULL_LUNK` in the code) sets off LUNK ALARM and moves you up a weight class (+1 multiplier, up to 5x). A soft plunge that lands in the belt is the skill shot.
+- **PULL-UP BAR (replaces the gym scale):** a little guy hangs from a bar on the back wall of the deck with a dip belt round his waist. A ball that comes down the plunge or off LEG DAY drops into the belt, he grunts out one pull-up with it dangling (about a second), then lets it drop back into play. Each catch is a rep; every 5 reps (`PULL_LUNK` in the code) sets off HUNK ALARM (the only thing that starts it) and moves you up a weight class (+1 multiplier, up to 5x). A soft plunge that lands in the belt is the skill shot.
 - **Ramps that never cross:** both left ramps now finish upstairs. LEG DAY (right flipper, the tall, long one) climbs straight up the left wall and drops the ball into the PULL-UP BAR's belt. CALF RAISE (right flipper, short and low) is a quick hop onto the left end of the deck, into the DUMBBELLS. BULK (left flipper) is unchanged and drops the ball into the ROWER.
 - **DUMBBELLS:** three stand-up dumbbells on a rack at the left end of the deck, far enough apart that a ball rolls between them. Knock all three for a DROP SET (15K, then 10K more each time).
-- **CHALK BUCKET (replaces the shaker):** same spot and same physics, at the side of a squat rack (floor art only). It catches the ball, puffs chalk and fires it sideways through the pops; it still starts PUMP PARTY multiball and LUNK ALARM.
+- **CHALK BUCKET (replaces the shaker):** same spot and same physics, at the side of a squat rack (floor art only). It catches the ball, puffs chalk and fires it sideways through the pops; it still starts PUMP PARTY multiball, and with all three DEADLIFT plates down it fires a POWER SET (a hard eject that pays double on the pops).
 - **Pops as weight plates:** the three pops are white 45 lb plates.
 - **Floor lamps:** an arrow in front of every shot. When the TV calls a shot in a PR attempt, an arrow on the TV points at it and that shot's lamp flashes; a ramp an inlane has lit glows steady.
 - **Speed bag and BENCH, moved:** both now hang on the right side of the floor, square on to a direct flipper shot, so a PR call for either has a clear shot of its own. A one-way BAG GUIDE at the foot of the SLED lane turns a ball coming down the lane (an orbit from the left, or a weak shot rolling back) onto the bag, so it swats it from above like the old speed bag; a ball going up the lane passes through it. The BENCH is bigger, drawn as a barbell on its rack, and its bar presses down and springs back.
@@ -86,8 +86,8 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 - **No endless loops:** a hidden one-way cover just above the DEADLIFT plates is steeper than they are, so a ball landing there slides straight off instead of stopping. (A ball that stopped there rolled off onto a grazing sling kick and could bounce sling to sling and back onto the plates forever.) `node tools/loop-gym.js gym-greybox-h 1920 1080 x 300` checks that no ball lives forever with no flips.
 - **No feel menu, no board shake:** the old screen-effect presets (Bruh, Arcade, Real, Deep fried) and their sliders are gone. The board never shakes or jolts; the phone still buzzes. The score sits straight on the table with a dark outline, with no band behind it.
 - Kept as they were in G: the ROWER, the SPOTTER, the TV and START, the DEADLIFT plates and the sounds.
-- Test with `node tools/test-greybox-h.js gym-greybox-h` (needs `@napi-rs/canvas`): every ramp landing upstairs and what it hits, the pull-up bar (reps, LUNK ALARM every 5) and its skill shot, the dumbbells and DROP SET, the chalk bucket eject and POWER SET, the circuit and multiball, the TV with all nine PR shots counting and a lamp for each, balls dropped all over the deck coming back down, spotter saves, a flipper sweep, a 2,400-drop trap hunt and the 30/60/144 Hz check.
-- Crash check with `node tools/test-audio-strict.js gym-greybox-h`. The headless tests run without sound, so this one turns on a strict fake sound card; it caught a rower stroke freezing the table.
+- Test with `node tools/test-greybox-h.js gym-rust` (needs `@napi-rs/canvas`): every ramp landing upstairs and what it hits, the pull-up bar (reps, HUNK ALARM every 5) and its skill shot, the dumbbells and DROP SET, the chalk bucket eject and POWER SET, the circuit and multiball, the TV with all nine PR shots counting and a lamp for each, balls dropped all over the deck coming back down, spotter saves, a flipper sweep, a 2,400-drop trap hunt and the 30/60/144 Hz check.
+- Crash check with `node tools/test-audio-strict.js gym-rust`. The headless tests run without sound, so this one turns on a strict fake sound card; it caught a rower stroke freezing the table.
 
 ## Ball feel lab
 
@@ -143,7 +143,7 @@ The board never shakes, jolts or freezes in the lab, so only the ball is judged;
 | `tools/trap-gym.js` | Drops balls all over the gym table and reports any spot where one sits still for 3 seconds |
 | `tools/shotmap2.py` | Draws the shot map for gym greybox H in the playable greybox's own coordinates (`python3 tools/shotmap2.py H design/gym-greybox-H.png`) |
 | `tools/loop-gym.js` | Endless-loop check for a gym table: balls dropped all over with no flips must all drain (exits 1 if one is still alive after 60 s) |
-| `tools/test-greybox-h.js` | Headless checks for gym greybox H: every ramp landing upstairs, the PULL-UP BAR and skill shot, the DUMBBELLS, the CHALK BUCKET, the TV PR attempts and floor lamps, multiball, spotter saves, a flipper sweep, a trap hunt, and the same result at 30, 60 and 144 Hz |
+| `tools/test-greybox-h.js` | Headless checks for the gym prototype (map H): every ramp landing upstairs, the PULL-UP BAR and skill shot, the DUMBBELLS, the CHALK BUCKET, the TV PR attempts and floor lamps, multiball, spotter saves, a flipper sweep, a trap hunt, and the same result at 30, 60 and 144 Hz |
 | `tools/test-audio-strict.js` | Crash check for greybox H with a fake Web Audio that throws on a bad value, the way iPad Safari does: rower strokes, ramps and random play must never stop the game loop |
 | `tools/test-gym.js` | Headless physics checks for the gym table: ramps, stairs, rail, turf lane, COOL DOWN onto the speed bag, bench, referee lights, treadmill, speed bag, LUNK ALARM |
 | `tools/render-gym.sh` | Renders the gym art and rebuilds its page |
@@ -160,3 +160,4 @@ Not built yet. Saved so they don't get lost.
 - **Mini-games:** triggered by combos on the table. Test pages live in `minigames/`.
 - **Ramp ideas:** a copper wire ramp, a spaghetti ramp, and a Cat 6 cable ramp split into its colored pairs. Early renders are in `mockups/remix/`.
 - **Ball ideas:** a meatball, and a COVID-19 virus ball.
+- **Gym art ideas (for the art pass, after the layout is final):** during HUNK ALARM the pull-up guy rips his shirt off and is suddenly super buff.
