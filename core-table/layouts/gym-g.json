@@ -1,0 +1,401 @@
+{
+ "script": "core-table/layouts/gym-g.js",
+ "names": {
+  "leftOrbit": "SLED PUSH",
+  "rightOrbit": "TIRE FLIP",
+  "plunger": "LEG PRESS",
+  "pops": "BARBELL",
+  "popsAt": [
+   158,
+   392
+  ],
+  "topLanes": "SQUAT RACKS"
+ },
+ "hint": "HOLD TO CHARGE \u00b7 SOFT FOR THE DECK, FULL FOR THE RACKS",
+ "lanes": {
+  "top": 196,
+  "bottom": 250,
+  "inner": 84
+ },
+ "topLanes": {
+  "xs": [
+   128,
+   152
+  ],
+  "y0": 66,
+  "y1": 96,
+  "post": 2.5
+ },
+ "pops": [
+  {
+   "x": 152,
+   "y": 322,
+   "r": 12
+  },
+  {
+   "x": 132.3,
+   "y": 365.6,
+   "r": 12
+  },
+  {
+   "x": 183.7,
+   "y": 358.4,
+   "r": 12
+  }
+ ],
+ "deck": {
+  "label": "WOOD DECK",
+  "lx": 290,
+  "ly": 120,
+  "rail": [
+   [
+    196,
+    56
+   ],
+   [
+    196,
+    188
+   ],
+   [
+    244,
+    205.9
+   ],
+   "BAG",
+   [
+    270,
+    215.5
+   ],
+   [
+    326,
+    236.4
+   ],
+   "POLE",
+   [
+    352,
+    246
+   ]
+  ],
+  "gates": [
+   "BAG"
+  ],
+  "walls": [
+   [
+    [
+     244,
+     205.9
+    ],
+    [
+     244,
+     236
+    ]
+   ],
+   [
+    [
+     270,
+     215.5
+    ],
+    [
+     270,
+     236
+    ]
+   ]
+  ],
+  "wires": {
+   "POLE": {
+    "side": 1,
+    "ctrl": [
+     [
+      340,
+      246
+     ],
+     [
+      356,
+      266
+     ],
+     [
+      374,
+      292
+     ],
+     [
+      386,
+      322
+     ],
+     [
+      388,
+      430
+     ],
+     [
+      386,
+      500
+     ],
+     [
+      385.2,
+      553.6
+     ],
+     [
+      378,
+      569.1
+     ],
+     [
+      369,
+      573.4
+     ]
+    ]
+   }
+  }
+ },
+ "ramps": [
+  {
+   "name": "THE RIG",
+   "side": 0,
+   "mouth": [
+    144,
+    162,
+    440
+   ],
+   "h": 54,
+   "out": true,
+   "outV": [
+    0,
+    20
+   ],
+   "ctrl": [
+    [
+     153,
+     440
+    ],
+    [
+     132,
+     412
+    ],
+    [
+     110,
+     376
+    ],
+    [
+     102,
+     330
+    ],
+    [
+     118,
+     262
+    ],
+    [
+     142,
+     204
+    ],
+    [
+     180,
+     168
+    ],
+    [
+     218,
+     160
+    ]
+   ]
+  },
+  {
+   "name": "BOX JUMP",
+   "side": 1,
+   "mouth": [
+    288,
+    326,
+    290
+   ],
+   "h": 30,
+   "out": true,
+   "outV": [
+    40,
+    60
+   ],
+   "ctrl": [
+    [
+     307,
+     290
+    ],
+    [
+     309,
+     258
+    ],
+    [
+     298,
+     228
+    ],
+    [
+     272,
+     206
+    ],
+    [
+     252,
+     196
+    ]
+   ]
+  }
+ ],
+ "banks": [
+  {
+   "name": "LEFT BANK",
+   "label": "WEIGHT STACK",
+   "side": 0,
+   "flush": true,
+   "drop": true,
+   "x": 15,
+   "y": 318,
+   "u": [
+    0,
+    1
+   ],
+   "n": [
+    1,
+    0
+   ]
+  },
+  {
+   "name": "RIGHT BANK",
+   "label": "DUMBBELL RACK",
+   "side": 1,
+   "flush": true,
+   "round": 6,
+   "x": 418,
+   "y": 318,
+   "u": [
+    0,
+    1
+   ],
+   "n": [
+    -1,
+    0
+   ]
+  }
+ ],
+ "springs": [
+  {
+   "name": "SPEED BAG",
+   "x": 257,
+   "y": 254,
+   "r": 10,
+   "ax": 0,
+   "ay": -1,
+   "K": 380,
+   "lo": -6,
+   "hi": 8,
+   "e": 0.6,
+   "push": [
+    -45,
+    0
+   ],
+   "mount": [
+    257,
+    214
+   ],
+   "pts": 2500,
+   "out": 1.4,
+   "outV": [
+    -70,
+    40
+   ],
+   "outCap": "FLURRY",
+   "outPts": 25000,
+   "hide": true
+  },
+  {
+   "name": "BANDS",
+   "x": 332,
+   "y": 452,
+   "r": 11,
+   "ax": 0,
+   "ay": -1,
+   "K": 260,
+   "lo": -14,
+   "hi": 14,
+   "e": 0.62,
+   "push": [
+    -60,
+    120
+   ],
+   "pts": 250
+  }
+ ],
+ "swingers": [
+  {
+   "name": "REVERSE HYPER",
+   "px": 96,
+   "py": 410,
+   "len": 30,
+   "amp": 0.5,
+   "period": 1.9,
+   "r": 11,
+   "e": 0.55,
+   "pts": 250
+  }
+ ],
+ "scoops": [
+  {
+   "name": "PULL-UP BAR",
+   "look": "bar",
+   "x": 218,
+   "y": 160,
+   "r": 12,
+   "maxV": 900,
+   "hold": 1.0,
+   "pts": 5000,
+   "skill": 25000,
+   "ex": 207,
+   "ey": 214,
+   "vx": -40,
+   "vy": 80
+  },
+  {
+   "name": "CHALK BUCKET",
+   "x": 252,
+   "y": 456,
+   "r": 12,
+   "up": true,
+   "maxV": 1600,
+   "hold": 0.7,
+   "pts": 2500,
+   "ex": 244,
+   "ey": 444,
+   "vx": -400,
+   "vy": -580
+  }
+ ],
+ "spinners": [
+  {
+   "name": "TIRE FLIP",
+   "x0": 354,
+   "x1": 422,
+   "y": 228
+  }
+ ],
+ "kickbacks": [
+  {
+   "name": "SPOTTER",
+   "x": 26,
+   "y": 624
+  }
+ ],
+ "rollovers": [
+  {
+   "name": "LIFT",
+   "x": 158,
+   "y": 362,
+   "r": 8,
+   "pts": 7500
+  }
+ ],
+ "tv": {
+  "x": 218,
+  "y": 606,
+  "w": 84,
+  "h": 30,
+  "label": "FRONT DESK"
+ },
+ "arrows": [
+  "THE RIG",
+  "TIRE FLIP",
+  "BOX JUMP",
+  "SLED PUSH"
+ ],
+ "help": "<b>Chalk up</b> at the bucket to start a meet: three attempts, each heavier and on a shorter clock. Opener: <b>THE LIFT</b> (thread the left flipper through the barbell's plates). Second: <b>SLED PUSH</b>, then the lift. Third: a pull-up off <b>THE RIG</b>, then the lift. All three is a MEET PR. <b>3 pull-ups</b> sound the HUNK ALARM (two balls, every ramp a jackpot). Clear the <b>weight stack</b> to open the speed bag for one flurry; clear the <b>dumbbell rack</b> to relight the spotter. The arrows between the slings point at every shot: gold is the goal, blue is lit."
+}

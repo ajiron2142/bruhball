@@ -144,7 +144,34 @@ Bots (12 seeds, 3 min): skilled 142k a minute, masher 87k, skill gap 1.63, no st
 Rebel's feedback: didn't like it. Gym E came out of the menu and the game (`gym-e/` deleted); its layout and rules
 files stay as history.
 
-### Gym F: the gym prototype rebuilt on the template (2026-11-30, test table)
+### Gym G: Bruh Barbell Club (2026-11-30, test table)
+
+`core-table/layouts/gym-g.json` plus `core-table/layouts/gym-g.js`, built into `gym-g/` (rebuild with
+`node tools/layout-page.js core-table/layouts/gym-g.json gym-g "Gym G · Bruh Barbell Club" bruhball-gym-g-best`).
+Rebel picked this design after the three-concept pass and asked for it as the test table in Gym F's place, greybox
+only. Gym F's page is gone; its layout files stay. Stills: `docs/history/` 31 and 32.
+
+- One commercial powerlifting gym seen from above: turf orbit round the walls (SLED PUSH left, TIRE FLIP right), a
+  wood-deck mezzanine in the back-right corner with the pull-up guy on its edge, squat racks (top lanes), a lifting
+  platform mid-floor with the barbell's plates as the pops, the weight stack (drop targets) on the left wall and the
+  dumbbell rack on the right. One gym object per toy.
+- THE LIFT: a rollover lamp between the plates, square to the left flipper's line.
+- MEET: the chalk bucket starts it. Opener: LIFT, 135 lb, 30 s. Second: SLED PUSH then LIFT, 225 lb, 26 s. Third: a
+  pull-up off THE RIG then LIFT, 315 lb, 22 s. All three is a MEET PR (150,000). A missed clock is NO LIFT; chalk up
+  again to retry the same attempt.
+- HUNK ALARM: 3 pull-ups, second ball, ramps and orbits pay a jackpot. Weight stack opens the speed bag's gate under
+  the deck rail for one flurry. Dumbbell rack relights the spotter.
+- Landscape is the main way to play, so while aiming only the slings and flippers show. Every main shot has an arrow
+  in a fan between the slings, aimed down its line: gold is the meet's goal (with a countdown ring and a tag), blue is
+  the lit arrow, grey is off, and CHALK blinks while no meet is running. A hairline timer runs along the top edge of
+  the screen while a clock is live, and a ring counts down round the goal's real target. The TV sits under the fan
+  and only reacts (LIGHT WEIGHT!, GOOD REP, NO LIFT). Tables with no timed goal leave the timer and rings out.
+
+Bots (12 seeds, 3 min): skilled 204k a minute, masher 140k, skill gap 1.46, skilled ball 64 s, no stuck balls.
+Most-hit for the masher: TIRE FLIP 22%, bands 16%. The reverse hyper and bands score 250 a hit so aimed shots pay.
+The speed bag almost never fires in bot play (the deck route rarely crosses its gate), so it is a rare treat.
+
+### Gym F: the gym prototype rebuilt on the template (2026-11-30, replaced by Gym G)
 
 `core-table/layouts/gym-f.json` plus `core-table/layouts/gym-f.js`, built into `gym-f/`. Rebel asked to go back to the
 original gym prototype (`gym-rust/`, left untouched) as the baseline and bring it up to everything agreed since. Same
