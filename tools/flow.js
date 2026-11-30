@@ -20,7 +20,8 @@ let canvasLib = null; try { canvasLib = require('@napi-rs/canvas'); } catch (_) 
 
 function boot(rel, layout, W = 1920, H = 1080) {
   const dir = path.join(ROOT, rel), html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
-  const js = /<script>([\s\S]*?)<\/script>/.exec(html)[1];
+  // the table's own script is the last inline one; any before it (a generated test table's built-in layout) run first
+  const inl = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]), js = inl[inl.length - 1];
   const nop = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : nop, apply: () => nop, set: () => true });
   const cv = canvasLib ? canvasLib.createCanvas(W, H) : { getContext: () => nop };
   cv.style = {}; cv.addEventListener = () => {};
@@ -35,6 +36,7 @@ function boot(rel, layout, W = 1920, H = 1080) {
   Object.defineProperty(global, 'navigator', { value: { userAgent: 'node' }, configurable: true });
   Object.defineProperty(global, 'performance', { value: { now: () => 0 }, configurable: true });
   delete global.BB; global.CORE_LAYOUT = layout || undefined;
+  if (!layout) for (const pre of inl.slice(0, -1)) (0, eval)(pre);
   global.BB_CORE_WASM = fs.readFileSync(path.join(ROOT, 'core', 'bruhcore.wasm'));
   for (const m of html.matchAll(/<script src="([^"]+)"><\/script>/g)) (0, eval)(fs.readFileSync(path.join(dir, m[1].split('?')[0]), 'utf8'));
   (0, eval)('(function () {\n' + js + '\n})()');
