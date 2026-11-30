@@ -242,8 +242,7 @@ function buildKit(k) {
   KIT = BB.lower(k);
   for (let i = segs.length - 1; i >= 0; i--) if (segs[i].kit) segs.splice(i, 1);
   const rest = segs.splice(KIT_AT);
-  for (const w of KIT.walls) seg(w[0], w[1], w[2], w[3], Object.assign({ kit: true }, w[4]));
-  KIT.slings.forEach((q, i) => { Object.assign(SLING[i], q); seg(...q.A, ...q.B, { e: .4, kit: true }); seg(...q.B, ...q.C, { e: .4, kit: true }); seg(...q.C, ...q.A, { kind: 'sling', id: i, e: 0.5, kit: true }); });
+  BB.addSlings(KIT, seg, { kit: true }).forEach((q, i) => { const { flash, cool } = SLING[i]; Object.assign(SLING[i], q, { flash, cool }); });   // walls and the standard flush slings
   segs.push(...rest);
   KIT.flips.forEach((q, i) => { Object.assign(FLIP[i], q); FLIP[i].a = q.rest; FLIP[i].w = 0; });
   BR0 = BRMAX = KIT.br;
@@ -614,8 +613,8 @@ function drawWorld() {
   label('LOOP', 44, 322, 6); label('LOOP', 392, 322, 6);
   label('FEEL LAB', 218, 470, 13, '#cfcbc0');
   label(FEELS[feelI].name, 218, 488, 7, '#b4ada0');
-  for (const s of segs) { if (!s.draw || !s.on) continue; line([[s.ax, s.ay], [s.bx, s.by]], s.t * 2, s.kind === 'gate' ? '#8d8e98' : C.wall); }
-  for (const s of SLING) poly([s.A, s.B, s.C], s.flash > 0 ? '#ffffff' : C.block);
+  for (const s of SLING) poly(s.poly, C.block);   // the flush slings: plastic first, edges on top
+  for (const s of segs) { if (!s.draw || !s.on) continue; line([[s.ax, s.ay], [s.bx, s.by]], s.t * 2, s.kind === 'gate' ? '#8d8e98' : s.kind === 'sling' && SLING[s.id].flash > 0 ? '#ffffff' : C.wall); }
   for (const P of POPS) {
     const f = P.flash > 0;
     g.beginPath(); g.arc(P.x, P.y, P.r, 0, 6.29); g.fillStyle = f ? '#fff6c8' : '#f1efe9'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = f ? '#c77800' : '#7d7f88'; g.stroke();

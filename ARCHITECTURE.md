@@ -32,6 +32,11 @@ greybox blocks), but the hitboxes come from the core and the data, never from th
      and `core/physics.js`, and the two must agree.
    - **Flippers: STANDARD** (Slim+ in the lab): `BB.STANDARD` in `core/kit.js`. Every table builds its flippers,
      inlanes and slings from it.
+   - **Slings: flush** (picked by Rebel, 2026-11-30): rounded tip (radius 7), filled solid out to the outlane post,
+     the roof running straight on from the kick edge to the top of the post, every edge one wall width (3), so the
+     outline has no step or sliver and the drawing is the hitbox. `KIT.flush` in `core/kit.js` holds the points and
+     `BB.addSlings(KIT, seg)` builds them. In use on the gym prototype (`gym-rust/`) and the feel lab; the art tables
+     (Bruh, gas station, stonks, gym art) still have the old triangle slings and switch when their art is redone.
    - **Camera: Centre** (`core/camera.js`). It moves up and down only, with no zoom, and the whole table width
      always fits.
    - **The board never shakes or jolts**, on any table (`shake()` and `kick()` are no-ops); no hit-freeze in anything

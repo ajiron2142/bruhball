@@ -159,12 +159,9 @@ chain([[XR, 110], [XR, 690]], { t: 3 });
 chain([[XLANE, 672], [XLANE, 140]], { t: 2 });
 const GATE = seg(XLANE, 140, XR, 126, { oneway: true, kind: 'gate', t: 1, e: 0.2 });
 const plSeg = seg(XLANE, 664, XR, 664, { kind: 'plunger', e: 0.05, t: 2, draw: false });
-// outlane posts, the inlanes running straight down onto the flippers, and the roofs over the gaps between the posts
-// and slings (too narrow for a ball, so it rolls on)
-for (const w of KIT.walls) seg(...w);
-// slingshots (kick edge last)
-const SLING = KIT.slings.map(q => ({ A: q.A, B: q.B, C: q.C }));
-SLING.forEach((s, i) => { seg(...s.A, ...s.B, { e: .4 }); seg(...s.B, ...s.C, { e: .4 }); s.kick = seg(...s.C, ...s.A, { kind: 'sling', id: i, e: 0.5 }); s.flash = 0; s.cool = 0; });
+// the kit's lower walls (outlane posts, inlanes straight down onto the flippers) and the standard flush slings:
+// rounded tip, filled solid out to the post, the roof running straight on from the kick edge (core/kit.js)
+const SLING = BB.addSlings(KIT, seg);
 
 // ORBIT LANES: SPIN CLASS on the left, SLED on the right. A ball that reaches the top of a lane fast enough rides
 // round under the cabinet roof and comes down the other lane; a weak one rolls back down the lane it went up.
@@ -1159,14 +1156,14 @@ function drawWorld() {
   drawLamps();
   // ramp mouths: solid blocks
   for (const P of BLOCKS) poly(P, '#8d8f97');
+  // slings: the plastic first, so its edges are drawn on top as walls and the whole sling reads as one flush piece
+  for (const s of SLING) poly(s.poly, C.block);
   // walls
   for (const s of segs) {
     if (!s.draw || !s.on) continue;
     const col = s.kind === 'gate' ? '#8d8e98' : s.kind === 'sling' ? (SLING[s.id].flash > 0 ? '#ffffff' : C.wall) : C.wall;
     line([[s.ax, s.ay], [s.bx, s.by]], s.t * 2, col);
   }
-  // slings
-  for (const s of SLING) poly([s.A, s.B, s.C], s.flash > 0 ? '#ffffff' : C.block);
   // DEADLIFT plates
   for (const p of PLATES) {
     const k = 1 - p.fall;

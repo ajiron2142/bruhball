@@ -60,7 +60,41 @@
     ];
     // inlane: where the left guide ends on the flipper (the right one is its mirror), for tables whose inlane starts
     // somewhere else (the tables without outlanes run it from the side wall)
-    return { K, br: K.br, walls, slings, flips, inlaneEnd: [GE, M(GE)], feed: { L: feed, R: [436 - feed[0], feed[1], -ux, uy] } };
+    return { K, br: K.br, walls, slings, flips, inlaneEnd: [GE, M(GE)], feed: { L: feed, R: [436 - feed[0], feed[1], -ux, uy] }, flush: flushen(walls, slings[0], M) };
+  }
+  // THE FLUSH SLING (the standard look and hitbox since 2026-11-30): the tip rounded off (radius 7), the sling filled
+  // solid out to its outlane post, and the roof running straight on from the kick edge to the top of the post, so the
+  // post, the roof and the kick edge read as one outline, all one wall width (3), with no step or sliver between them.
+  // Physics and drawing come from the same points: walls (replaces the kit's own), and for each sling its kick edge,
+  // the arc round the tip, its back edge down to the post, and the outline to fill.
+  function flushen(walls, q, M) {
+    const R = 7, T = 3, { A, B, C } = q, GX = walls[0][0];
+    const u1 = norm([B[0] - C[0], B[1] - C[1]]), u2 = norm([A[0] - C[0], A[1] - C[1]]);
+    const th = Math.acos(u1[0] * u2[0] + u1[1] * u2[1]), d = R / Math.tan(th / 2), bis = norm([u1[0] + u2[0], u1[1] + u2[1]]), k = R / Math.sin(th / 2);
+    const c = [C[0] + bis[0] * k, C[1] + bis[1] * k], p1 = [C[0] + u1[0] * d, C[1] + u1[1] * d], p2 = [C[0] + u2[0] * d, C[1] + u2[1] * d];
+    let a1 = Math.atan2(p1[1] - c[1], p1[0] - c[0]), a2 = Math.atan2(p2[1] - c[1], p2[0] - c[0]);
+    while (a2 - a1 > Math.PI) a2 -= 2 * Math.PI; while (a1 - a2 > Math.PI) a2 += 2 * Math.PI;
+    const arc = [0, 1, 2, 3, 4, 5, 6].map(j => [c[0] + Math.cos(a1 + (a2 - a1) * j / 6) * R, c[1] + Math.sin(a1 + (a2 - a1) * j / 6) * R]);
+    const top = A[1] + (GX - A[0]) * (A[1] - C[1]) / (A[0] - C[0]);          // the kick edge's line, carried on to the post
+    const ey = B[1] + (GX - B[0]) * (C[1] - B[1]) / (C[0] - B[0]);           // the back edge's line, down to the post
+    const L = { A, B, C, kick: [p2, A], arc, back: [p1, [GX, ey]], poly: [[GX, top], A, ...arc.slice().reverse(), [GX, ey]] };
+    const Rt = { A: M(A), B: M(B), C: M(C), kick: [M(p2), M(A)], arc: arc.map(M), back: [M(p1), M([GX, ey])], poly: L.poly.map(M) };
+    const post = [GX, top, GX, walls[0][3], { t: T }], roof = [GX, top, A[0], A[1], { t: T }], mw = w => { const a = M([w[0], w[1]]), b = M([w[2], w[3]]); return [a[0], a[1], b[0], b[1], w[4]]; };
+    return { walls: [post, walls[1], mw(post), walls[3], roof, mw(roof)], slings: [L, Rt] };
+  }
+  function norm(v) { const l = Math.hypot(v[0], v[1]); return [v[0] / l, v[1] / l]; }
+  // Builds a table's lower walls and flush slings with the table's own seg(), and returns its SLING list (each with
+  // its kick seg, flash and cooldown). extra: options added to every seg (the feel lab tags its kit segs).
+  function addSlings(KIT, seg, extra = {}) {
+    const o = x => Object.assign({}, extra, x);
+    for (const w of KIT.flush.walls) seg(w[0], w[1], w[2], w[3], o(w[4]));
+    return KIT.flush.slings.map((q, i) => {
+      const s = Object.assign({}, q, { flash: 0, cool: 0 });
+      s.kick = seg(...q.kick[0], ...q.kick[1], o({ kind: 'sling', id: i, e: 0.5, t: 3 }));
+      for (let j = 0; j < 6; j++) seg(...q.arc[j], ...q.arc[j + 1], o({ e: .4, t: 3 }));
+      seg(...q.back[0], ...q.back[1], o({ e: .4, t: 3 }));
+      return s;
+    });
   }
   // A kit has to be a real pinball bottom: a ball fits down the middle between the resting tips (so it can drain),
   // fits in the inlanes, and the sling stays clear of the flipper. A kit that breaks one of these isn't a kit.
@@ -73,5 +107,5 @@
     if (K.br > 9) bad.push('ball too big for the plunger lane');
     return bad;
   }
-  window.BB = Object.assign(window.BB || {}, { KIT0, STANDARD, lower, checkKit: check });
+  window.BB = Object.assign(window.BB || {}, { KIT0, STANDARD, lower, addSlings, checkKit: check });
 })();
