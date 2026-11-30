@@ -4,7 +4,8 @@
 // Usage: node tools/test-audio-strict.js gym-greybox-h
 const fs=require('fs'),path=require('path');const {createCanvas,DOMMatrix:NDM}=require('@napi-rs/canvas');
 const dir=process.argv[2]||'gym-greybox-h',W=1920,H=1080;
-const js=/<script>([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(dir,'index.html'),'utf8'))[1];
+const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
+const js=/<script>([\s\S]*?)<\/script>/.exec(html)[1];
 function el(id){return {id,hidden:false,style:{},textContent:'',listeners:{},addEventListener(t,f){(this.listeners[t]=this.listeners[t]||[]).push(f)},focus(){},click(){for(const f of this.listeners.click||[])f({})}};}
 const els={};const cv=createCanvas(W,H);cv.style={};cv.addEventListener=()=>{};els['#cv']=cv;
 global.window=global;global.innerWidth=W/2;global.innerHeight=H/2;global.devicePixelRatio=2;
@@ -17,6 +18,7 @@ const bad=[];const chk=(n,v)=>{if(!Number.isFinite(v)){bad.push(n);throw new Typ
 const P=()=>({value:1,setValueAtTime(v){chk('setValueAtTime',v)},exponentialRampToValueAtTime(v){chk('exponentialRamp',v);if(v<=0)throw new RangeError('ramp to 0')},linearRampToValueAtTime(v){chk('linearRamp',v)}});
 const N=()=>({connect(){},start(){},stop(){},frequency:P(),gain:P(),Q:P(),threshold:P(),ratio:P(),attack:P(),release:P(),type:''});
 global.AudioContext=function(){return {state:'running',currentTime:0,sampleRate:8000,destination:{},resume(){},createGain:N,createOscillator:N,createBiquadFilter:N,createDynamicsCompressor:N,createBufferSource:N,createBuffer:(c,n)=>({getChannelData:()=>new Float32Array(n)})};};
+for(const m of html.matchAll(/<script src="([^"]+)"><\/script>/g))(0,eval)(fs.readFileSync(path.join(dir,m[1].split('?')[0]),'utf8'));   // the shared core scripts first (physics, kit, camera)
 eval(js.replace("'use strict';",""));
 audioOn();   // the same unlock a first tap does
 const B=window.__BB,F=1/120;

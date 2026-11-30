@@ -23,7 +23,7 @@ The gym on the Rust core is `gym-rust/index.html`: the same table as the gym gre
 - **Inlanes:** rolling over one lights the opposite ramp for double points.
 - **SUS targets:** light all three letters for a bonus and a chaos event.
 - **Skins:** clean white flippers and a pearl ball by default. Hit 3 ramps in one game to unlock hot dog flippers, and reach fry level 3 to unlock the googly-eyed ball. Swap them on the title screen.
-- **Inlanes:** each inlane wall ends in a short bridge onto the top of its flipper, so a slow ball rolls onto the flipper instead of resting in the crease between them. All four tables have it.
+- **Inlanes:** each inlane runs in one straight line onto its flipper (the shared standard), so a slow ball rolls straight on with no bump or shelf. Every table has it.
 - **Pop bumpers:** ring lights with a phone clamped in the middle. They glow softly and flash bright when hit, with a camera shutter sound.
 - **Deep fry:** each fry level multiplies score (x1, x2, x4, x7, x12). The table gets harder to see and the sound gets crunchier as it fries, with a limiter so it never gets too loud. On this table there is no cap: past five fries it keeps going as a joke (x18, x27 and up, more crust and stickers, a new line each time), while the ball and flippers stay drawn clean on top so it is still playable, and nothing new flashes. The themed tables still top out at five.
 - Plus the original toys: YEET slings, BRUH lanes, NPC drop targets, the fidget spinner, W/L and camera standups, and the toilet drain.
@@ -81,9 +81,12 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 - **CHALK BUCKET (replaces the shaker):** same spot and same physics, at the side of a squat rack (floor art only). It catches the ball, puffs chalk and fires it sideways through the pops; it still starts PUMP PARTY multiball and LUNK ALARM.
 - **Pops as weight plates:** the three pops are white 45 lb plates.
 - **Floor lamps:** an arrow in front of every shot. When the TV calls a shot in a PR attempt, an arrow on the TV points at it and that shot's lamp flashes; a ramp an inlane has lit glows steady.
-- **Speed bag and BENCH, moved:** both now hang on the right side of the floor, square on to a direct flipper shot, so a PR call for either has a clear shot of its own; going round an orbit still reaches them as a harder route.
-- Kept as they were in G: the ROWER, the SPIN BIKE and both orbits, the SPOTTER, the TV and START, the DEADLIFT plates, the feel presets and the sounds.
-- Test with `node tools/test-greybox-h.js gym-greybox-h` (needs `@napi-rs/canvas`): every ramp landing upstairs and what it hits, the pull-up bar (reps, LUNK ALARM every 5) and its skill shot per preset, the dumbbells and DROP SET, the chalk bucket eject and POWER SET, the circuit and multiball, the TV with all nine PR shots counting and a lamp for each, balls dropped all over the deck coming back down, spotter saves, a flipper sweep per preset, a 2,400-drop trap hunt and the 30/60/144 Hz check.
+- **Speed bag and BENCH, moved:** both now hang on the right side of the floor, square on to a direct flipper shot, so a PR call for either has a clear shot of its own. A one-way BAG GUIDE at the foot of the SLED lane turns a ball coming down the lane (an orbit from the left, or a weak shot rolling back) onto the bag, so it swats it from above like the old speed bag; a ball going up the lane passes through it. The BENCH is bigger, drawn as a barbell on its rack, and its bar presses down and springs back.
+- **SPIN BIKE, moved left:** it now sits in the left orbit lane, which is called SPIN CLASS. The right lane is the SLED lane (with the TURF sign).
+- **No endless loops:** a hidden one-way cover just above the DEADLIFT plates is steeper than they are, so a ball landing there slides straight off instead of stopping. (A ball that stopped there rolled off onto a grazing sling kick and could bounce sling to sling and back onto the plates forever.) `node tools/loop-gym.js gym-greybox-h 1920 1080 x 300` checks that no ball lives forever with no flips.
+- **No feel menu, no board shake:** the old screen-effect presets (Bruh, Arcade, Real, Deep fried) and their sliders are gone. The board never shakes or jolts; the phone still buzzes. The score sits straight on the table with a dark outline, with no band behind it.
+- Kept as they were in G: the ROWER, the SPOTTER, the TV and START, the DEADLIFT plates and the sounds.
+- Test with `node tools/test-greybox-h.js gym-greybox-h` (needs `@napi-rs/canvas`): every ramp landing upstairs and what it hits, the pull-up bar (reps, LUNK ALARM every 5) and its skill shot, the dumbbells and DROP SET, the chalk bucket eject and POWER SET, the circuit and multiball, the TV with all nine PR shots counting and a lamp for each, balls dropped all over the deck coming back down, spotter saves, a flipper sweep, a 2,400-drop trap hunt and the 30/60/144 Hz check.
 - Crash check with `node tools/test-audio-strict.js gym-greybox-h`. The headless tests run without sound, so this one turns on a strict fake sound card; it caught a rower stroke freezing the table.
 
 ## Ball feel lab
@@ -101,7 +104,7 @@ The board never shakes, jolts or freezes in the lab, so only the ball is judged;
 `core/physics.js` holds the one ball and flipper feel every table plays with: old Grip (round 3's fixed Grip). Bruh, gas station, stonks, the gym table and gym greybox H all load it, and none of them changes it, so a flip, a bounce and a drop feel the same on every table. A table can still change how things look and its own toys (ramps, the BOUNCY and ZOOMIES events, ramp and tower gravity on the gym), just not the core feel. The lab keeps its own copy of Grip.
 
 - What lives there: gravity and drag, flipper swing and drop, flipper hits (bounce, slide loss, bite, power), wall bounce and grip, top speed, sling and pop kick.
-- Changes that came with it: the Bruh-style tables used to give walls a random bounce (0.75x to 1.3x each hit), which is gone, so a wall shot plays the same every time; and gym greybox H's panel no longer has physics knobs (snap, power, gravity, bounce): its presets only change screen effects now.
+- Changes that came with it: the Bruh-style tables used to give walls a random bounce (0.75x to 1.3x each hit), which is gone, so a wall shot plays the same every time; and gym greybox H's panel no longer has physics knobs (snap, power, gravity, bounce): its screen-effect presets went later too (Nov 30), so it has no feel menu at all.
 - `tools/make-gym.py`, `make-gas.py` and `make-stonks.py` point their tables at `../core/` for physics, the kit and the camera.
 - `node tools/feel-sim.js tables <set.json>` plays bots on the tables with any core settings (pick tables with `TBL=index.html,gym/index.html,...`) without changing the tables.
 
@@ -139,7 +142,8 @@ The board never shakes, jolts or freezes in the lab, so only the ball is judged;
 | `tools/gym-layout.js` | The gym table's layout, floor heights and ramps, spliced in by `make-gym.py` |
 | `tools/trap-gym.js` | Drops balls all over the gym table and reports any spot where one sits still for 3 seconds |
 | `tools/shotmap2.py` | Draws the shot map for gym greybox H in the playable greybox's own coordinates (`python3 tools/shotmap2.py H design/gym-greybox-H.png`) |
-| `tools/test-greybox-h.js` | Headless checks for gym greybox H: every ramp landing upstairs, the PULL-UP BAR and skill shot, the DUMBBELLS, the CHALK BUCKET, the TV PR attempts and floor lamps, multiball, spotter saves, a flipper sweep per feel preset, a trap hunt, and the same result at 30, 60 and 144 Hz |
+| `tools/loop-gym.js` | Endless-loop check for a gym table: balls dropped all over with no flips must all drain (exits 1 if one is still alive after 60 s) |
+| `tools/test-greybox-h.js` | Headless checks for gym greybox H: every ramp landing upstairs, the PULL-UP BAR and skill shot, the DUMBBELLS, the CHALK BUCKET, the TV PR attempts and floor lamps, multiball, spotter saves, a flipper sweep, a trap hunt, and the same result at 30, 60 and 144 Hz |
 | `tools/test-audio-strict.js` | Crash check for greybox H with a fake Web Audio that throws on a bad value, the way iPad Safari does: rower strokes, ramps and random play must never stop the game loop |
 | `tools/test-gym.js` | Headless physics checks for the gym table: ramps, stairs, rail, turf lane, COOL DOWN onto the speed bag, bench, referee lights, treadmill, speed bag, LUNK ALARM |
 | `tools/render-gym.sh` | Renders the gym art and rebuilds its page |

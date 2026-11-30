@@ -146,11 +146,11 @@ const FEELS = [
     v: { grav: 1.1, drag: .0427, ce: .0673, fmu: .325, ffr: .0039, fe: .301, up: 39.1, power: .995 },
     sc: { score: 86, total: 86, gym: 89, catch: 60, aim: 94, cradle: 63, moves: 19, roll: 80, nov: 25, gap: 4.9, punch: .96 } },
 ];
-// how each setting reads on screen, next to Bruh's
+// how each setting reads on screen, next to the old feel's
 const KNOB_NAMES = { grav: 'gravity', drag: 'air drag', qdrag: 'speed drag', maxv: 'top speed', up: 'flipper swing', down: 'flipper fall', ramp: 'flipper whip',
   fe: 'flipper bounce', ce: 'held-flipper bounce', ffr: 'flipper slide loss', fmu: 'flipper bite', power: 'flipper power', shot: 'shot floor', wallE: 'wall bounce', wallFr: 'wall grip', spin: 'ball spin', tip: 'tip power', slingK: 'sling kick', popK: 'pop kick' };
 const FEEL = { stop: 0, shake: 0, kick: 0 };   // no board shake, jolt or hit-freeze in the lab, so only the ball is judged (the bots score with all three off); phone vibration stays
-// The physics settings. P0 is Bruh exactly: the tables' own numbers. A feel only lists what it changes.
+// The physics settings. P0 is the old feel exactly (the tables' numbers before Grip). A feel only lists what it changes.
 const P0 = {
   grav: 1,      // gravity, times the tables' 620
   drag: .06,    // air drag per second, the same at every speed
@@ -739,7 +739,7 @@ const NUM_COLS = [
   ['catch', 'Catch', 0, 'hi', 'share of falling balls a held-up flipper catches'],
   ['moves', 'Moves', 0, 'hi', 'timing windows for passing the ball between flippers and drop catches'],
   ['roll', 'Rolls', 0, 'hi', 'how freely a ball rolls down a held flipper (100 = like a real ball)'],
-  ['punch', 'Punch', 2, null, 'how hard a flipper shot hits, against Bruh (1.00)'],
+  ['punch', 'Punch', 2, null, 'how hard a flipper shot hits, against the old feel (1.00)'],
 ];
 function numbersTable() {
   const T = KIT_TABLE; if (!T) return;

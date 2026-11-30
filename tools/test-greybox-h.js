@@ -2,7 +2,7 @@
 // (three ramps that all finish on the CARDIO DECK, REPS and SUPERSET, both orbits and the SPIN BIKE, the CHALK BUCKET into
 // the plates, DEADLIFT and LUNK ALARM with its power set, the PUMP PARTY circuit and multiball start to finish, the GYM
 // PULL-UP BAR and its skill shot, the DUMBBELLS and DROP SET, a full ROWER stroke, speed bag, spotter, a floor lamp for every
-// TV shot), sweeps real flipper shots per feel preset, hunts for traps, and checks the fixed step.
+// TV shot), sweeps real flipper shots, hunts for traps, and checks the fixed step.
 // Setup once: cd tools && npm install @napi-rs/canvas
 // Usage: node tools/test-greybox-h.js gym-greybox-h [width] [height] [screenshot prefix]
 const fs=require('fs'),path=require('path');const {createCanvas,DOMMatrix:NDM}=require('@napi-rs/canvas');
@@ -28,7 +28,6 @@ const run=(sec,f)=>{for(let i=0;i<sec*120;i++){B.update(F);const b=B.balls[0];if
 const r0=v=>Math.round(v);
 const what=process.argv[6]||'all';
 try{
- B.applyPreset('bruh');
  shot('title');
  B.startGame();for(let i=0;i<60;i++)B.update(F);shot('start');
  if(what==='all'||what==='shots'){
@@ -95,19 +94,19 @@ try{
   console.log('PR shots that count',ok+'/'+B.PR_SHOTS.length,'every one has a floor lamp',B.PR_SHOTS.every(([k])=>B.LAMPS.some(L=>L.keys.includes(k))));}
  // speed bag flurry doubles the spin bike
  {const S=B.SB;B.startGame();B.launch(1);B.update(F);S.flurry=3;S.flurryT=B.G.time;const b2=B.balls[0];b2.x=S.x-S.ax*40;b2.y=S.y-S.ay*40;b2.vx=S.ax*500;b2.vy=S.ay*500;b2.ramp=null;run(.4);console.log('4th quick hit doubles spin',B.G.spinBoostT>0);}
- // spotter: fire the save 60 times per feel, from all over the outlane, and check the ball always comes back into play
- {for(const pr of Object.keys(B.PRESETS)){B.applyPreset(pr);let back=0,kicks=0,again=0;
+ // spotter: fire the save 60 times, from all over the outlane, and check the ball always comes back into play
+ {{const pr='standard';let back=0,kicks=0,again=0;
   for(let k=0;k<60;k++){put(15+(k%12)*2,520,((k*7)%9-4)*25,150+(k%5)*80);B.SPOT.lit=true;let kicked=false,ok=false;
    run(6,(q,i)=>{if(!kicked&&!B.SPOT.lit)kicked=true;if(kicked&&!q.ramp&&q.x>80&&q.y<560){ok=true;return 1;}});
    if(kicked)kicks++;if(ok){back++;if(run(1,q=>q.x<40&&q.y>560?1:null)===1)again++;}}
-  console.log('spotter',pr,'saves',kicks,'back in play',back,'fell straight back down the outlane',again);}B.applyPreset('bruh');
+  console.log('spotter',pr,'saves',kicks,'back in play',back,'fell straight back down the outlane',again);}
   const b2=put(26,560,0,200);B.SPOT.lit=false;const r=run(2);console.log('unlit spotter: ball',r);}
  // skill shot: which plunges drop into the belt
- {for(const pr of Object.keys(B.PRESETS)){B.applyPreset(pr);let s='';for(let p=0;p<=1.001;p+=.05){B.startGame();B.update(F);B.launch(p);const sc=B.G.score;let hit=false;for(let i=0;i<4*120;i++){B.update(F);if(B.G.score>=sc+25000){hit=true;break;}if(B.G.skillT<=0)break;}s+=hit?'*':'.';}console.log('plunge 0..1 skill shot',pr,s);}B.applyPreset('bruh');}
+ {{const pr='standard';let s='';for(let p=0;p<=1.001;p+=.05){B.startGame();B.update(F);B.launch(p);const sc=B.G.score;let hit=false;for(let i=0;i<4*120;i++){B.update(F);if(B.G.score>=sc+25000){hit=true;break;}if(B.G.skillT<=0)break;}s+=hit?'*':'.';}console.log('plunge 0..1 skill shot',pr,s);}}
  }
  if(what==='all'||what==='sweep'){
- // real flipper shots per preset: feed from each inlane, flip after a delay, record where it goes
- for(const pre of Object.keys(B.PRESETS)){B.applyPreset(pre);
+ // real flipper shots: feed from each inlane, flip after a delay, record where it goes
+ {const pre='standard';
  const feeds=[['left',58,570,.892,.452,'L'],['right',380,568,-.892,.452,'R']];
  for(const [nm,x,y,ux,uy,side] of feeds){const res={};
   for(let d=.30;d<=.80;d+=.005){const b=put(x,y,ux*260,uy*260);B.keys.L=B.keys.R=false;let out='drain/none',flipped=false,t0=-1;
@@ -117,7 +116,6 @@ try{
      if(B.PLATES.some(p=>!p.s.on))return 'plate';if(B.SB.hits>sb0)return 'bag';if(B.BENCH.hits>bn0)return 'bench';if(B.ROW.hits>md0)return 'row';return null;});
    B.keys.L=B.keys.R=false;out=r||out;res[out]=(res[out]||0)+1;}
   console.log(pre,nm,JSON.stringify(res));}}
- B.applyPreset('bruh');
  }
  if(what==='all'||what==='trap'){
  // trap hunt: drop balls all over with random speed, tap flippers now and then, look for a ball that stops moving

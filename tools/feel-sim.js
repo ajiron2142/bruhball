@@ -486,9 +486,9 @@ else if (cmd === 'lab') { bruhBase(); for (const F of L.FEELS) { const r = evalu
 else if (cmd === 'tables') {
   // a set of feels {"NAME": {settings}} on the gym greybox and the Bruh table
   const set = JSON.parse(fs.readFileSync(args[0], 'utf8'));
-  // TBL=a/index.html,b/index.html picks other tables
+  // TBL=a/index.html,b/index.html picks other tables; SEEDS=1,2,3,... plays more (or other) games than the default 7,99,123
   for (const rel of (process.env.TBL || 'gym-greybox-h/index.html,index.html').split(','))
-    for (const [name, c] of Object.entries(set)) { const r = tableCheck(rel, c); console.log(JSON.stringify({ table: rel, name, ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +v.toFixed(2)])) })); }
+    for (const [name, c] of Object.entries(set)) { const r = tableCheck(rel, c, process.env.SEEDS ? process.env.SEEDS.split(',').map(Number) : undefined); console.log(JSON.stringify({ table: rel, name, ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +v.toFixed(2)])) })); }
 }
 else if (cmd === 'confirm') {
   // the last check before feels go in the lab: fresh bot games (8 on the lab, 6 on the gym greybox), never used while searching

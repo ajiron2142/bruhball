@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap">
 <style>
 /* Gym table, greybox H (G cleaned up and laid out like a gym: a CARDIO DECK upstairs, FREE WEIGHTS in the middle, the FRONT DESK at the bottom): plain blocks so the shots, toys and flow can be judged
-   before any art. One full-screen canvas; HTML panels for title, pause, the feel panel and game over.
+   before any art. One full-screen canvas; HTML panels for title, pause and game over.
    A single neutral look on purpose (it is a block-out), so it ignores light/dark themes and sets every color itself. */
 :root{
   --ink:#1d1d22; --panel:#2a2a31; --line:#4a4a55; --text:#f1f0ec; --muted:#b9b8c2; --toy:#9a6cf0; --hot:#e0b84a; --red:#d9483b;
@@ -43,10 +43,6 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:
 .btn{flex:1 1 auto;font-family:var(--ui);font-weight:600;font-size:16px;color:#16161a;background:var(--text);border:0;border-radius:8px;min-height:46px;padding:8px 14px;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
 .btn:active{transform:translateY(1px)}
 .btn.alt{background:var(--toy);color:#fff}
-.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.presets .btn{min-height:38px;font-size:13px;padding:4px 6px;flex:none}
-.presets .btn.on{background:var(--toy);color:#fff;font-weight:600}
-.presetNote{font-size:12px;color:var(--muted);margin:0;min-height:2.6em}
 .btn.dim{background:#3a3a44;color:var(--text);font-weight:400;font-size:15px;min-height:42px}
 .btn:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 .help{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.35;color:var(--muted)}
@@ -55,12 +51,6 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:
 .stat span:last-child{color:var(--text);font-weight:600}
 .note{font-size:13px;color:var(--muted);margin:0;text-wrap:pretty}
 .keys{font-size:12px;color:#8d8c97}
-.feel{display:flex;flex-direction:column;gap:10px}
-.knob{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;font-size:14px}
-.knob label{color:var(--text);font-weight:600}
-.knob output{color:var(--hot);font-variant-numeric:tabular-nums;font-weight:600;min-width:6ch;text-align:right}
-.knob small{grid-column:1/-1;color:var(--muted);font-size:12px}
-.knob input{grid-column:1/-1;width:100%;accent-color:var(--toy);margin:2px 0 0}
 .turn{display:none;font-size:14px;color:var(--hot);margin:0}
 @media (orientation:portrait) and (max-width:599px){ .turn{display:block} }
 @media (hover:none){ .keys{display:none} }
@@ -95,11 +85,8 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:
       <li class="more"><b>Drop the three DEADLIFT plates</b> (low left), then sink the CHALK BUCKET: LUNK ALARM, and a power shot through the plates.</li>
       <li class="more"><b>Knock all three DUMBBELLS</b> upstairs for a DROP SET. When the TV calls a shot, it points at it and that shot's floor lamp flashes.</li>
     </ul>
-    <div class="presets" role="group" aria-label="Feel"><button class="btn dim" type="button" data-preset="bruh">Bruh</button><button class="btn dim" type="button" data-preset="arcade">Arcade</button><button class="btn dim" type="button" data-preset="real">Real</button><button class="btn dim" type="button" data-preset="fried">Deep fried</button></div>
-    <p class="presetNote"></p>
     <div class="stat"><span>Best aura</span><span id="bestTitle">0</span></div>
-    <div class="row"><button class="btn" id="playBtn" type="button">Play</button>
-    <button class="btn alt" id="feelTitle" type="button">Feel</button></div>
+    <div class="row"><button class="btn" id="playBtn" type="button">Play</button></div>
     <div class="row"><a class="btn dim" href="../gym/index.html">Gym table with art</a><a class="btn dim" href="../gym-greybox-h/index.html">Same gym, JavaScript core</a><a class="btn dim" href="../index.html">Main table</a></div>
     <button class="btn dim fsBtn" id="fsTitle" type="button">Fullscreen</button>
     <p class="note fsnote" hidden></p>
@@ -111,8 +98,7 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:
 <div class="overlay" id="pause" hidden>
   <div class="card">
     <h2>Paused</h2>
-    <div class="row"><button class="btn" id="resumeBtn" type="button">Resume</button>
-    <button class="btn alt" id="feelPause" type="button">Feel</button></div>
+    <div class="row"><button class="btn" id="resumeBtn" type="button">Resume</button></div>
     <div class="row">
       <button class="btn dim" id="soundBtn" type="button">Sound on</button>
       <button class="btn dim" id="buzzBtn" type="button">Vibration on</button>
@@ -120,18 +106,6 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:
       <button class="btn dim" id="quitBtn" type="button">Quit</button>
     </div>
     <p class="note fsnote" hidden></p>
-  </div>
-</div>
-
-<div class="overlay" id="feelPanel" hidden>
-  <div class="card">
-    <h2>Feel</h2>
-    <div class="presets" role="group" aria-label="Feel preset"><button class="btn dim" type="button" data-preset="bruh">Bruh</button><button class="btn dim" type="button" data-preset="arcade">Arcade</button><button class="btn dim" type="button" data-preset="real">Real</button><button class="btn dim" type="button" data-preset="fried">Deep fried</button></div>
-    <p class="presetNote"></p>
-    <p class="note">Screen effects only: the ball and flippers play the same on every table. Pick a preset, then fine-tune with the sliders. Changes apply straight away and are kept on this device.</p>
-    <div class="feel" id="knobs"></div>
-    <div class="row"><button class="btn" id="feelBack" type="button">Back</button>
-    <button class="btn dim" id="feelReset" type="button">Reset to default</button></div>
   </div>
 </div>
 
@@ -155,32 +129,6 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
 const FONT = "Anton, Impact, 'Arial Black', sans-serif", UIF = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
-
-/* ================= feel knobs ================= */
-// Screen effects only: every knob is a multiplier on the tuned default (1 = as designed). Saved per device.
-// The ball and flipper physics are the same on every table and live in core/physics.js, so there are no physics knobs here.
-const KNOBS = [
-  { k: 'stop', name: 'Hit-stop', min: 0, max: 3, step: .1, fmt: v => Math.round(30 * v) + ' ms', help: 'The freeze on a big hit. Shown for a pop bumper; LUNK and slings scale with it.' },
-  { k: 'shake', name: 'Screen shake', min: 0, max: 3, step: .1, fmt: v => v.toFixed(1) + 'x', help: 'Random rattle of the view on hits.' },
-  { k: 'kick', name: 'Screen kick', min: 0, max: 3, step: .1, fmt: v => v.toFixed(1) + 'x', help: 'One sharp jolt of the view in the direction of the hit.' },
-];
-const FEEL = {}; for (const q of KNOBS) FEEL[q.k] = 1;
-try { const s = JSON.parse(lsGet('bruhball-greybox-feel') || '{}'); for (const q of KNOBS) if (typeof s[q.k] === 'number' && isFinite(s[q.k])) FEEL[q.k] = clamp(s[q.k], q.min, q.max); } catch (_) {}
-function saveFeel() { lsSet('bruhball-greybox-feel', JSON.stringify(FEEL)); }
-// one-tap presets: whole feels, not single knobs. Bruh is the tuned default.
-const PRESETS = {
-  bruh: { name: 'Bruh', note: 'The tuned default: a short freeze on big hits and a little shake.', v: { stop: 1, shake: 1, kick: 1 } },
-  arcade: { name: 'Arcade', note: 'Big freezes, shake and kicks on every hit. The ball plays the same.', v: { stop: 1.7, shake: 1.6, kick: 1.8 } },
-  real: { name: 'Real', note: 'Almost no screen effects. The ball plays the same.', v: { stop: 0, shake: .2, kick: .2 } },
-  fried: { name: 'Deep fried', note: 'Every hit freezes and shakes hard. The ball plays the same.', v: { stop: 2.6, shake: 3, kick: 3 } },
-};
-function presetNow() { for (const [id, P] of Object.entries(PRESETS)) if (KNOBS.every(q => Math.abs(FEEL[q.k] - P.v[q.k]) < 1e-6)) return id; return null; }
-function applyPreset(id) { const P = PRESETS[id]; if (!P) return; for (const q of KNOBS) FEEL[q.k] = P.v[q.k]; saveFeel(); markPresets(); }
-function markPresets() {
-  const id = presetNow();
-  for (const b of document.querySelectorAll('[data-preset]')) { if (b.classList) b.classList.toggle('on', b.dataset && b.dataset.preset === id); }
-  for (const n of document.querySelectorAll('.presetNote')) n.textContent = id ? PRESETS[id].note : 'Custom: your own slider mix.';
-}
 
 /* ================= table geometry (world units, y down) ================= */
 // the lower playfield (outlane posts, inlanes, slings, flippers, ball size) is the shared STANDARD: core/kit.js
@@ -218,7 +166,7 @@ for (const w of KIT.walls) seg(...w);
 const SLING = KIT.slings.map(q => ({ A: q.A, B: q.B, C: q.C }));
 SLING.forEach((s, i) => { seg(...s.A, ...s.B, { e: .4 }); seg(...s.B, ...s.C, { e: .4 }); s.kick = seg(...s.C, ...s.A, { kind: 'sling', id: i, e: 0.5 }); s.flash = 0; s.cool = 0; });
 
-// ORBIT LANES: SLED on the left, SPIN CLASS on the right. A ball that reaches the top of a lane fast enough rides
+// ORBIT LANES: SPIN CLASS on the left, SLED on the right. A ball that reaches the top of a lane fast enough rides
 // round under the cabinet roof and comes down the other lane; a weak one rolls back down the lane it went up.
 const LANE_TOP = 196, MX = x => 436 - x;
 chain([[76, 346], [76, LANE_TOP]], { t: 2.5 });
@@ -246,9 +194,10 @@ const BLOCKS = [
   [[312, 312], [305, 318], [290, 372], [298, 372]],                  // between the CHALK BUCKET and BULK
 ];
 for (const P of BLOCKS) chain([...P, P[0]], { t: 2.5, draw: false });
-chain([[334, 372], [360, 318]], { t: 2.5 });   // BULK's right wall, up to the SPIN CLASS lane wall
+chain([[334, 372], [360, 318]], { t: 2.5 });   // BULK's right wall, up to the SLED lane wall
 // SPIN BIKE: a spinner across the SPIN CLASS lane. Every turn pays; a hard shot through it is a SWEAT.
-const SPIN = { y: 249, x0: 362, x1: 422, ang: 0, w: 0, turns: 0, flash: 0 };
+const SPIN = { y: 249, x0: 14, x1: 74, ang: 0, w: 0, turns: 0, flash: 0 };
+const SPIN_X = (SPIN.x0 + SPIN.x1) / 2;
 // LUNK has no target of its own here: the DEADLIFT plates light it, and the CHALK BUCKET cashes it in.
 const LUNK = { x: 296, y: 286, lit: false, cool: 0, flash: 0 };
 // CHALK BUCKET (called SHAKER in the code, it took over the shaker's spot and physics): a scoop on the right, on the left
@@ -275,9 +224,19 @@ const PL = 6;   // half the face of one plate
 // outer plates standing), so a ball can't sit in it. Any other time it is off, so dropped plates are fully open.
 const PLATE_AT = [[92, 440], [106.5, 436.1], [121, 432.2]];
 const SKIN = seg(PLATE_AT[0][0] - PU[0] * 7 - PN[0] * 5, PLATE_AT[0][1] - PU[1] * 7 - PN[1] * 5, PLATE_AT[2][0] + PU[0] * 7 - PN[0] * 5, PLATE_AT[2][1] + PU[1] * 7 - PN[1] * 5, { oneway: true, t: 2, draw: false, kind: 'post' });
+// PLATE COVER: a hidden one-way slope just above the bank, tilted the other way from the plates and too close to them for
+// a ball to get underneath. A ball that lands on the bank from above rolls off its right end, down towards the flippers,
+// instead of stopping on it. (Stopping there sent every ball off the low left end onto a grazing kick from the left sling,
+// and it could loop sling to sling and back onto the plates forever. Sloping it left instead fed the left outlane.)
+seg(84, 417, 134, 425, { oneway: true, t: 2, draw: false, kind: 'post' });
 const PLATES = PLATE_AT.map(([x, y], i) => ({ x, y, fall: 0, s: seg(x - PU[0] * PL, y - PU[1] * PL, x + PU[0] * PL, y + PU[1] * PL, { kind: 'plate', id: i, t: 3, e: .35, draw: false }) }));
 // SPEED BAG: hangs off the side of the BULK ramp, square on to the left flipper: the left flipper's flat shot, just
 // right of BULK, punches it straight back along its arm, and it springs back at the ball.
+// BAG GUIDE: a one-way slope at the foot of the SLED lane. A ball coming DOWN the lane (an orbit from the SPIN CLASS
+// side, or a weak shot rolling back) rolls along it onto the top of the bag and swats it from above, the old speed-bag
+// feel, then drops left of the bench towards the flippers (a shorter guide dropped it into the right outlane). A ball
+// going UP the lane passes straight through it.
+const BAG_GUIDE = seg(420, 352, 362, 372, { oneway: true, t: 2.5 });
 const SB = { push: [-260, 40], rest: 0, px: 348, py: 404, ax: .6, ay: -.8, K: 420, r: 13, d: 0, v: 0, lo: -6, hi: 9, x: 348, y: 404, vx: 0, vy: 0, wob: 0, cool: 0, flash: 0, hits: 0, rattles: 0, flurry: 0, flurryT: -9 };
 // PULL-UP BAR: a little guy hanging from a bar on the back wall of the CARDIO DECK, a dip belt round his waist. The
 // plunge comes down and LEG DAY drops the ball off right under him: the belt catches it, he grunts out one pull-up with
@@ -294,8 +253,8 @@ const ROW = { push: [-150, 160], rest: 0, px: 300, py: 122, ax: .25, ay: -.968, 
   for (const k of [-1, 1]) seg(ROW.px + n[0] * off * k + ROW.ax * -8, ROW.py + n[1] * off * k + ROW.ay * -8, ROW.px + n[0] * off * k + ROW.ax * (ROW.hi + 12), ROW.py + n[1] * off * k + ROW.ay * (ROW.hi + 12), { t: 2.5 });
   seg(ROW.px + n[0] * off + ROW.ax * (ROW.hi + 12), ROW.py + n[1] * off + ROW.ay * (ROW.hi + 12), ROW.px - n[0] * off + ROW.ax * (ROW.hi + 12), ROW.py - n[1] * off + ROW.ay * (ROW.hi + 12), { t: 3 }); }
 // BENCH: a heavy bar on a spring above the right sling, square on to the right flipper: its flat shot to the right
-// presses it straight back along its rack. A SLED orbit coming down the right lane can still drop onto it.
-const BENCH = { push: [-260, 60], rest: 0, px: 368, py: 444, ax: .56, ay: -.83, K: 300, r: 11, d: 0, v: 0, lo: -6, hi: 14, x: 368, y: 444, vx: 0, vy: 0, wob: 0, cool: 0, flash: 0, hits: 0, rattles: 0, reps: 0 };
+// presses it straight back along its rack (the bar goes down and springs back up).
+const BENCH = { push: [-260, 60], rest: 0, px: 368, py: 444, ax: .56, ay: -.83, K: 300, r: 14, d: 0, v: 0, lo: -6, hi: 14, x: 368, y: 444, vx: 0, vy: 0, wob: 0, cool: 0, flash: 0, hits: 0, rattles: 0, reps: 0 };
 // SPOTTER: a kickback in the left outlane, lit at the start of every ball and by a BENCH PR
 const SPOT = { x: 26, y: 624, lit: true, flash: 0 };
 // flippers
@@ -342,8 +301,8 @@ const RAMPS = [
 ];
 const ORBIT_PATH = [[44, LANE_TOP], [40, 150], [32, 110], [50, 58], [102, 36], [218, 34], [334, 36], [386, 58], [404, 110], [396, 150], [392, LANE_TOP], [392, LANE_TOP + 8]];
 const ORBITS = [
-  mkRamp({ name: 'SLED', orbit: true, mx0: XL, mx1: 76, my: LANE_TOP, h: 0, zEnd: 0, drop: 1, crest: 90, out: 'deck', ctrl: ORBIT_PATH }),
-  mkRamp({ name: 'SPIN CLASS', orbit: true, mx0: 360, mx1: XLANE, my: LANE_TOP, h: 0, zEnd: 0, drop: 1, crest: 90, out: 'deck', ctrl: ORBIT_PATH.slice(0, -1).reverse().concat([[44, LANE_TOP + 8]]) }),
+  mkRamp({ name: 'SPIN CLASS', orbit: true, mx0: XL, mx1: 76, my: LANE_TOP, h: 0, zEnd: 0, drop: 1, crest: 90, out: 'deck', ctrl: ORBIT_PATH }),
+  mkRamp({ name: 'SLED', orbit: true, mx0: 360, mx1: XLANE, my: LANE_TOP, h: 0, zEnd: 0, drop: 1, crest: 90, out: 'deck', ctrl: ORBIT_PATH.slice(0, -1).reverse().concat([[44, LANE_TOP + 8]]) }),
 ];
 const RIDES = [...RAMPS, ...ORBITS];
 // inlane rollovers: each lights the ramps the OTHER flipper shoots (left: LEG DAY and CALF RAISE, right: BULK)
@@ -401,12 +360,13 @@ const cam = { x: X_MIN, y: Y_MAX - 220 };
 const parts = [], floats = [], caps = [];
 let shakeA = 0, hitStop = 0, kickX = 0, kickY = 0;
 let TICK = null;   // test hook: called at the start of every fixed step
-function shake(a) { shakeA = Math.max(shakeA, a * FEEL.shake); }
+// the board never shakes or jolts (the phone still buzzes): shake() and kick() are kept as no-ops so hits can still call them
+function shake(a) {}
 // In PUMP PARTY several balls hit things at once, and back-to-back freezes read as the frame rate dropping.
 // So with more than one ball, a freeze can't start again until a short gap has passed. One ball plays as before.
 let stopGap = 0;
-function stopFor(sec) { if (balls.length > 1) { if (stopGap > 0) return; stopGap = .3; } hitStop = Math.max(hitStop, sec * FEEL.stop); }
-function kick(nx, ny, a) { kickX += nx * a * FEEL.kick; kickY += ny * a * FEEL.kick; }
+function stopFor(sec) { if (balls.length > 1) { if (stopGap > 0) return; stopGap = .3; } hitStop = Math.max(hitStop, sec); }
+function kick(nx, ny, a) {}
 
 /* ================= sound: plain synth ================= */
 let AC = null, master = null, noiseBuf = null, muted = lsGet('bruhball-muted') === '1';
@@ -560,9 +520,9 @@ let inL = false, inR = false, inP = false, prevL = false, prevR = false;
 const KEYMAP = { KeyZ: 'L', ArrowLeft: 'L', ShiftLeft: 'L', KeyM: 'R', ArrowRight: 'R', ShiftRight: 'R', Slash: 'R', Space: 'P', Enter: 'P', ArrowDown: 'P' };
 addEventListener('keydown', e => {
   audioOn();
-  if (e.code === 'KeyP' || e.code === 'Escape') { if (!$('#feelPanel').hidden) { closeFeel(); e.preventDefault(); return; } if (G.mode === 'play' || G.mode === 'plunger' || G.mode === 'drain') togglePause(); e.preventDefault(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (G.mode === 'play' || G.mode === 'plunger' || G.mode === 'drain') togglePause(); e.preventDefault(); return; }
   if (e.code === 'KeyF') { goFullscreen(); return; }
-  if ((G.mode === 'title' || G.mode === 'over') && $('#feelPanel').hidden && (e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); startGame(); return; }
+  if ((G.mode === 'title' || G.mode === 'over') && (e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); startGame(); return; }
   const k = KEYMAP[e.code]; if (k && !G.paused) { keys[k] = true; e.preventDefault(); }
 });
 addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) keys[k] = false; });
@@ -755,15 +715,15 @@ function orbitDone(R, end) {
 // SPIN BIKE: the ball sets it spinning as it goes through; every turn pays, and it slows down on its own
 function spinHit(b) {
   const sp = Math.abs(b.vy); SPIN.w = Math.max(SPIN.w, sp * .045); SPIN.flash = .15; SFX.whir();
-  if (G.mode === 'play' && sp > 850) { addScore(5000, 392, SPIN.y - 10); cap('SWEAT', '#7a45e0', 1, 1.1); shake(2); vibrate(12); }
+  if (G.mode === 'play' && sp > 850) { addScore(5000, SPIN_X, SPIN.y - 10); cap('SWEAT', '#7a45e0', 1, 1.1); shake(2); vibrate(12); }
 }
 function spinTick(dt) {
   if (SPIN.w <= 0) return;
   SPIN.ang += SPIN.w * dt; SPIN.w *= Math.exp(-1.4 * dt); if (SPIN.w < .3) SPIN.w = 0;
   while (SPIN.ang >= 1) {
     SPIN.ang -= 1; SPIN.turns++;
-    if (G.mode === 'play') { addScore(100 * (G.spinBoostT > 0 ? 2 : 1), 392, SPIN.y, false); if (SPIN.turns % 2 === 0) SFX.tick(.35); }
-    if (G.mode === 'play' && SPIN.turns % 50 === 0) { addScore(10000, 392, SPIN.y - 20); float(392, SPIN.y - 30, SPIN.turns + ' RPM'); }
+    if (G.mode === 'play') { addScore(100 * (G.spinBoostT > 0 ? 2 : 1), SPIN_X, SPIN.y, false); if (SPIN.turns % 2 === 0) SFX.tick(.35); }
+    if (G.mode === 'play' && SPIN.turns % 50 === 0) { addScore(10000, SPIN_X, SPIN.y - 20); float(SPIN_X, SPIN.y - 30, SPIN.turns + ' RPM'); }
   }
 }
 function spotterKick(b) {
@@ -1152,7 +1112,7 @@ function drawWorld() {
   // the orbit: one lane round under the roof, both ways
   { const P = ORBITS[0].pts; line(P, 34, '#d6d4cd'); g.setLineDash([4, 5]); line(P, 1, '#a9a7a0'); g.setLineDash([]); }
   g.fillStyle = '#d6d4cd'; g.fillRect(XL + 2, LANE_TOP, 76 - XL - 4, 346 - LANE_TOP); g.fillRect(362, LANE_TOP, XLANE - 364, 346 - LANE_TOP);
-  label('FREE WEIGHTS', 218, 400, 9, '#bcb5a6'); label('FRONT DESK', 218, 543, 6.5, '#a39b8b'); label('TURF', 44, 290, 6, '#2e9e5b');
+  label('FREE WEIGHTS', 218, 400, 9, '#bcb5a6'); label('FRONT DESK', 218, 543, 6.5, '#a39b8b'); label('TURF', 392, 290, 6, '#2e9e5b');
   drawTV();
   { const lit = !G.att && G.attCool <= 0 && G.mode === 'play' && Math.sin(G.time * 6) > -.2;
     g.beginPath(); g.arc(START.x, START.y, 7, 0, 6.29); g.fillStyle = START.flash > 0 ? '#ffffff' : lit ? '#f0c040' : '#c5c3bc'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#8d8f97'; g.stroke();
@@ -1163,7 +1123,7 @@ function drawWorld() {
     const k = Math.abs(Math.cos(SPIN.ang * Math.PI * 2)), boost = G.spinBoostT > 0 && (G.spinBoostT > 4 || Math.sin(G.time * 12) > 0);
     g.fillStyle = SPIN.flash > 0 ? '#ffffff' : boost ? '#6a3fc4' : C.toy; g.fillRect(SPIN.x0 + 4, SPIN.y - 1 - 4 * k, SPIN.x1 - SPIN.x0 - 8, 2 + 8 * k);
     g.fillStyle = '#3b3e45'; for (const x of [SPIN.x0 + 5, SPIN.x1 - 3]) { g.beginPath(); g.arc(x, SPIN.y, 3, 0, 6.29); g.fill(); }
-    label(boost ? 'SPIN BIKE x2' : 'SPIN BIKE', 392, SPIN.y + 16, 6, C.toy);
+    label(boost ? 'SPIN BIKE x2' : 'SPIN BIKE', SPIN_X, SPIN.y + 16, 6, C.toy);
   }
   // SQUAT RACK: two uprights and a loaded bar on the hooks. Floor art only, it never touches the ball.
   for (const x of [250, 272]) { g.fillStyle = '#8d8f97'; g.fillRect(x - 2, 262, 4, 40); }
@@ -1186,7 +1146,7 @@ function drawWorld() {
   for (const R of RAMPS) {
     drawRide(R, 12, R.lit > 0 && Math.sin(G.time * 10) > 0 ? '#e9d48e' : C.ramp, '#8d919b');
   }
-  label('SLED', 44, 356, 6); label('SPIN CLASS', 392, 356, 6);
+  label('SPIN CLASS', 44, 356, 6); label('SLED', 392, 356, 6);
   drawLamps();
   // ramp mouths: solid blocks
   for (const P of BLOCKS) poly(P, '#8d8f97');
@@ -1237,8 +1197,11 @@ function drawWorld() {
   // bench: the bar on its spring
   { const e = BENCH.hi + 16, mx = BENCH.px + BENCH.ax * e, my = BENCH.py + BENCH.ay * e;   // the rack it presses back into
     line([[mx, my], [BENCH.x, BENCH.y]], 3, '#6e7079'); line([[mx - BENCH.ay * 7, my + BENCH.ax * 7], [mx + BENCH.ay * 7, my - BENCH.ax * 7]], 3, '#6e7079'); }
-  g.beginPath(); g.arc(BENCH.x, BENCH.y, BENCH.r, 0, 6.29); g.fillStyle = BENCH.flash > 0 ? '#ffffff' : C.toy; g.fill(); label('BENCH', BENCH.x, BENCH.y, 5, BENCH.flash > 0 ? C.toy : '#ffffff');
-  label((BENCH.reps % 10) + '/10', BENCH.px + 4, BENCH.py + 18, 5.5);
+  { const qx = -BENCH.ay, qy = BENCH.ax, h = BENCH.r + 9;   // the barbell across the rack, plates on both ends
+    line([[BENCH.x - qx * h, BENCH.y - qy * h], [BENCH.x + qx * h, BENCH.y + qy * h]], 3, '#55565f');
+    for (const k of [-1, 1]) line([[BENCH.x + qx * (h - 2) * k - BENCH.ax * 6, BENCH.y + qy * (h - 2) * k - BENCH.ay * 6], [BENCH.x + qx * (h - 2) * k + BENCH.ax * 6, BENCH.y + qy * (h - 2) * k + BENCH.ay * 6]], 4, '#3b3e45'); }
+  g.beginPath(); g.arc(BENCH.x, BENCH.y, BENCH.r, 0, 6.29); g.fillStyle = BENCH.flash > 0 ? '#ffffff' : C.toy; g.fill(); label('BENCH', BENCH.x, BENCH.y, 5.5, BENCH.flash > 0 ? C.toy : '#ffffff');
+  label((BENCH.reps % 10) + '/10', BENCH.px - 6, BENCH.py + 24, 5.5);
   // SPOTTER kickback and its lift wire
   line(SPOT_RIDE.pts, 4, SPOT.lit ? '#a9dcbc' : '#cfcdc6');
   g.fillStyle = SPOT.flash > 0 ? '#ffffff' : SPOT.lit ? '#2e9e5b' : '#7f8a83'; g.fillRect(SPOT.x - 10, SPOT.y + 6, 20, 7); label('SPOTTER', SPOT.x, SPOT.y - 2, 5, SPOT.lit ? '#2e9e5b' : C.text);
@@ -1279,23 +1242,23 @@ function drawCaps() {
 function drawHud() {
   if (G.mode === 'title' || G.mode === 'over') return;
   const pad = 12 * u, L = Math.max(pad, safeL + 8 * u), Rr = devW - Math.max(pad, safeR + 8 * u), T = pad + safeTop * .5;
-  cg.fillStyle = 'rgba(32,32,38,.78)'; cg.fillRect(0, 0, devW, T + 44 * u);
-  outlined(cg, 'AURA', L, T + 6 * u, 11 * u, '#b9b8c2', 'left', UIF, 0, 'rgba(0,0,0,0)');
-  outlined(cg, G.score.toLocaleString('en-US'), L, T + 26 * u, 24 * u, '#f1f0ec', 'left', FONT, 0, 'rgba(0,0,0,0)');
+  // no backing band: the HUD text sits straight on the table, with a dark outline so it reads over anything
+  outlined(cg, 'AURA', L, T + 6 * u, 11 * u, '#b9b8c2', 'left', UIF, .3, '#141418');
+  outlined(cg, G.score.toLocaleString('en-US'), L, T + 26 * u, 24 * u, '#f1f0ec', 'left', FONT, .3, '#141418');
   cg.font = `${24 * u}px ${FONT}`; const w = cg.measureText(G.score.toLocaleString('en-US')).width;
-  const m = G.mult * (G.lunkT > 0 ? 2 : 1); if (m > 1) outlined(cg, 'x' + m, L + w + 10 * u, T + 26 * u, 18 * u, '#c9a6ff', 'left', FONT, 0, 'rgba(0,0,0,0)');
+  const m = G.mult * (G.lunkT > 0 ? 2 : 1); if (m > 1) outlined(cg, 'x' + m, L + w + 10 * u, T + 26 * u, 18 * u, '#c9a6ff', 'left', FONT, .3, '#141418');
   pauseBtn.x = Rr - 18 * u; pauseBtn.y = T + 20 * u;
   cg.beginPath(); cg.arc(pauseBtn.x, pauseBtn.y, 16 * u, 0, 6.29); cg.fillStyle = '#3a3a44'; cg.fill();
   cg.fillStyle = '#f1f0ec'; cg.fillRect(pauseBtn.x - 6 * u, pauseBtn.y - 7 * u, 4 * u, 14 * u); cg.fillRect(pauseBtn.x + 2 * u, pauseBtn.y - 7 * u, 4 * u, 14 * u);
-  outlined(cg, 'BALL ' + Math.min(G.ballNo, G.balls) + '/' + G.balls, pauseBtn.x - 28 * u, T + 20 * u, 14 * u, '#f1f0ec', 'right', FONT, 0, 'rgba(0,0,0,0)');
+  outlined(cg, 'BALL ' + Math.min(G.ballNo, G.balls) + '/' + G.balls, pauseBtn.x - 28 * u, T + 20 * u, 14 * u, '#f1f0ec', 'right', FONT, .3, '#141418');
   const cx = devW / 2;
   if (G.lunkT > 0) {
     const bw = 170 * u, k = clamp(G.lunkT / LUNK_MAX, 0, 1);
-    outlined(cg, 'LUNK ALARM ' + Math.ceil(G.lunkT) + 's · 2X · CLIMB ' + (G.lunkPot / 1000) + 'K', cx, T + 10 * u, 13 * u, Math.sin(G.time * 8) > 0 ? '#ff7a6c' : '#f1f0ec', 'center', FONT, 0, 'rgba(0,0,0,0)');
+    outlined(cg, 'LUNK ALARM ' + Math.ceil(G.lunkT) + 's · 2X · CLIMB ' + (G.lunkPot / 1000) + 'K', cx, T + 10 * u, 13 * u, Math.sin(G.time * 8) > 0 ? '#ff7a6c' : '#f1f0ec', 'center', FONT, .3, '#141418');
     cg.fillStyle = '#3a3a44'; cg.fillRect(cx - bw / 2, T + 22 * u, bw, 6 * u); cg.fillStyle = '#d9483b'; cg.fillRect(cx - bw / 2, T + 22 * u, bw * k, 6 * u);
   } else if (G.mb) {
-    outlined(cg, 'PUMP PARTY · ' + balls.length + ' BALLS · JACKPOT ' + (G.jack / 1000) + 'K' + (G.mbSave > 0 ? ' · SAVE ' + Math.ceil(G.mbSave) + 's' : ''), cx, T + 20 * u, 13 * u, Math.sin(G.time * 8) > 0 ? '#f3c35a' : '#f1f0ec', 'center', FONT, 0, 'rgba(0,0,0,0)');
-  } else if (G.saveT > 0 && G.mode === 'play' && !G.saveUsed) outlined(cg, 'ball save on', cx, T + 20 * u, 13 * u, '#7fd49b', 'center', UIF, 0, 'rgba(0,0,0,0)');
+    outlined(cg, 'PUMP PARTY · ' + balls.length + ' BALLS · JACKPOT ' + (G.jack / 1000) + 'K' + (G.mbSave > 0 ? ' · SAVE ' + Math.ceil(G.mbSave) + 's' : ''), cx, T + 20 * u, 13 * u, Math.sin(G.time * 8) > 0 ? '#f3c35a' : '#f1f0ec', 'center', FONT, .3, '#141418');
+  } else if (G.saveT > 0 && G.mode === 'play' && !G.saveUsed) outlined(cg, 'ball save on', cx, T + 20 * u, 13 * u, '#7fd49b', 'center', UIF, .3, '#141418');
   if (G.mode === 'plunger' && G.autoT <= 0) {
     cg.globalAlpha = G.hint ? .6 + .4 * Math.sin(G.time * 6) : .7;
     outlined(cg, G.charge > 0 ? 'LET GO TO LAUNCH' : 'HOLD TO CHARGE · LAND IT IN THE BELT', cx, devH - 24 * u, 17 * u, '#1d1d22', 'center', FONT, .25);
@@ -1318,38 +1281,17 @@ function render() {
 }
 
 /* ================= panels ================= */
-let feelFrom = 'title';
-function show(id) { for (const k of ['title', 'pause', 'over', 'feelPanel']) $('#' + k).hidden = k !== id; }
+function show(id) { for (const k of ['title', 'pause', 'over']) $('#' + k).hidden = k !== id; }
 function togglePause() {
   G.paused = !G.paused; ptrs.clear(); keys.L = keys.R = keys.P = false;
   show(G.paused ? 'pause' : null); if (G.paused) $('#resumeBtn').focus();
 }
 function toTitle() { G.paused = false; G.mode = 'title'; balls = []; G.lunkT = 0; $('#bestTitle').textContent = G.best.toLocaleString('en-US'); show('title'); }
-function openFeel(from) { feelFrom = from; buildKnobs(); show('feelPanel'); }
-function closeFeel() { show(feelFrom); }
-function buildKnobs() {
-  const box = $('#knobs'); if (!box.children) return; box.innerHTML = '';
-  for (const q of KNOBS) {
-    const d = document.createElement('div'); d.className = 'knob';
-    const id = 'knob-' + q.k;
-    d.innerHTML = `<label for="${id}">${q.name}</label><output id="${id}-v"></output><input id="${id}" type="range" min="${q.min}" max="${q.max}" step="${q.step}"><small>${q.help}</small>`;
-    box.appendChild(d);
-    const inp = d.querySelector('input'), out = d.querySelector('output');
-    inp.value = FEEL[q.k]; out.textContent = q.fmt(FEEL[q.k]);
-    inp.addEventListener('input', () => { FEEL[q.k] = clamp(+inp.value, q.min, q.max); out.textContent = q.fmt(FEEL[q.k]); saveFeel(); markPresets(); });
-  }
-}
 $('#playBtn').addEventListener('click', () => { audioOn(); startGame(); });
 $('#againBtn').addEventListener('click', () => { audioOn(); startGame(); });
 $('#resumeBtn').addEventListener('click', () => togglePause());
 $('#quitBtn').addEventListener('click', toTitle);
 $('#menuBtn').addEventListener('click', toTitle);
-$('#feelTitle').addEventListener('click', () => openFeel('title'));
-$('#feelPause').addEventListener('click', () => openFeel('pause'));
-$('#feelBack').addEventListener('click', closeFeel);
-$('#feelReset').addEventListener('click', () => { applyPreset('bruh'); buildKnobs(); });
-for (const b of document.querySelectorAll('[data-preset]')) b.addEventListener('click', () => { applyPreset(b.dataset.preset); if (!$('#feelPanel').hidden) buildKnobs(); });
-markPresets();
 function updateBtns() {
   $('#soundBtn').textContent = muted ? 'Sound off' : 'Sound on';
   $('#buzzBtn').textContent = buzzOn ? 'Vibration on' : 'Vibration off';
@@ -1383,7 +1325,7 @@ if (iOSDev) { for (const b of document.querySelectorAll('.fsBtn')) b.hidden = tr
   else if (!homeApp) fsNote('For full screen on iPad or iPhone: tap Share, then Add to Home Screen, and play from that icon.'); }
 else if (!fsOK) fsNote('Fullscreen isn’t allowed in this viewer. Turn your phone sideways to play.');
 refreshFs();
-for (const id of ['title', 'pause', 'over', 'feelPanel']) $('#' + id).addEventListener('pointerdown', e => e.stopPropagation());
+for (const id of ['title', 'pause', 'over']) $('#' + id).addEventListener('pointerdown', e => e.stopPropagation());
 $('#bestTitle').textContent = G.best.toLocaleString('en-US');
 
 /* ================= boot & main loop ================= */
@@ -1401,5 +1343,5 @@ requestAnimationFrame(frame);
 
 /* test hook for automated play-checks */
 window.__BB = { G, get balls() { return balls; }, FLIP, cam, startGame, launch, update, render, keys, get viewH() { return viewH; }, resize, segs, circs, PF, XLANE,
-  RAMPS, ORBITS, PLATES, LUNK, SHAKER, SKIN, SPIN, autoBall, drainBall, SB, BENCH, PULL, DBS, LAMPS, ROW, SPOT, POPS, BLOCKS, INLANES, PN, PU, DECK_GAPS, DECK_EDGE, TV, START, PR_SHOTS, startHit, attShot, CIRCUIT, FEEL, PRESETS, applyPreset, SLING, frame, STEP, set tick(f) { TICK = f; }, set flipFr(v) { FLIP_FR = v; }, ART: { ok: false } };
+  RAMPS, ORBITS, PLATES, LUNK, SHAKER, SKIN, SPIN, autoBall, drainBall, SB, BENCH, PULL, DBS, LAMPS, ROW, SPOT, POPS, BLOCKS, INLANES, PN, PU, DECK_GAPS, DECK_EDGE, TV, START, PR_SHOTS, startHit, attShot, CIRCUIT, SLING, frame, STEP, set tick(f) { TICK = f; }, set flipFr(v) { FLIP_FR = v; }, ART: { ok: false } };
 </script>
