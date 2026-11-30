@@ -285,7 +285,7 @@ const ORBITS = [
 ];
 const RIDES = [...RAMPS, ...ORBITS];
 // the lit arrow's order through the lanes: left ramp, right orbit, right ramp, left orbit (each step swaps side and type)
-const ARROW_ORDER = [0, 3, 1, 2].filter(i => i < RIDES.length);
+const ARROW_ORDER = LAYOUT.arrows ? LAYOUT.arrows.map(n => RIDES.findIndex(R => R.name === n || R.label === n)) : [0, 3, 1, 2].filter(i => i < RIDES.length);
 // inlane rollovers (just a light and a few points: the inlane is where the side rails hand the ball to the flipper)
 const INLANES = [0, 1].map(side => { const f = KIT.feed[side ? 'R' : 'L']; return { x: f[0] + f[2] * 32, y: f[1] + f[3] * 32, flash: 0 }; });
 const DRAIN_Y = 684;
@@ -575,6 +575,7 @@ function rideDone(b) {
     if (RIDES[ARROW_ORDER[G.arrow]] === R) { G.arrow = (G.arrow + 1) % ARROW_ORDER.length; shotMade(R.name, 15000, end[0], ey, 'arrow'); }
     else if (R.orbit) shotMade(R.name, 1500, end[0], ey, false);
     else { const lit = R.lit > 0; R.lit = 0; shotMade(R.name, 1000, end[0], ey, lit); }
+    if (R.open) { R.open = 0; for (const K of BANKS) if (K.gate === R.name) K.T.forEach(q => { q.lit = false; if (q.s) q.s.on = true; }); }
   }
   if (R.out) {   // dropped off at the end of the ramp (onto the deck): rolling on the way the ramp ran, or as set
     const dx = end[0] - pre[0], dy = end[1] - pre[1], L = Math.hypot(dx, dy) || 1, sp = clamp(v * .4, 60, 220), o = R.outV;
@@ -608,7 +609,10 @@ function tgtHit(id, vn) {
     if (!t.lit) { t.lit = true; addScore(750, t.x, t.y); if (K.drop) t.s.on = false; } else addScore(100, t.x, t.y, false);
     if (K.T.every(q => q.lit)) {   // a full bank: big points and the ramp on that side lights
       K.done++; addScore(10000 * K.done, K.x, K.y - 20); cap((K.label || K.name) + ' DONE · RAMP LIT', '#9a6a00', 1, 1.4); SFX.win();
-      K.T.forEach(q => { q.lit = false; if (q.s) q.s.on = true; }); for (const R of RAMPS) if (R.side === K.side) R.lit = 30;
+      // a GATE bank stands in front of a ramp's mouth: knocked flat, it stays down (the ramp is open) until that ramp
+      // is made, then stands back up. Any other bank resets at once and lights the ramp on its side.
+      if (K.gate) { for (const R of RAMPS) if (R.name === K.gate) { R.lit = 30; R.open = 1; } }
+      else { K.T.forEach(q => { q.lit = false; if (q.s) q.s.on = true; }); for (const R of RAMPS) if (R.side === K.side) R.lit = 30; }
     }
   }
 }
