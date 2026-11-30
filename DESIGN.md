@@ -91,3 +91,16 @@ What carries forward from this pass:
 Rebel's feedback: both look good, but the next gym design should keep what earlier greyboxes had and these lost:
 an asymmetric layout (more depth and layers) and two floors, with balls dropping from the upper floor to the lower
 one. Both A and B dropped the upstairs deck.
+
+### Gym C: upper deck with handrail drops (2026-11-30, not picked)
+
+`core-table/layouts/gym-c.json`, still in `docs/history/30-2026-11-30-gym-layout-C-upper-deck.png`. An upstairs deck
+at the back left with the pull-up guy off-centre on top, a handrail with two drop gaps (the speed bag gap and a stairs
+gap) in place of the stair triangles, and the floor at the back right (squat rack lanes over the plate tree, chalk
+bucket scoop firing up into the plates). The speed bag juggles the ball about 1.5 s, then knocks it out to the left
+flipper. Jump rope spinner in place of the spin bike. Bots: skilled 134,674 a minute, masher 84,127, skill gap 1.60,
+skilled ball 95 s.
+
+Rebel's feedback: too back-heavy. The two ramps on the left start at the same height and both lead to the same
+areas, so they add little interest. Next design: spread the action down the table, and give each ramp its own
+height and its own destination.
