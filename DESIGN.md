@@ -116,7 +116,7 @@ top into the squat rack lanes) and PLATFORM (centre, locked behind the judges). 
 Rebel's feedback: sterile and repetitive. He kept hitting the left ramp, and every left ramp ended in the same speed
 bag juggle, which got boring. The table came out of the menu; the layout file stays as history.
 
-### Gym E: a gym that moves (2026-11-30, test table)
+### Gym E: a gym that moves (2026-11-30, removed)
 
 `core-table/layouts/gym-e.json` plus its rules in `core-table/layouts/gym-e.js`, built into `gym-e/` by
 `tools/layout-page.js`. Answers D's feedback with things that move and modes that change what to aim for:
@@ -140,3 +140,30 @@ belts, deck drop gates and wires, a second ball, feature counting, and a table-s
 
 Bots (12 seeds, 3 min): skilled 142k a minute, masher 87k, skill gap 1.63, no stuck balls. The most-hit thing takes
 14-17% of hits for every bot style (D's left ramp dominated).
+
+Rebel's feedback: didn't like it. Gym E came out of the menu and the game (`gym-e/` deleted); its layout and rules
+files stay as history.
+
+### Gym F: the gym prototype rebuilt on the template (2026-11-30, test table)
+
+`core-table/layouts/gym-f.json` plus `core-table/layouts/gym-f.js`, built into `gym-f/`. Rebel asked to go back to the
+original gym prototype (`gym-rust/`, left untouched) as the baseline and bring it up to everything agreed since. Same
+toys and rules as the prototype (pull-ups and HUNK ALARM, rower strokes lighting the spotter, bench reps, chalk bucket,
+PR attempt from START with a bar that goes up and a clock that gets shorter), changed like this:
+
+- Template geometry: the template's orbit lanes, ramp mouths on the flipper shot lines, standard parts and flush slings.
+- One floor change: the cardio deck slopes one way, with a wire drop on the left and a stairs drop; no stair triangles.
+- Every ramp lands somewhere planned and returns to a planned flipper: LEG DAY (left) drops onto the pull-up bar and
+  back to the left flipper; CALF RAISE (moved to a centre ramp) lands in the dumbbell rack and returns right; BULK
+  (right) lands on the rower and returns right.
+- The deadlift blocks became a cable weight stack set into the left wall; a full stack lights POWER SET, and the
+  chalk bucket then fires into the plates for a bounce.
+- Plates (pops) centred, r13. The bench moved from the right outlane to the lower left (the right side drained
+  through speed bag and bench ricochets); bench and speed bag score less per hit than in the prototype.
+- Skill shot: about 60% plunger charge lands on the pull-up bar.
+
+Bots (12 seeds, 3 min): skilled 151k a minute, masher 109k, skill gap 1.39, skilled ball 56 s, no stuck balls.
+Hit share, skilled: bench 22%, spin class 12%, start 11%, speed bag 10%, then every ramp, orbit and toy 3-7%.
+The bench is the most-hit thing (22-28% across bot styles) because it sits above the left flipper; no aimed shot
+takes more than 13%.
+

@@ -1,0 +1,162 @@
+{
+ "script": "core-table/layouts/gym-f.js",
+ "names": {
+  "leftOrbit": "SPIN CLASS",
+  "rightOrbit": "SLED",
+  "pops": "PLATES",
+  "popsAt": [218, 226]
+ },
+ "hint": "HOLD TO CHARGE · HIT THE PULL-UP BAR",
+ "lanes": { "top": 196, "bottom": 250, "inner": 84 },
+ "topLanes": {
+  "xs": [],
+  "y0": 66,
+  "y1": 96,
+  "post": 2.5
+ },
+ "pops": [
+  { "x": 218, "y": 246, "r": 13 },
+  { "x": 192, "y": 282, "r": 13 },
+  { "x": 244, "y": 282, "r": 13 }
+ ],
+ "deck": {
+  "label": "CARDIO DECK",
+  "lx": 218,
+  "ly": 160,
+  "rail": [
+   [84, 236],
+   "WIRE",
+   [108, 230],
+   [178, 212],
+   "STAIRS",
+   [258, 200],
+   [352, 188]
+  ],
+  "wires": {
+   "WIRE": {
+    "side": 0,
+    "ctrl": [ [96, 236], [80, 256], [62, 282], [50, 320], [48, 430], [50, 500], [50.8, 553.6], [58, 569.1], [67, 573.4] ]
+   }
+  }
+ },
+ "ramps": [
+  {
+   "name": "LEG DAY",
+   "side": 0,
+   "mouth": [112, 150, 300],
+   "h": 54,
+   "out": true,
+   "outV": [0, 20],
+   "ctrl": [ [131, 300], [128, 240], [118, 180], [112, 130], [122, 94], [154, 74], [192, 76], [212, 92], [218, 104] ]
+  },
+  {
+   "name": "CALF RAISE",
+   "side": 0,
+   "mouth": [199, 237, 350],
+   "h": 28,
+   "out": true,
+   "outV": [-300, -120],
+   "ctrl": [ [218, 350], [216, 306], [206, 264], [188, 228], [168, 202], [154, 190] ]
+  },
+  {
+   "name": "BULK",
+   "side": 1,
+   "mouth": [286, 324, 300],
+   "h": 50,
+   "out": true,
+   "outV": [-20, -330],
+   "ctrl": [ [305, 300], [316, 244], [332, 198], [332, 174], [316, 170], [303, 168] ]
+  }
+ ],
+ "banks": [
+  {
+   "name": "LEFT BANK",
+   "label": "WEIGHT STACK",
+   "side": 0,
+   "flush": true,
+   "drop": true,
+   "x": 15,
+   "y": 300,
+   "u": [0, 1],
+   "n": [1, 0]
+  },
+  {
+   "name": "DUMBBELLS",
+   "label": "DUMBBELL RACK",
+   "side": 0,
+   "flush": true,
+   "round": 6,
+   "x": 89,
+   "y": 172,
+   "u": [0, 1],
+   "n": [1, 0]
+  }
+ ],
+ "springs": [
+  {
+   "name": "ROWER",
+   "x": 300,
+   "y": 122,
+   "r": 9,
+   "ax": 0.25,
+   "ay": -0.968,
+   "K": 24,
+   "lo": -2,
+   "hi": 30,
+   "e": 0.5,
+   "push": [-150, 160],
+   "pts": 750
+  },
+  {
+   "name": "SPEED BAG",
+   "x": 348,
+   "y": 404,
+   "r": 13,
+   "ax": 0.6,
+   "ay": -0.8,
+   "K": 420,
+   "lo": -6,
+   "hi": 9,
+   "e": 0.6,
+   "push": [-260, 40],
+   "mount": [364, 382],
+   "pts": 750
+  },
+  {
+   "name": "BENCH",
+   "x": 104,
+   "y": 420,
+   "r": 14,
+   "ax": -0.597,
+   "ay": -0.802,
+   "K": 300,
+   "lo": -6,
+   "hi": 14,
+   "e": 0.55,
+   "push": [200, 40],
+   "pts": 250
+  }
+ ],
+ "scoops": [
+  { "name": "PULL-UP BAR", "look": "bar", "x": 218, "y": 104, "r": 12, "maxV": 900, "hold": 1.0, "pts": 5000, "skill": 25000, "ex": 218, "ey": 118, "vx": 0, "vy": 60 },
+  { "name": "CHALK BUCKET", "x": 262, "y": 330, "r": 10, "up": true, "maxV": 1600, "hold": 0.7, "pts": 2500, "ex": 250, "ey": 318, "vx": -520, "vy": -160 }
+ ],
+ "spinners": [
+  { "name": "SPIN BIKE", "x0": 14, "x1": 82, "y": 228 }
+ ],
+ "kickbacks": [
+  { "name": "SPOTTER", "x": 26, "y": 624 }
+ ],
+ "rollovers": [
+  { "name": "START", "x": 218, "y": 452, "r": 9, "pts": 500 }
+ ],
+ "tv": { "x": 218, "y": 514, "w": 96, "h": 40, "label": "FRONT DESK" },
+ "arrows": [
+  "LEG DAY",
+  "SLED",
+  "CALF RAISE",
+  "SPIN CLASS",
+  "BULK"
+ ],
+ "help": "<b>Roll over START</b> for a PR attempt: the TV calls three lifts on one clock, and every good lift adds a plate a side and takes time off the next clock. <b>LEG DAY</b> drops you on the pull-up bar: every <b>5 pull-ups</b> sound the HUNK ALARM (two balls, every ramp a jackpot). <b>BULK</b> hits the rower: every third stroke relights the spotter. <b>The weight stack</b> lights a POWER SET for the chalk bucket. Ramps and orbits in the lit order pay the most."
+}
