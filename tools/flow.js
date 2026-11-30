@@ -232,7 +232,7 @@ function botsReport(T, secs) {
     const life = agg.life.length ? agg.life.reduce((a, b) => a + b, 0) / agg.life.length : secs;
     const rt = Object.values(agg.routes), tot = rt.reduce((a, b) => a + b, 0) || 1, ent = -rt.reduce((a, v) => a + (v / tot) * Math.log(v / tot), 0) / Math.log(Math.max(2, (T.RIDES || []).length));
     R[st] = { perMin: +(agg.score / mins).toFixed(0), lanesPerMin: +(agg.shots / mins).toFixed(2), arrowsPerMin: +(agg.arrows / mins).toFixed(2), life: +life.toFixed(1), outlane: +((agg.drains.left + agg.drains.right) / nd).toFixed(2),
-      variety: +ent.toFixed(2), routes: agg.routes, stuck: agg.stuck };
+      variety: +ent.toFixed(2), routes: agg.routes, stuck: agg.stuck, drains: agg.drains };
     console.log(st.padEnd(8), JSON.stringify(R[st]));
     // HIT SHARE: of every aimed thing reached (lanes, toys, scoops, targets; not pops or spinners), the share each got
     const FK = T.FEAT_KIND || {}, fs = Object.entries(agg.feats || {}).filter(([k]) => !/pop|spin/.test(FK[k] || '')), ft = fs.reduce((a, [, v]) => a + v, 0) || 1;

@@ -187,6 +187,17 @@ Second pass (Rebel: the little house on the chalk bucket is ugly, the dropper by
   speed bag hangs off the sill's end on a bracket. The SPIN CLASS and SLED labels and lamps moved off it. Drawing only.
 - Physics identical to the first cleanup pass, so its bot numbers stand. Still: bruhball-mockups/gym-h-chalk-bag-before-after.png.
 
+Third pass (Rebel: drop the bench to make the right side dangerous, give the bag its own look, make the chalk cohesive):
+
+- The BENCH above the right sling is gone. Its 0/10 goal moved to the SPEED BAG: every solid punch (ball speed over
+  350) is a rep, and 10 reps is a BAG PR for 25K that relights the SPOTTER. Counting every touch let mashing pay
+  (gap 4.3), so only solid punches count.
+- The bag is a leather-red teardrop hanging off a chain, so it no longer reads as one of the purple toys.
+- The CHALK BUCKET is one piece: a tub overflowing with a heap of chalk whose curve follows the scoop's peak. No rim
+  or handle lines. The squat rack is now a loaded barbell left on the floor, no label. Drawing only.
+- Bots (96 seeds, 3 min), before -> after: skilled 1.10M/min, 77 s a ball -> 1.03M, 83 s; masher right-side drains
+  42 -> 103, ball time 40 -> 37 s; skill gap 6.0 -> 4.6. Still: bruhball-mockups/gym-h-bench-bag-chalk-before-after.png.
+
 ### Gym G: Bruh Barbell Club (2026-11-30, replaced by Gym H)
 
 `core-table/layouts/gym-g.json` plus `core-table/layouts/gym-g.js`, built into `gym-g/` (rebuild with
