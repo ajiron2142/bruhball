@@ -84,34 +84,17 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 
 ## Ball feel lab
 
-`feel-lab/index.html`, linked from the title screen as "Ball feel lab". One small plain table (two flippers, two slings, two loop lanes, three pop bumpers, three targets) for trying ball feels side by side. Tap a chip at the top, or press 1 to 5, to switch feel; the ball resets and the counters start over. NEW BALL (or N / Space) serves a fresh ball, and balls never run out. Under the chips: what the feel changes from Bruh, its sim scores, and your own counts.
+`feel-lab/index.html`, linked from the title screen as "Ball feel lab". One small plain table (two flippers, two slings, two loop lanes, three pop bumpers, three targets) for trying the flipper setups every table will share. It plays with Grip, the core feel, and the Centre camera. Tap a chip at the top, or press a number key, to switch setup; the ball resets and the counters start over. NEW BALL (or N / Space) serves a fresh ball, and balls never run out. Under the chips: what the setup changes from Today's, its sim numbers, and your own counts. "All the numbers" (title and pause screens) shows every measure for every setup.
 
-Bruh stays as the gold standard. The other four are refined Grips (round 4). `tools/feel-refine.js` started from round 3's Grip, Grip Lite and Snap plus a Grip with ball spin, nudged each one's settings round after round, scored every child on the lab and on the gym greybox table, and kept going until each line stopped improving (5 coarse rounds, then 3 fine ones). The finalists were then checked again on two sets of fresh bot games they never trained on.
+Grip was picked by hand after four rounds of bot-tuned feels (Bruh, GRIP+, GRIP SPIN, GRIP LITE, SNAP and the GRIP++ search). Those feels, their scores and the old camera choices (Now, Ahead) were taken out of the lab once Grip and Centre were chosen; they are in the git history up to commit 991bc64.
 
-| Feel | What it is | Score (lab / gym) |
-|---|---|---|
-| **BRUH** | The tables' own feel, untouched | 73 (69 / 83) |
-| **OLD GRIP** | Round 3's fixed Grip, kept for comparison | 86 (86 / 89) |
-| **GRIP+** | Grip refined: a touch heavier ball, no air drag, quicker swing and drop, livelier pops | 84 (84 / 84) |
-| **GRIP SPIN** | Grip with a rolling ball that carries a little spin; the tip hits a bit harder than the base | 81 (82 / 81) |
-| **GRIP LITE** | Lighter bite (4 in 10 falling balls stop), a dead-still held flipper for drop catches | 81 (80 / 83) |
-| **SNAP** | Grip's catch plus a flipper that starts slow and cracks at the end of its swing | 81 (82 / 77) |
+The sims score stand-ins for "satisfying": catch rate on a held flipper, the timing window for each key shot (up a loop lane, each target), a catch-settle-let-go-flip cradle shot, post pass and drop catch windows, how freely a ball rolls down a held flipper, time at a lively speed, ball life against simple bots, a full flip's punch next to the tables' old feel, and "easy to pick up, hard to master" (a sloppy beginner bot still keeps a ball, a skilled bot that cradles scores clearly more per ball). A ball through a wall halves the score. The final score is three quarters lab, one quarter gym greybox, so a setup can't be tuned to the lab table alone. They rank setups; playing them makes the call. The bots never see the camera, so the camera doesn't change any score.
 
-**Old Grip vs GRIP+, head to head.** `node tools/feel-sim.js h2h <set.json> <firstSeed> <count>` plays the exact same 240 bot games (lab plus gym greybox H, beginner, normal and skilled bots) with each feel. Old Grip scores higher overall (86.4 vs 84.3, a real gap): it has wider aim windows, more post passes and drop catches, and a bigger beginner-to-pro gap. GRIP+ is really livelier (more action a minute, balls last longer on the gym table) and hits harder, but the gym score treats a 60 s ball as ideal, so its longer balls don't count for more. Round 4's smaller test had them the other way round, inside the noise.
-
-**GRIP++ search.** Twelve blends of the two, then a finer grid, then four finalists on the same 240 games. The closest is old Grip with GRIP+'s faster flipper drop (`down: 24.4`): widest aim windows of all, longer lab balls, and clearly better than GRIP+ overall, but only level with old Grip within the noise, and a little less lively than both and softer-hitting than GRIP+. None beat both parents on every measure, so no GRIP++ went in the lab.
-
-The sims score stand-ins for "satisfying": catch rate on a held flipper, the timing window for each key shot (up a loop lane, each target), a catch-settle-let-go-flip cradle shot, post pass and drop catch windows, how freely a ball rolls down a held flipper, time at a lively speed, ball life against a simple bot, a full flip's punch next to Bruh's, and "easy to pick up, hard to master" (a sloppy beginner bot still keeps a ball, a skilled bot that cradles scores clearly more per ball). A ball through a wall halves the score. The final score is three quarters lab, one quarter gym greybox, so a feel can't be tuned to the lab table alone. They rank feels; playing them makes the call.
-
-What the physics can tune (all at Bruh's values unless a feel changes them): gravity, air drag and speed drag, top speed, flipper swing and fall speed and whip, flipper bounce moving and still, flipper slide loss and bite on a hit, flipper power and where on the flipper it is strongest, shot floor, wall bounce and grip, ball spin, sling and pop kick. Physics runs at a fixed 120 steps a second whatever the screen's refresh rate, so a feel plays the same at 60 and 120 Hz.
-
-Round 3 fixed the first GRIP, which was glued (it lost speed every physics step a ball touched the flipper): flipper grip now only bites when the ball hits or is hit, the catch score is capped at a 40% catch rate, and catch, cradle shot, moves and the skill check only count as much as a ball rolls naturally down a held flipper.
-
-The board never shakes, jolts or freezes in the lab, and the camera's look-ahead eases in so a hit never jerks the view, so only the ball is judged; phone vibration stays. The bots always scored with shake, jolt and freeze off, so the scores are unchanged. The physics settings live in `P0` in `feel-lab/index.html`.
+The board never shakes, jolts or freezes in the lab, so only the ball is judged; phone vibration stays. Physics runs at a fixed 120 steps a second whatever the screen's refresh rate. `P0` in `feel-lab/index.html` keeps the tables' old physics numbers as the reference the bots measure punch against; the lab plays Grip on top of it.
 
 ## Shared core physics
 
-`core/physics.js` holds the one ball and flipper feel every table plays with: old Grip (round 3's fixed Grip). Bruh, gas station, stonks, the gym table and gym greybox H all load it, and none of them changes it, so a flip, a bounce and a drop feel the same on every table. A table can still change how things look and its own toys (ramps, the BOUNCY and ZOOMIES events, ramp and tower gravity on the gym), just not the core feel. The lab keeps its own copy of each feel so feels can be compared side by side.
+`core/physics.js` holds the one ball and flipper feel every table plays with: old Grip (round 3's fixed Grip). Bruh, gas station, stonks, the gym table and gym greybox H all load it, and none of them changes it, so a flip, a bounce and a drop feel the same on every table. A table can still change how things look and its own toys (ramps, the BOUNCY and ZOOMIES events, ramp and tower gravity on the gym), just not the core feel. The lab keeps its own copy of Grip.
 
 - What lives there: gravity and drag, flipper swing and drop, flipper hits (bounce, slide loss, bite, power), wall bounce and grip, top speed, sling and pop kick.
 - Changes that came with it: the Bruh-style tables used to give walls a random bounce (0.75x to 1.3x each hit), which is gone, so a wall shot plays the same every time; and gym greybox H's panel no longer has physics knobs (snap, power, gravity, bounce): its presets only change screen effects now.
@@ -125,7 +108,7 @@ The board never shakes, jolts or freezes in the lab, and the camera's look-ahead
 - `smooth: 1` runs the inlane guide in one straight line onto the flipper's pivot. The tables still have the old guide, which ends behind the pivot with a short flatter bridge over it: that left a little shelf the ball slowed on, then dropped off (the bump). Smoothing it raised Today's bot score from 82.8 to 85.5.
 - The kit tests also run a button-masher bot (both flippers nonstop, never looking) and count balls lost straight down the middle. The lab's "All the numbers" page shows every measure for every setup.
 - Flipper hitboxes stay the same on every table. A table can reskin its flippers, never reshape them.
-- The lab's SETUPS row plays each candidate setup with Grip, and the lab has three cameras to try (Now, Centre, Ahead; key C).
+- The lab's chip row plays each candidate setup with Grip and the Centre camera.
 - `node tools/feel-sim.js kits <set.json> <firstSeed> <count>` plays the lab bots and gym greybox H's bots on each kit (`FIXED=1` adds the fixed catch, aim, cradle and punch tests, averaged over five feed spots), with the same seeds for every kit.
 
 ## Tools

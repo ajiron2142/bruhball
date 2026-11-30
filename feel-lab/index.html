@@ -91,19 +91,17 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:
   <div class="brand">
     <div class="eyebrow">Bruhball · feel lab</div>
     <h1>FEEL LAB</h1>
-    <p>One small table, now with Grip on every setup. Each setup changes only the flippers, the lanes beside them and the ball, which every table will share. Play each one and pick the setup every table gets built around.</p>
+    <p>One small table with Grip and the Centre camera. Each setup changes only the flippers, the lanes beside them and the ball, which every table will share. Play each one and pick the setup every table gets built around.</p>
   </div>
   <div class="card">
     <ul class="help">
       <li><b>Tap left or right</b> to flip. Balls never run out: a drained ball comes straight back.</li>
       <li><b>Tap a setup</b> at the top to switch any time (number keys). What it changes from today's setup, its sim scores and your own loops, targets and drains show under the bar.</li>
-      <li><b>Tap FEELS</b> (or press K) to swap the row to the ball feels, and SETUPS to come back.</li>
       <li><b>Try the same shots</b> with each: a LOOP up either lane and round the top, the three TARGETS, the pops, and catching the ball on a flipper.</li>
     </ul>
     <ul class="help" id="feelList"></ul>
-<div class="feel"><p class="note"><b>Camera</b></p><div class="presets" style="grid-template-columns:repeat(3,1fr)"><button class="btn camBtn" data-cam="0" type="button">Now</button><button class="btn camBtn" data-cam="1" type="button">Centre</button><button class="btn camBtn" data-cam="2" type="button">Ahead</button></div><p class="presetNote" id="camNote"></p></div>
     <div class="row"><button class="btn" id="playBtn" type="button">Play</button><button class="btn dim" id="numsBtn" type="button">All the numbers</button><a class="btn dim" href="../index.html">Main menu</a></div>
-    <div class="keys">Keys: Z and M (or arrows) flip, number keys switch setup or feel, K swaps the row, C changes camera, N or Space for a new ball, P pauses.</div>
+    <div class="keys">Keys: Z and M (or arrows) flip, number keys switch setup, N or Space for a new ball, P pauses.</div>
   </div>
 </div>
 
@@ -113,7 +111,6 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:
     <div class="row"><button class="btn" id="resumeBtn" type="button">Resume</button>
     <button class="btn dim" id="numsBtn2" type="button">All the numbers</button>
     <a class="btn dim" href="../index.html">Main menu</a></div>
-<div class="feel"><p class="note"><b>Camera</b></p><div class="presets" style="grid-template-columns:repeat(3,1fr)"><button class="btn camBtn" data-cam="0" type="button">Now</button><button class="btn camBtn" data-cam="1" type="button">Centre</button><button class="btn camBtn" data-cam="2" type="button">Ahead</button></div><p class="presetNote" id="camNote2"></p></div>
     <div class="row"><button class="btn dim" id="soundBtn" type="button">Sound on</button>
     <button class="btn dim" id="buzzBtn" type="button">Vibration on</button></div>
   </div>
@@ -138,37 +135,15 @@ function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return n
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
 const FONT = "Anton, Impact, 'Arial Black', sans-serif", UIF = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
 
-/* ================= the feels ================= */
-// Round 4. Bruh plus four refined Grips. tools/feel-refine.js started from round 3's Grip, Grip Lite and Snap plus a
-// Grip with ball spin, nudged their settings round after round (scoring every child on the lab and the gym greybox)
-// until each line stopped improving, then every finalist was checked again on fresh bot games it never trained on.
-// sc = those last checks (two sets of fresh games, averaged):
-//   catch = share of falling balls a held-up flipper catches (40% already counts as full marks, so glue can't buy score);
-//   aim = timing window for each key shot (8 frames, 67 ms, is full marks); cradle = catch, settle, let go and flip:
-//   how many key shots that makes and how forgiving; moves = post pass and drop catch timing windows; roll = how
-//   freely a ball rolls down a held flipper next to a real rolling ball (capped at 100); nov = how long a sloppy
-//   beginner bot keeps a ball; gap = points per ball, skilled bot over beginner (easy to pick up, hard to master);
-//   punch = a full flip's speed next to Bruh's; gym = the same feel's score on the gym greybox table;
-//   total = lab score; score = three quarters lab, one quarter gym (what the refinement ranked by).
-// The sims rank stand-ins for "satisfying". Your hands make the call.
+/* ================= the feel ================= */
+// Grip, the one core feel every table shares (core/physics.js): a held-up flipper soaks up a falling ball so you can
+// cradle it, then it rolls off freely, and the rubber bites on a hit, never while it rolls. Picked by hand over
+// four rounds of bot-tuned feels (they live in the git history). P0 below stays the tables' old numbers, because the
+// bots measure punch against them.
 const FEELS = [
-  { id: 'bruh', name: 'BRUH', note: 'The gold standard: the tables\' own feel, untouched.',
-    v: {}, sc: { score: 73, total: 69, gym: 83, catch: 10, aim: 56, cradle: 37, moves: 0, roll: 79, nov: 31, gap: 3.7, punch: 1.00 } },
-  { id: 'grip', name: 'OLD GRIP', note: 'Round 3\'s Grip, as you first liked it: a held-up flipper soaks up a falling ball so you can cradle it, then it rolls off freely. The rubber bites on a hit, never while it rolls.',
+  { id: 'grip', name: 'GRIP', note: 'The core feel: a held-up flipper soaks up a falling ball so you can cradle it, then it rolls off freely.',
     v: { grav: 1.1, drag: .0427, ce: .0673, fmu: .325, ffr: .0039, fe: .301, up: 39.1, power: .995 },
     sc: { score: 86, total: 86, gym: 89, catch: 60, aim: 94, cradle: 63, moves: 19, roll: 80, nov: 25, gap: 4.9, punch: .96 } },
-  { id: 'gripplus', name: 'GRIP+', note: 'Grip, refined: a touch heavier ball with no air drag, a quicker swing and drop, slightly livelier pops. Hits a bit harder than Bruh, and balls last longer on the gym table.',
-    v: { grav: 1.16, drag: 0, ce: .103, fmu: .325, ffr: .00339, fe: .314, up: 42.4, power: .995, down: 24.4, shot: 27.4, slingK: 1.02, popK: 1.14, wallFr: .00132, spin: .0019 },
-    sc: { score: 84, total: 84, gym: 84, catch: 60, aim: 91, cradle: 60, moves: 13, roll: 80, nov: 24, gap: 3.3, punch: 1.04 } },
-  { id: 'gripspin', name: 'GRIP SPIN', note: 'Grip with a real rolling ball: it picks up a little spin off flippers and walls and carries it, and the tip hits a bit harder than the base. The best cradle shots.',
-    v: { grav: 1.1, drag: .0394, ce: .0673, fmu: .325, ffr: .0015, fe: .301, up: 45.6, power: 1.13, spin: .0724, tip: .115, qdrag: .00609, slingK: .996, popK: 1.03 },
-    sc: { score: 81, total: 82, gym: 81, catch: 40, aim: 81, cradle: 67, moves: 10, roll: 85, nov: 24, gap: 6.7, punch: .95 } },
-  { id: 'griplite', name: 'GRIP LITE', note: 'A lighter bite: about 4 in 10 falling balls stop on a held flipper, and a dead-still held flipper makes drop catches easy. A bit heavier ball, drag that grows with speed.',
-    v: { grav: 1.14, ce: 0, fmu: .145, ffr: .00411, qdrag: .0513, drag: .0648, shot: 146, power: 1.14, maxv: 1760, wallE: .989, tip: .0727, popK: 1.05 },
-    sc: { score: 81, total: 80, gym: 83, catch: 40, aim: 84, cradle: 57, moves: 16, roll: 78, nov: 23, gap: 6.8, punch: 1.00 } },
-  { id: 'snap', name: 'SNAP', note: 'Catch, cradle, snap: Grip\'s catch with a flipper that starts slow and cracks at the end of its swing. The hardest hits, and post passes and drop catches work.',
-    v: { grav: .995, ce: .148, fmu: .369, ffr: .00134, ramp: 2690, up: 54.1, power: .938, shot: 246, fe: .311, tip: .0161, qdrag: .0265, wallFr: .00163, slingK: 1.08, drag: .0549, down: 21.4 },
-    sc: { score: 81, total: 82, gym: 77, catch: 60, aim: 75, cradle: 54, moves: 17, roll: 100, nov: 32, gap: 4.4, punch: 1.11 } },
 ];
 // how each setting reads on screen, next to Bruh's
 const KNOB_NAMES = { grav: 'gravity', drag: 'air drag', qdrag: 'speed drag', maxv: 'top speed', up: 'flipper swing', down: 'flipper fall', ramp: 'flipper whip',
@@ -200,7 +175,7 @@ const P0 = {
 const P = Object.assign({}, P0), LAB_P = P;
 let feelI = clamp(+(lsGet('bruhball-lab-feel') || 0) || 0, 0, FEELS.length - 1);
 function setFeel(i) {
-  feelI = i; Object.assign(P, P0, FEELS[i].v); lsSet('bruhball-lab-feel', String(i));
+  i = clamp(i | 0, 0, FEELS.length - 1); feelI = i; Object.assign(P, P0, FEELS[i].v); lsSet('bruhball-lab-feel', String(i));
   STATS.loops = STATS.targets = STATS.pops = STATS.drains = STATS.longest = 0; G.ballT = 0;
   cap(FEELS[i].name, '#1d1d22', 1, 1.1); serve(true);
 }
@@ -254,13 +229,10 @@ const FLIP = [
   { px: 168, py: 640, len: 42, r1: 7, r2: 4, rest: 0.5, up: -0.5, a: 0.5, w: 0, side: 0 },
   { px: 268, py: 640, len: 42, r1: 7, r2: 4, rest: Math.PI - 0.5, up: Math.PI + 0.5, a: Math.PI - 0.5, w: 0, side: 1 },
 ];
-// FLIPPER KITS: the same lower playfield every table will share. TODAY is today's with the straight inlane; the others are the bots' next best and the old bumpy one (matched bot runs, 120 games each, all with Grip).
+// FLIPPER KITS: the same lower playfield every table will share. TODAY is today's with the straight inlane, SLIM ties it, and the rest are the newest round's best (matched bot runs, 120 games each, all with Grip).
 const KITS = [
   Object.assign({}, BB.KIT0, {"smooth": 1}, { id: 'NOW', name: 'TODAY', note: "Today's flippers, lanes and ball, now with the inlane running straight onto the flipper (no bump). Top of the bot ranking.", sc: {"aim": 73, "cradle": 71, "life": 56, "nov": 26, "gap": 4.5, "gym": 82, "score": 85.5} }),
-  Object.assign({}, BB.KIT0, {"smooth": 1, "r2": 3.342, "inw": 24.439, "slH": 66.927}, { id: 'S10', name: 'SLIM', note: "Thinner flipper tips, slightly narrower inlanes and taller slings. Ties Today overall: a bit better on the gym, a bit worse here.", sc: {"aim": 69, "cradle": 71, "life": 63, "nov": 26, "gap": 5.2, "gym": 87, "score": 85.5} }),
-  Object.assign({}, BB.KIT0, {"smooth": 1, "inw": 24.446, "br": 7.658, "len": 41.305}, { id: 'S1', name: 'SMALL', note: "A slightly smaller ball, narrower inlanes. Skill pays off most and mashing pays off least, but beginners drain a little sooner.", sc: {"aim": 72, "cradle": 71, "life": 55, "nov": 24, "gap": 7.5, "gym": 83, "score": 84.7} }),
-  Object.assign({}, BB.KIT0, {"r1": 5.5, "r2": 3, "rest": 0.62, "smooth": 1}, { id: 'TWEAK', name: 'EASY', note: "Thinner flippers that rest a little lower: beginners last longest, but aiming is harder.", sc: {"aim": 62, "cradle": 67, "life": 65, "nov": 27, "gap": 4.8, "gym": 80, "score": 83.5} }),
-  Object.assign({}, BB.KIT0, {}, { id: 'NOW_BUMP', name: 'OLD', note: "Today's setup with the old bump before the flippers, to feel the difference.", sc: {"aim": 83, "cradle": 54, "life": 58, "nov": 24, "gap": 4.5, "gym": 86, "score": 82.8} }),
+  Object.assign({}, BB.KIT0, {"smooth": 1, "r2": 3.342, "inw": 24.439, "slH": 66.927}, { id: 'S10', name: 'SLIM', note: "Thinner flipper tips, slightly narrower inlanes and taller slings. Ties Today overall: a skilled player's ball lasts longer, but more balls slip past the thin tips down the middle.", sc: {"aim": 69, "cradle": 71, "life": 63, "nov": 26, "gap": 5.2, "gym": 87, "score": 85.5} }),
 ];
 let kitI = 0, KIT = BB.lower(KITS[0]);
 function buildKit(k) {
@@ -282,9 +254,6 @@ function setKit(i, quiet) {
   STATS.loops = STATS.targets = STATS.pops = STATS.drains = STATS.longest = 0; G.ballT = 0;
   cap(KITS[kitI].name, '#1d1d22', 1, 1.1); serve(true);
 }
-// the chip row shows flipper setups (played with Grip, the core feel) or feels; the first chip switches between them
-let chipMode = lsGet('bruhball-lab-chips') === 'feel' ? 'feel' : 'kit';
-function toggleChips() { chipMode = chipMode === 'kit' ? 'feel' : 'kit'; lsSet('bruhball-lab-chips', chipMode); if (chipMode === 'kit') setKit(kitI); }
 // what a setup changes from today's, in plain words
 function kitWords(k) {
   const K0 = KITS[0], f = (v, d = 0) => (+v).toFixed(d), out = [];
@@ -308,15 +277,12 @@ let balls = [];
 function mkBall(x, y) { return { x, y, vx: 0, vy: 0, w: 0, r: BR0, stillT: 0, trail: [], lane: 0 }; }
 setKit(+(lsGet('bruhball-lab-kit') || 0) || 0, true);
 const cam = { x: X_MIN, y: Y_MAX - 220 }; let camLook = 0;
-// CAMERAS to try by hand (up and down only, no zoom, always eased)
+// the camera: CENTRE, up and down only, no zoom, always eased (the bots never see it, so it doesn't change their scores)
 const CAMS = [
-  { id: 'now', name: 'NOW', note: 'today\'s camera: ball a little above the middle, a small look ahead' },
   { id: 'centre', name: 'CENTRE', note: 'ball held near the middle, never in the bottom 30% of the screen' },
-  { id: 'ahead', name: 'AHEAD', note: 'like Centre, plus more room below a falling ball, and it heads down to the flippers early' },
 ];
-let camI = clamp(+(lsGet('bruhball-lab-cam') || 0) || 0, 0, CAMS.length - 1);
-function setCam(i) { camI = (i + CAMS.length) % CAMS.length; lsSet('bruhball-lab-cam', String(camI)); camLook = 0; camBtns(); }
-function camBtns() { document.querySelectorAll('.camBtn').forEach(b => b.classList && b.dataset && b.classList.toggle('on', +b.dataset.cam === camI)); for (const id of ['#camNote', '#camNote2']) { const n = $(id); if (n) n.textContent = CAMS[camI].note; } }
+let camI = 0;
+function setCam() { camI = 0; camLook = 0; }
 const parts = [], floats = [], caps = [];
 let shakeA = 0, hitStop = 0, kickX = 0, kickY = 0;
 function shake(a) { shakeA = Math.max(shakeA, a * FEEL.shake); }
@@ -439,9 +405,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyP' || e.code === 'Escape') { if (G.mode !== 'title') togglePause(); e.preventDefault(); return; }
   if (G.mode === 'title') { if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); startLab(); } return; }
   if (G.paused) return;
-  if (e.code === 'KeyK' && !e.repeat) { toggleChips(); return; }
-  if (e.code === 'KeyC' && !e.repeat) { setCam(camI + 1); return; }
-  const n = +e.key, list = chipMode === 'kit' ? KITS : FEELS; if (n >= 1 && n <= list.length && !e.repeat) { if (chipMode === 'kit') setKit(n - 1); else setFeel(n - 1); return; }
+  const n = +e.key; if (n >= 1 && n <= KITS.length && !e.repeat) { setKit(n - 1); return; }
   if ((e.code === 'KeyN' || e.code === 'Space') && !e.repeat) { e.preventDefault(); serve(true); return; }
   const k = KEYMAP[e.code]; if (k) { keys[k] = true; e.preventDefault(); }
 });
@@ -623,36 +587,15 @@ function updateCamera(dt) {
     ty = Y_MIN + (0.5 - 0.5 * Math.cos(G.time * 0.18)) * (span - viewH);
     cam.y += (ty - cam.y) * (1 - Math.exp(-dt * 2));
   } else {
-    const b = balls[0], C0 = CAMS[camI];
-    if (C0.id === 'now') {
-      // The tables look ahead along the ball's speed, which made the camera lurch whenever a hit flipped the ball around.
-      // In the lab that look-ahead eases in slowly, so a hit never jolts the view.
-      const lookT = clamp(b.vy * 0.1, -viewH * .18, viewH * .08); camLook += (lookT - camLook) * (1 - Math.exp(-dt * 2.5)); const look = camLook;
-      ty = b.y - viewH * .55 + look;
-      if (G.mode === 'serve') ty = Y_MAX - viewH;
-      cam.y += (ty - cam.y) * (1 - Math.exp(-dt * 4.5));
-      if (G.mode === 'play') { const m = Math.min(40, viewH * .14), mt = Math.min(viewH * .3, Math.max(m, (88 * u + 12) / S)); if (b.y - cam.y < mt) cam.y = b.y - mt; if (b.y - cam.y > viewH - m) cam.y = b.y - viewH + m; }
-    } else {
-      // CENTRE keeps the ball near the middle and never lets it get within 30% of the bottom edge.
-      // AHEAD also looks ahead the way the ball is going (more room below a falling ball), and once a falling ball
-      // gets within about two screens of the flippers it eases down so the flippers are already in view when it arrives.
-      const ahead = C0.id === 'ahead', bottom = Y_MAX - viewH;
-      const lookT = ahead ? clamp(b.vy * 0.14, -viewH * .14, viewH * .25) : 0;
-      camLook += (lookT - camLook) * (1 - Math.exp(-dt * 3));
-      ty = b.y - viewH * .5 + camLook;
-      if (ahead) {
-        // only for a falling ball, and never so far that the ball rides up under the score bar (25% from the top)
-        const fy = KIT.flips[0].py, low = clamp((b.y - (fy - viewH * 1.7)) / (viewH * .9), 0, 1), fall = clamp(b.vy / 250, 0, 1);
-        const w = low * low * (3 - 2 * low) * fall;
-        ty += (Math.min(bottom, b.y - viewH * .25) - ty) * Math.max(0, w);
-      }
-      if (G.mode === 'serve') ty = bottom;
-      cam.y += (ty - cam.y) * (1 - Math.exp(-dt * (ty > cam.y ? 6 : 4.5)));
-      if (G.mode === 'play') {
-        const mb = viewH * .3, mt = Math.min(viewH * .3, Math.max(Math.min(40, viewH * .14), (88 * u + 12) / S));
-        if (b.y - cam.y > viewH - mb) cam.y = b.y - viewH + mb;
-        if (b.y - cam.y < mt) cam.y = b.y - mt;
-      }
+    // CENTRE keeps the ball near the middle of the screen and never lets it get within 30% of the bottom edge,
+    // so a falling ball is in clear view on its way to the flippers. Quicker when it moves down than up.
+    const b = balls[0], bottom = Y_MAX - viewH;
+    ty = G.mode === 'serve' ? bottom : b.y - viewH * .5;
+    cam.y += (ty - cam.y) * (1 - Math.exp(-dt * (ty > cam.y ? 6 : 4.5)));
+    if (G.mode === 'play') {
+      const mb = viewH * .3, mt = Math.min(viewH * .3, Math.max(Math.min(40, viewH * .14), (88 * u + 12) / S));
+      if (b.y - cam.y > viewH - mb) cam.y = b.y - viewH + mb;
+      if (b.y - cam.y < mt) cam.y = b.y - mt;
     }
   }
   cam.y = clamp(cam.y, Y_MIN, Y_MAX - viewH);
@@ -717,18 +660,17 @@ function drawHud() {
   if (G.mode === 'title') return;
   const pad = 10 * u, L = Math.max(pad, safeL + 8 * u), Rr = devW - Math.max(pad, safeR + 8 * u), T = pad + safeTop * .5, barH = T + 44 * u;
   cg.fillStyle = 'rgba(32,32,38,.82)'; cg.fillRect(0, 0, devW, barH + 46 * u);
-  // the chips: flipper setups or feels (tap one to switch, keys 1 to 6); the first chip swaps the row (key K)
-  const kitRow = chipMode === 'kit', list = kitRow ? KITS : FEELS, cur = kitRow ? kitI : feelI;
-  const cw = 76 * u, ch = 28 * u, gap = 6 * u, n = list.length + 1, x0 = devW / 2 - (n * cw + (n - 1) * gap) / 2, cy = T + 6 * u;
+  // the chips: the flipper setups (tap one to switch, or number keys)
+  const list = KITS, cur = kitI;
+  const cw = 76 * u, ch = 28 * u, gap = 6 * u, n = list.length, x0 = devW / 2 - (n * cw + (n - 1) * gap) / 2, cy = T + 6 * u;
   const chip = (x, name, on, go, alt) => {
-    rbox(x, cy, cw, ch, 6 * u, alt ? '#24242b' : on ? (kitRow ? '#2f8f6b' : '#8e5be8') : '#3a3a44');
+    rbox(x, cy, cw, ch, 6 * u, alt ? '#24242b' : on ? '#2f8f6b' : '#3a3a44');
     if (alt) { cg.strokeStyle = '#8a8a96'; cg.lineWidth = 1.5 * u; cg.beginPath(); cg.roundRect ? cg.roundRect(x, cy, cw, ch, 6 * u) : cg.rect(x, cy, cw, ch); cg.stroke(); }
     cg.font = `${14 * u}px ${FONT}`; const tw = cg.measureText(name).width;
     outlined(cg, name, x + cw / 2, cy + ch / 2 + 1 * u, 14 * u * Math.min(1, (cw - 10 * u) / (tw || 1)), on || alt ? '#ffffff' : '#d8d7de', 'center', FONT, 0);
     hits.push({ x0: x - gap / 2, x1: x + cw + gap / 2, y0: 0, y1: cy + ch + 10 * u, go });
   };
-  chip(x0, kitRow ? 'FEELS \u203a' : 'SETUPS \u203a', false, toggleChips, true);
-  list.forEach((F, i) => chip(x0 + (i + 1) * (cw + gap), F.name, i === cur, () => kitRow ? setKit(i) : setFeel(i)));
+  list.forEach((F, i) => chip(x0 + i * (cw + gap), F.name, i === cur, () => setKit(i)));
   // left: NEW BALL. right: pause.
   const nbW = 78 * u; rbox(L, cy, nbW, ch, 6 * u, '#f1f0ec'); outlined(cg, 'NEW BALL', L + nbW / 2, cy + ch / 2 + 1 * u, 13 * u, '#16161a', 'center', FONT, 0);
   hits.push({ x0: L - 6 * u, x1: L + nbW + 4 * u, y0: 0, y1: cy + ch + 10 * u, go: () => serve(true) });
@@ -736,18 +678,16 @@ function drawHud() {
   cg.beginPath(); cg.arc(px, pyy, 15 * u, 0, 6.29); cg.fillStyle = '#3a3a44'; cg.fill();
   cg.fillStyle = '#f1f0ec'; cg.fillRect(px - 6 * u, pyy - 7 * u, 4 * u, 14 * u); cg.fillRect(px + 2 * u, pyy - 7 * u, 4 * u, 14 * u);
   hits.push({ x0: px - 26 * u, x1: devW, y0: 0, y1: cy + ch + 10 * u, go: togglePause });
-  // the active feel's numbers, then this feel's stats since you picked it
-  const F = FEELS[feelI], y1 = cy + ch + 13 * u, y2 = y1 + 30 * u;
-  const diff = Object.keys(F.v).map(k => KNOB_NAMES[k] + ' ' + (P0[k] ? (F.v[k] / P0[k]).toFixed(2) + 'x' : String(F.v[k])));
-  const nums = kitRow ? kitWords(KIT.K) : diff.length ? diff.join('  ·  ') : 'the tables\' own numbers, nothing changed';
+  // what the setup changes, its sim numbers, then your stats since you picked it
+  const y1 = cy + ch + 13 * u, y2 = y1 + 30 * u;
+  const nums = kitWords(KIT.K);
   cg.font = `${12 * u}px ${UIF}`; const nw = cg.measureText(nums).width, room = devW - 2 * Math.max(pad, safeL + 8 * u, safeR + 8 * u);
   outlined(cg, nums, devW / 2, y1, 12 * u * Math.min(1, room / (nw || 1)), '#f3c35a', 'center', UIF, 0);
-  const B = FEELS[0].sc, q = F.sc, ks = KITS[kitI].sc, k0 = KITS[0].sc;
-  const sims = kitRow ? (ks ? 'with Grip  ·  sims: aim ' + ks.aim + '  ·  cradle ' + ks.cradle + '  ·  ball life ' + ks.life + 's  ·  beginner ' + ks.nov + 's, pro ' + ks.gap.toFixed(1) + 'x  ·  gym ' + ks.gym + '  ·  score ' + ks.score + (kitI && k0 ? ' (Today ' + k0.score + ')' : '') : 'with Grip')
-    : 'sims: catch ' + q.catch + '%  ·  aim ' + q.aim + '  ·  cradle ' + q.cradle + '  ·  moves ' + q.moves + '  ·  rolls ' + q.roll + '%  ·  beginner ' + q.nov + 's, pro ' + q.gap.toFixed(1) + 'x  ·  punch ' + q.punch.toFixed(2) + 'x  ·  gym ' + q.gym + '  ·  score ' + q.score + (feelI ? ' (Bruh ' + B.score + ')' : '');
+  const ks = KITS[kitI].sc, k0 = KITS[0].sc;
+  const sims = ks ? 'with Grip  ·  sims: aim ' + ks.aim + '  ·  cradle ' + ks.cradle + '  ·  ball life ' + ks.life + 's  ·  beginner ' + ks.nov + 's, pro ' + ks.gap.toFixed(1) + 'x  ·  gym ' + ks.gym + '  ·  score ' + ks.score + (kitI && k0 ? ' (Today ' + k0.score + ')' : '') : 'with Grip';
   cg.font = `${12 * u}px ${UIF}`; const sw = cg.measureText(sims).width;
   outlined(cg, sims, devW / 2, y1 + 15 * u, 12 * u * Math.min(1, room / (sw || 1)), '#b9a3f5', 'center', UIF, 0);
-  const st = 'loops ' + STATS.loops + '  ·  targets ' + STATS.targets + '  ·  pops ' + STATS.pops + '  ·  drains ' + STATS.drains + '  ·  this ball ' + mmss(G.ballT) + '  ·  longest ' + mmss(STATS.longest) + '  ·  camera ' + CAMS[camI].name.toLowerCase();
+  const st = 'loops ' + STATS.loops + '  ·  targets ' + STATS.targets + '  ·  pops ' + STATS.pops + '  ·  drains ' + STATS.drains + '  ·  this ball ' + mmss(G.ballT) + '  ·  longest ' + mmss(STATS.longest);
   outlined(cg, st, devW / 2, y2, 12 * u, '#c9c8d2', 'center', UIF, 0);
   if (innerHeight > innerWidth) outlined(cg, 'turn sideways to play', devW / 2, devH - 16 * u, 14 * u, '#1d1d22', 'center', UIF, .3);
 }
@@ -830,8 +770,6 @@ function numbersTable() {
 let numsFrom = 'title';
 function openNumbers(from) { numsFrom = from; numbersTable(); show('numbers'); $('#numsBack').focus(); }
 $('#numsBtn').addEventListener('click', () => openNumbers('title'));
-document.querySelectorAll('.camBtn').forEach(b => b.dataset && b.addEventListener('click', () => setCam(+b.dataset.cam)));
-camBtns();
 $('#numsBtn2').addEventListener('click', () => openNumbers('pause'));
 $('#numsBack').addEventListener('click', () => show(numsFrom));
 $('#playBtn').addEventListener('click', () => { audioOn(); startLab(); });
