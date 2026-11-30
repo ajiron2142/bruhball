@@ -576,6 +576,11 @@ function moveFlippers(dt) {
 }
 function stepBall(b, dt) {
   if (b.ramp) { rideRamp(b, dt); return; }
+  if (b.rowHold > 0) {   // riding the rower's seat up the slide, a beat at the top, then back down
+    b.rowHold -= dt; if (ROW.d >= ROW.hi - 1e-6 || b.rowTop) { b.rowTop = true; ROW.d = ROW.hi; ROW.v = 0; }
+    const k = ROW.d - ROW.r - b.r - 1; b.x = ROW.px + ROW.ax * k; b.y = ROW.py + ROW.ay * k; b.vx = b.vy = 0;
+    if (b.rowHold <= 0) { b.rowTop = false; b.vx = -ROW.ax * 160; b.vy = -ROW.ay * 160; ROW.v = -40; }
+    return; }
   if (b.pull > 0) { b.pull -= dt; const [x, y] = pullBelt(); b.x = x; b.y = y; b.vx = b.vy = 0; if (b.pull <= 0) pullDrop(b); return; }
   if (b.hold > 0) { b.hold -= dt; b.x = SHAKER.x + Math.sin(G.time * 70) * 1.2; b.y = SHAKER.y + Math.cos(G.time * 55) * .8; b.vx = b.vy = 0; if (b.hold <= 0) shakerEject(b); return; }
   const px = b.x, py = b.y, io = RS.io;
@@ -608,7 +613,7 @@ function stepBall(b, dt) {
 }
 // balls knock each other about in multiball (the core does the bounce)
 function ballPair(a, b) {
-  if (a.ramp || b.ramp || a.hold > 0 || b.hold > 0 || a.pull > 0 || b.pull > 0) return;
+  if (a.ramp || b.ramp || a.hold > 0 || b.hold > 0 || a.rowHold > 0 || b.rowHold > 0 || a.pull > 0 || b.pull > 0) return;
   const io = RS.io;
   io[0] = a.x; io[1] = a.y; io[2] = a.vx; io[3] = a.vy; io[4] = a.r; io[5] = b.x; io[6] = b.y; io[7] = b.vx; io[8] = b.vy; io[9] = b.r;
   const vn = RS.ex.bb_pair();
@@ -853,6 +858,8 @@ function onDb(b, i, vn, nx, ny) {
 function rowHit(T, sp, nx, ny) {
   T.v -= (T.ax * nx + T.ay * ny) * Math.min(520, sp * 1.1);
   if (T.cool > 0 || sp < 60) return;
+  if (G.mode === 'play' && T.v > 170) { const sx = T.px + T.ax * T.d, sy = T.py + T.ay * T.d;   // a hit hard enough to row: the ball rides up with the seat
+    for (const b of balls) if (!b.ramp && !(b.rowHold > 0) && Math.hypot(b.x - sx, b.y - sy) < T.r + b.r + 10) { b.rowHold = .9; b.trail.length = 0; break; } }
   T.cool = .2; T.flash = .2; T.hits++; T.spinV += sp * .01; SFX.tick(.8); vibrate(8);
   if (G.mode === 'play') addScore(250, T.x, T.y - 12, false);
 }
@@ -955,7 +962,7 @@ function update(dt) {
   }
   for (const b of balls.slice()) {
     b.trail.push(b.x, b.y); if (b.trail.length > 10) b.trail.splice(0, 2);
-    if (G.mode === 'play' && !b.ramp && !(b.hold > 0) && !(b.pull > 0)) {
+    if (G.mode === 'play' && !b.ramp && !(b.hold > 0) && !(b.pull > 0) && !(b.rowHold > 0)) {
       if (b.x > XLANE && b.y > 630 && Math.abs(b.vy) < 30) { if (balls.length > 1 || G.mb) { b.y = 648; b.vy = -1250; } else { G.mode = 'plunger'; G.charge = 0; float(436, 600, 'weak'); } }
       if (b.y > DRAIN_Y) { drainBall(b); break; }
       const spd = Math.hypot(b.vx, b.vy);
