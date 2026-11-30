@@ -4,6 +4,10 @@ Deep-fried meme chaos pinball for phones, tablets, PC and Steam Deck. One HTML f
 
 Play: open `index.html` in a browser, or serve the folder (for example with GitHub Pages). There are four tables, and the title screen switches between them: the classic table (`index.html`), the gas station (`gas/index.html`), stonks (`stonks/index.html`) and the gym (`gym/index.html`).
 
+**Working on Bruhball (people and agents): read [ARCHITECTURE.md](ARCHITECTURE.md) first.** It says what goes in the shared Rust core, the shared standard, a table's data and a table's script, and the rules every table follows.
+
+The gym on the Rust core is `gym-rust/index.html`: the same table as the gym greybox (`gym-greybox-h/`), with its physics in `core-rs/`.
+
 ## How it's made
 
 - **Game:** plain JavaScript and canvas in `index.html`. Custom ball physics, chaos events, and a fry level that crunches the picture more each time you microwave the ball.

@@ -1,0 +1,36 @@
+# Builds the Rust core (core-rs/) into core/bruhcore.wasm on every push, checks the Rust gym still plays exactly
+# like the JavaScript gym, and commits the new core if it changed, so a change made from a phone reaches GitHub
+# Pages without building anything locally. See ARCHITECTURE.md.
+name: Rust core
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: core-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build core/bruhcore.wasm
+        run: sh tools/build-core.sh
+      - name: Rebuild the Rust gym page from the JavaScript gym
+        run: python3 tools/make-gym-rust.py
+      - name: Check the Rust gym plays exactly like the JavaScript gym
+        run: TRIG=core node tools/golden.js compare gym-greybox-h gym-rust 60
+      - name: Commit the new core if it changed
+        run: |
+          if git diff --quiet -- core/bruhcore.wasm gym-rust/index.html; then echo "nothing changed"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add core/bruhcore.wasm gym-rust/index.html
+          git commit -m "Build the Rust core and the Rust gym page"
+          git push

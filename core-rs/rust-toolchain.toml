@@ -1,0 +1,5 @@
+# one Rust version for local builds and CI, so core/bruhcore.wasm comes out the same everywhere
+[toolchain]
+channel = "1.97.0"
+targets = ["wasm32-unknown-unknown"]
+profile = "minimal"

@@ -297,7 +297,12 @@ const LP = global.__LP = window.BB.CORE;
 const TABLES = {};
 function bootTable(rel) {
   if (TABLES[rel]) return TABLES[rel];
-  const js = /<script>([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(__dirname, '..', rel), 'utf8'))[1];
+  const html = fs.readFileSync(path.join(__dirname, '..', rel), 'utf8'), js = /<script>([\s\S]*?)<\/script>/.exec(html)[1];
+  // a table on the Rust core: load it from core/bruhcore.wasm (its feel is the standard, built in; feel settings here don't reach it)
+  if (/core\/rs\.js/.test(html) && !window.BB.rs) {
+    global.BB_CORE_WASM = fs.readFileSync(path.join(__dirname, '..', 'core', 'bruhcore.wasm'));
+    (0, eval)(fs.readFileSync(path.join(__dirname, '..', 'core', 'rs.js'), 'utf8'));
+  }
   if (!global.Image) global.Image = class { set src(v) {} };
   (0, eval)('(function () {\n' + js + '\n})()');
   return (TABLES[rel] = window.__BB);
