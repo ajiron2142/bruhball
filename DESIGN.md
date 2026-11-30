@@ -144,7 +144,28 @@ Bots (12 seeds, 3 min): skilled 142k a minute, masher 87k, skill gap 1.63, no st
 Rebel's feedback: didn't like it. Gym E came out of the menu and the game (`gym-e/` deleted); its layout and rules
 files stay as history.
 
-### Gym G: Bruh Barbell Club (2026-11-30, test table)
+### Gym H: the gym prototype, tuned for flow (2026-11-30, test table)
+
+`gym-h/index.html` is a copy of the gym prototype (`gym-rust/`, left untouched) with only small geometry changes, after
+Rebel found Gym G sterile and its lit goal arrows and countdown rings hand-holdy. Same look, toys, rules and floor lamps
+as the prototype; no guidance lights added. Changes:
+
+- The post between LEG DAY and CALF RAISE is now a thin divider (x 125-135 instead of 118-136). Right-flipper shots
+  late in the cradle used to clip its corner and die on the left; they now enter LEG DAY.
+- LEG DAY's mouth widens to x 80-128, CALF RAISE's mouth moves to x 126-162 with the post inside its chute shifted 4
+  right, so each mouth sits on its flipper line.
+- The TV's aim point for CALF RAISE and LEG DAY moved with the mouths.
+
+Shot fans from a cradle (flip frame): right flipper CHALK 52-58, START 60, LEG DAY 66-70, DEADLIFT 72-74, SPIN BIKE
+76; left flipper DEADLIFT 30-36, LEG DAY 44-46, CALF RAISE 50-58, START 60, SPEED BAG 62-64, BULK 66-72, BENCH 76.
+
+Tried and dropped: shortening the lane walls, shortening BULK's right wall (a stuck pocket by the SLED lane), moving
+the speed bag (it sat on the bench) and the deadlift plates; each cost skilled score or helped mashing.
+
+Bots (80 seeds, 3 min), Gym H vs prototype: skilled 1.06M a minute vs 358k, masher 178k vs 136k, skill gap 5.9 vs
+2.6, skilled ball 74 s vs 77 s, no stuck balls. Aimed CALF RAISE combos are where the skilled bot gains.
+
+### Gym G: Bruh Barbell Club (2026-11-30, replaced by Gym H)
 
 `core-table/layouts/gym-g.json` plus `core-table/layouts/gym-g.js`, built into `gym-g/` (rebuild with
 `node tools/layout-page.js core-table/layouts/gym-g.json gym-g "Gym G · Bruh Barbell Club" bruhball-gym-g-best`).
