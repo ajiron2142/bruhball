@@ -1,0 +1,196 @@
+{
+ "names": {
+  "leftOrbit": "SPIN CLASS",
+  "rightOrbit": "ROWER",
+  "plunger": "BENCH PRESS",
+  "topLanes": "DUMBBELL RACK",
+  "pops": "PLATE TREE"
+ },
+ "lanes": {
+  "top": 196,
+  "bottom": 250,
+  "inner": 84
+ },
+ "topLanes": {
+  "xs": [
+   194,
+   218,
+   242
+  ],
+  "y0": 66,
+  "y1": 96,
+  "post": 2.5
+ },
+ "pops": [
+  {
+   "x": 198,
+   "y": 150,
+   "r": 12
+  },
+  {
+   "x": 238,
+   "y": 150,
+   "r": 12
+  },
+  {
+   "x": 218,
+   "y": 184,
+   "r": 12
+  }
+ ],
+ "ramps": [
+  {
+   "name": "LEFT RAMP",
+   "label": "LEG DAY",
+   "side": 0,
+   "mouth": [
+    112,
+    150,
+    300
+   ],
+   "h": 46,
+   "ctrl": [
+    [
+     131,
+     300
+    ],
+    [
+     131,
+     236
+    ],
+    [
+     125,
+     196
+    ],
+    [
+     90,
+     176
+    ],
+    [
+     62,
+     184
+    ],
+    [
+     44,
+     210
+    ]
+   ]
+  },
+  {
+   "name": "RIGHT RAMP",
+   "label": "BULK",
+   "side": 1,
+   "mouth": [
+    286,
+    324,
+    300
+   ],
+   "h": 46,
+   "ctrl": [
+    [
+     305,
+     300
+    ],
+    [
+     305,
+     236
+    ],
+    [
+     311,
+     196
+    ],
+    [
+     346,
+     176
+    ],
+    [
+     374,
+     184
+    ],
+    [
+     392,
+     210
+    ]
+   ]
+  }
+ ],
+ "banks": [
+  {
+   "name": "LEFT BANK",
+   "label": "WEIGHT STACK",
+   "side": 0,
+   "flush": true,
+   "drop": true,
+   "x": 15,
+   "y": 300,
+   "u": [
+    0,
+    1
+   ],
+   "n": [
+    1,
+    0
+   ]
+  }
+ ],
+ "toys": [
+  {
+   "name": "SPEED BAG",
+   "x": 409,
+   "y": 440,
+   "r": 12
+  }
+ ],
+ "spinners": [
+  {
+   "name": "SPIN BIKE",
+   "x0": 14,
+   "x1": 82,
+   "y": 228
+  }
+ ],
+ "scoops": [
+  {
+   "name": "CHALK BUCKET",
+   "up": true,
+   "x": 218,
+   "y": 234,
+   "r": 9,
+   "hold": 0.7,
+   "pts": 2500,
+   "ex": 218,
+   "ey": 214,
+   "vx": 0,
+   "vy": -560,
+   "maxV": 1600
+  },
+  {
+   "name": "PULL-UP BAR",
+   "x": 393,
+   "y": 44,
+   "r": 10,
+   "maxV": 230,
+   "hold": 0.9,
+   "pts": 25000,
+   "ex": 380,
+   "ey": 46,
+   "vx": -420,
+   "vy": -200
+  }
+ ],
+ "kickbacks": [
+  {
+   "name": "SPOTTER",
+   "x": 26,
+   "y": 624,
+   "vy": -980
+  }
+ ],
+ "tv": {
+  "x": 218,
+  "y": 530,
+  "w": 84,
+  "h": 30,
+  "label": "TV \u00b7 PR CALL"
+ }
+}

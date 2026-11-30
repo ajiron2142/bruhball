@@ -211,7 +211,9 @@ POPS.forEach((p, i) => circs.push({ x: p.x, y: p.y, r: p.r, e: .5, kind: 'pop', 
 const TW = 6;   // half a target's face
 const BANKS = LAYOUT.banks.map((K, bi) => {
   const T = [-1, 0, 1].map(k => ({ x: K.x + K.u[0] * k * (2 * TW + 1), y: K.y + K.u[1] * k * (2 * TW + 1), lit: false, flash: 0 }));
-  T.forEach((t, j) => { t.s = seg(t.x - K.u[0] * TW, t.y - K.u[1] * TW, t.x + K.u[0] * TW, t.y + K.u[1] * TW, { kind: 'tgt', id: bi * 3 + j, t: 3, e: .3 }); });
+  // round: stand-ups with a round face (circles), else flat faces; drop: a flat target drops when hit until the bank is done
+  if (K.round) T.forEach((t, j) => { t.c = circs.length; circs.push({ x: t.x + K.n[0] * 1, y: t.y + K.n[1] * 1, r: K.round, e: .3, kind: 'tgt', id: bi * 3 + j }); });
+  else T.forEach((t, j) => { t.s = seg(t.x - K.u[0] * TW, t.y - K.u[1] * TW, t.x + K.u[0] * TW, t.y + K.u[1] * TW, { kind: 'tgt', id: bi * 3 + j, t: 3, e: .3 }); });
   // the bank's back: one block from the outer target's end to the side wall, so the row is a solid face
   const far = K.side ? T[2] : T[0], ex = far.x + K.u[0] * (K.side ? TW : -TW), ey = far.y + K.u[1] * (K.side ? TW : -TW);
   const near = K.side ? T[0] : T[2], nx2 = near.x - K.u[0] * (K.side ? TW : -TW), ny2 = near.y - K.u[1] * (K.side ? TW : -TW);
@@ -219,6 +221,15 @@ const BANKS = LAYOUT.banks.map((K, bi) => {
   if (!K.flush) chain(back, { t: 2.5, draw: false });   // a flush bank is set into the side wall: the wall is its back
   return Object.assign({}, K, { T, back, done: 0 });
 });
+// EXTRA PARTS a table can add in its LAYOUT (all optional, all data):
+//   toys:      fixed round blocks the ball knocks (a table's springy props, like a speed bag)
+//   scoops:    a hole that holds the ball a moment and fires it out a set way; up: only takes a ball moving up
+//   spinners:  a flap across a lane the ball spins as it goes through (no hitbox: it never stops the ball)
+//   kickbacks: an outlane kicker, lit at the start of every ball, that fires the ball back up once
+const TOYS = (LAYOUT.toys || []).map((q, i) => { circs.push({ x: q.x, y: q.y, r: q.r, e: q.e ?? .55, kind: 'toy', id: i }); return { ...q, flash: 0, hits: 0, wob: 0 }; });
+const SCOOPS = (LAYOUT.scoops || []).map(q => ({ ...q, flash: 0, sinks: 0 }));
+const SPINNERS = (LAYOUT.spinners || []).map(q => ({ ...q, ang: 0, w: 0, turns: 0 }));
+const KICKS = (LAYOUT.kickbacks || []).map(q => ({ ...q, lit: true, flash: 0 }));
 
 // ramps and rails: a path in the air that the ball rides (no collisions up there)
 function catmull(P, step) {
@@ -251,8 +262,8 @@ const RAMPS = LAYOUT.ramps.map(R => mkRide({ ...R, mx0: R.mouth[0], mx1: R.mouth
 // the orbit: round under the top of the arch, from the top of one lane to the top of the other
 const ORBIT_PATH = [[LANE_X[0], LN.top], [40, 150], [32, 110], [50, 58], [102, 36], [218, 34], [334, 36], [386, 58], [404, 110], [396, 150], [LANE_X[1], 200]];
 const ORBITS = [
-  mkRide({ name: 'LEFT ORBIT', orbit: true, side: 0, to: 1, mx0: XL, mx1: LN.inner, my: LN.top, crest: 90, ctrl: ORBIT_PATH }),
-  mkRide({ name: 'RIGHT ORBIT', orbit: true, side: 1, to: 0, mx0: MX(LN.inner), mx1: XLANE, my: LN.top, crest: 90, ctrl: ORBIT_PATH.slice().reverse().map((p, i) => i === ORBIT_PATH.length - 1 ? [LANE_X[0], 200] : p) }),
+  mkRide({ name: 'LEFT ORBIT', label: (LAYOUT.names || {}).leftOrbit, orbit: true, side: 0, to: 1, mx0: XL, mx1: LN.inner, my: LN.top, crest: 90, ctrl: ORBIT_PATH }),
+  mkRide({ name: 'RIGHT ORBIT', label: (LAYOUT.names || {}).rightOrbit, orbit: true, side: 1, to: 0, mx0: MX(LN.inner), mx1: XLANE, my: LN.top, crest: 90, ctrl: ORBIT_PATH.slice().reverse().map((p, i) => i === ORBIT_PATH.length - 1 ? [LANE_X[0], 200] : p) }),
 ];
 const RIDES = [...RAMPS, ...ORBITS];
 // the lit arrow's order through the lanes: left ramp, right orbit, right ramp, left orbit (each step swaps side and type)
@@ -363,11 +374,12 @@ function resetTable() {
   G.score = 0; G.ballNo = 1; G.bonusX = 1; G.combo = 0; G.comboT = 0; G.lastShot = ''; G.lastShotT = -9; G.repeats = 0; G.shots = 0; G.arrow = 0;
   parts.length = floats.length = caps.length = 0; hitStop = 0; stopGap = 0; acc = 0; fxSeed = 1;
   TOPLANES.forEach(t => { t.lit = false; t.flash = 0; }); BANKS.forEach(K => { K.done = 0; K.T.forEach(t => { t.lit = false; t.flash = 0; }); });
-  RAMPS.forEach(R => { R.lit = 0; }); POPS.forEach(p => { p.flash = 0; p.cool = 0; });
+  RAMPS.forEach(R => { R.lit = 0; }); BANKS.forEach(K => K.T.forEach(t => { if (t.s) t.s.on = true; })); POPS.forEach(p => { p.flash = 0; p.cool = 0; });
   for (const f of FLIP) { f.a = f.rest; f.w = 0; } prevL = prevR = false;
   G.skillT = 0; G.saveT = 0; G.drainT = 0; G.boomCool = 0;
 }
 function newBall() {
+  KICKS.forEach(q => { q.lit = true; });
   balls = [mkBall(436, 650)]; G.mode = 'plunger'; G.charge = 0; G.saveUsed = false; G.launched = false; G.autoT = 0;
   G.skillLane = (G.ballNo + 1) % Math.max(1, TOPLANES.length);   // the lit skill-shot lane moves each ball
 }
@@ -455,6 +467,7 @@ function moveFlippers(dt) {
 }
 function stepBall(b, dt) {
   if (b.ramp) { rideStep(b, dt); return; }
+  if (b.held) { b.held.t -= dt; b.vx = b.vy = 0; if (b.held.t <= 0) { const q = b.held.q; b.held = null; b.x = q.ex ?? q.x; b.y = q.ey ?? q.y; b.vx = q.vx; b.vy = q.vy; } return; }
   const px = b.x, py = b.y, io = RS.io;
   io[0] = b.x; io[1] = b.y; io[2] = b.vx; io[3] = b.vy; io[4] = b.r;
   const n = RS.ex.bb_step_ball(dt);
@@ -463,13 +476,19 @@ function stepBall(b, dt) {
   for (let k = 0; k < n; k++) {
     const o = k * 8, type = E[o], i = E[o + 1], vn = E[o + 2], nx = E[o + 3], ny = E[o + 4];
     if (type === EV_SEG) onSeg(b, segs[i], vn, nx, ny, E[o + 7] > 0, E[o + 5], E[o + 6]);
-    else if (type === EV_CIRC) { const c = circs[i]; if (c.kind === 'pop') onPop(b, c.id, vn, nx, ny); }
+    else if (type === EV_CIRC) { const c = circs[i]; if (c.kind === 'pop') onPop(b, c.id, vn, nx, ny); else if (c.kind === 'tgt') tgtHit(c.id, vn); else if (c.kind === 'toy') toyHit(c.id, vn); }
     else if (type === EV_FLIP) {
       const f = FLIP[i], cx = E[o + 5], cy = E[o + 6];
       if (vn < -420 && Math.abs(f.w) > 1) { const v = Math.min(1, -vn / 1200); SFX.thock(v); vibrate(6 + 14 * v); burst(cx, cy, 4, ['#9a6cf0', '#ffffff'], 60, .25); if (vn < -900) stopFor(.015); }
     }
   }
-  // sensors: rollovers, and the lines a ball crosses to start a ride
+  // sensors: scoops, spinners and kickbacks first, then rollovers and the lines a ball crosses to start a ride
+  for (const q of SCOOPS) if (G.mode === 'play' && Math.hypot(b.x - q.x, b.y - q.y) < q.r && (!q.up || b.vy < 0) && Math.hypot(b.vx, b.vy) < (q.maxV || 900)) {
+    b.held = { q, t: q.hold || .6 }; b.vx = b.vy = 0; b.x = q.x; b.y = q.y; q.flash = .5; q.sinks++; addScore(q.pts || 2500, q.x, q.y - 12);
+    cap(q.label || q.name, '#1d1d22', .9, 1.1); SFX.whir(); vibrate(18); return;
+  }
+  for (const q of SPINNERS) if ((py - q.y) * (b.y - q.y) < 0 && b.x > q.x0 && b.x < q.x1) { q.w += Math.min(60, Math.abs(b.vy) / 12); addScore(100, (q.x0 + q.x1) / 2, q.y); }
+  for (const q of KICKS) if (q.lit && G.mode === 'play' && Math.hypot(b.x - q.x, b.y - q.y) < 10) { q.lit = false; q.flash = .6; b.vx = q.vx ?? 0; b.vy = q.vy ?? -980; cap(q.label || q.name, '#2f7d4f', 1, 1.3); SFX.win(); vibrate(30); }
   for (let i = 0; i < 2; i++) { const q = INLANES[i], inside = Math.hypot(b.x - q.x, b.y - q.y) < 11; if (inside && !b.inl[i]) inlaneHit(i); b.inl[i] = inside; }
   if (py < TL.y1 && b.y >= TL.y1 || py >= TL.y1 && b.y < TL.y1) for (const t of TOPLANES) if (Math.abs(b.x - t.x) < TL_W / 2) topLane(t, b.vy > 0);
   if (G.mode === 'play' && b.vy < 0) for (const R of RIDES) if (py >= R.my && b.y < R.my && b.x > R.mx0 + 2 && b.x < R.mx1 - 2) { enterRide(b, R); return; }
@@ -549,20 +568,26 @@ function inlaneHit(i) { if (G.mode !== 'play') return; INLANES[i].flash = .4; ad
 function onSeg(b, s, vn, nx, ny, kicked, ex, ey) {
   if (s.kind === 'sling') {
     if (kicked) { SLING[s.id].flash = .16; addScore(30, ex, ey, false); SFX.sling(); stopFor(.016); vibrate(10); burst(ex - nx * 6, ey - ny * 6, 6, ['#9a9ca3', '#ffffff'], 80, .3); }
-  } else if (s.kind === 'tgt') {
-    const K = BANKS[(s.id / 3) | 0], t = K.T[s.id % 3];
-    if (vn < -40 && t.flash <= 0 && G.mode === 'play') {
-      t.flash = .25; SFX.target(); vibrate(12); burst(t.x, t.y, 5, ['#9a6cf0', '#ffffff'], 60);
-      if (!t.lit) { t.lit = true; addScore(750, t.x, t.y); } else addScore(100, t.x, t.y, false);
-      if (K.T.every(q => q.lit)) {   // a full bank: big points and the ramp on that side lights
-        K.done++; addScore(10000 * K.done, K.x, K.y - 20); cap(K.name + ' DONE · RAMP LIT', '#9a6a00', 1, 1.4); SFX.win();
-        K.T.forEach(q => { q.lit = false; }); for (const R of RAMPS) if (R.side === K.side) R.lit = 30;
-      }
-    }
+  } else if (s.kind === 'tgt') { tgtHit(s.id, vn);
   } else if (s.kind === 'wall' || s.kind === 'post' || s.kind === 'gate') {
     if (vn < -760 && G.boomCool <= 0) { SFX.boom(); G.boomCool = 1.3; vibrate(22); }
     else if (vn < -260) SFX.tick(Math.min(1, -vn / 1100));
   }
+}
+function tgtHit(id, vn) {
+  const K = BANKS[(id / 3) | 0], t = K.T[id % 3];
+  if (vn < -40 && t.flash <= 0 && G.mode === 'play') {
+    t.flash = .25; SFX.target(); vibrate(12); burst(t.x, t.y, 5, ['#9a6cf0', '#ffffff'], 60);
+    if (!t.lit) { t.lit = true; addScore(750, t.x, t.y); if (K.drop) t.s.on = false; } else addScore(100, t.x, t.y, false);
+    if (K.T.every(q => q.lit)) {   // a full bank: big points and the ramp on that side lights
+      K.done++; addScore(10000 * K.done, K.x, K.y - 20); cap((K.label || K.name) + ' DONE · RAMP LIT', '#9a6a00', 1, 1.4); SFX.win();
+      K.T.forEach(q => { q.lit = false; if (q.s) q.s.on = true; }); for (const R of RAMPS) if (R.side === K.side) R.lit = 30;
+    }
+  }
+}
+function toyHit(i, vn) {
+  const q = TOYS[i]; if (vn > -60 || G.mode !== 'play') return;
+  q.flash = .2; q.wob = Math.min(1, q.wob + -vn / 700); q.hits++; addScore(250, q.x, q.y - q.r); SFX.target(); vibrate(10);
 }
 function onPop(b, i, vn, nx, ny) {
   const P = POPS[i];
@@ -612,6 +637,8 @@ function update(dt) {
   for (const q of INLANES) q.flash -= dt;
   for (const t of TOPLANES) t.flash -= dt;
   for (const K of BANKS) for (const t of K.T) t.flash -= dt;
+  for (const q of TOYS) { q.flash -= dt; q.wob *= Math.exp(-dt * 3); } for (const q of SCOOPS) q.flash -= dt; for (const q of KICKS) q.flash -= dt;
+  for (const q of SPINNERS) { q.ang += q.w * dt; q.w *= Math.exp(-dt * 1.6); }
   for (const R of RAMPS) if (R.lit > 0) R.lit -= dt;
   if (G.comboT > 0) G.comboT -= dt;
   if (G.mode === 'play') { if (G.skillT > 0) G.skillT -= dt; G.ballT += dt; if (G.saveT > 0) G.saveT -= dt; G.boomCool -= dt; }
@@ -657,8 +684,15 @@ function drawWorld() {
   // the orbit: one lane round under the top of the arch, and the two side lanes it joins
   { const P = ORBITS[0].pts; line(P, 34, C.lane); g.setLineDash([4, 5]); line(P, 1, '#a9a7a0'); g.setLineDash([]); }
   g.fillStyle = C.lane; g.fillRect(XL + 2, 112, LN.inner - XL - 4, LN.bottom - 112); g.fillRect(MX(LN.inner) + 2, 112, XLANE - MX(LN.inner) - 4, LN.bottom - 112);
-  label('ORBIT', LANE_X[0], LN.bottom + 10, 6); label('ORBIT', LANE_X[1], LN.bottom + 10, 6);
-  label('DRAIN', 218, 676, 7); label('OUT', 26, 650, 6); label('OUT', 410, 650, 6); label('PLUNGER', 436, 600, 6, C.text, -Math.PI / 2);
+  const NM = LAYOUT.names || {};
+  label(NM.leftOrbit || 'ORBIT', LANE_X[0], LN.bottom + 10, 6); label(NM.rightOrbit || 'ORBIT', LANE_X[1], LN.bottom + 10, 6);
+  label('DRAIN', 218, 676, 7); label('OUT', 26, 650, 6); label('OUT', 410, 650, 6); label(NM.plunger || 'PLUNGER', 436, 600, 6, C.text, -Math.PI / 2);
+  if (NM.topLanes) label(NM.topLanes, 218, TL.y0 - 8, 6);
+  if (NM.pops) label(NM.pops, 218, Math.max(...POPS.map(p => p.y + p.r)) + 9, 6);
+  RAMPS.forEach(R => { if (R.label) label(R.label, (R.mx0 + R.mx1) / 2, R.my + 28, 6); });
+  BANKS.forEach(K => { if (K.label) label(K.label, K.x + K.n[0] * 30, K.y + 30, 6, C.text, K.u[0] ? 0 : (K.side ? 1 : -1) * Math.PI / 2); });
+  // TV: a screen set into the floor (no hitbox) that shows the lit arrow's lane
+  if (LAYOUT.tv) { const T = LAYOUT.tv, R = RIDES[ARROW_ORDER[G.arrow]]; g.fillStyle = '#26262c'; g.fillRect(T.x - T.w / 2, T.y - T.h / 2, T.w, T.h); label(T.label || 'TV', T.x, T.y - T.h / 2 + 7, 5, '#9a9ca4'); label(R ? 'NEXT: ' + (R.label || R.name) : '', T.x, T.y + 4, 7, C.lit); }
   // top lanes: a light in each, the skill-shot lane blinking while the ball waits in the plunger
   for (const t of TOPLANES) {
     const sk = (G.mode === 'plunger' || G.skillT > 0) && t.i === G.skillLane && Math.sin(G.time * 10) > -.2;
@@ -667,7 +701,12 @@ function drawWorld() {
   // target banks: the plain faces, lit once hit
   for (const K of BANKS) {
     if (!K.flush) poly([...K.back, [K.T[K.side ? 0 : 2].x - K.u[0] * (K.side ? TW : -TW), K.T[K.side ? 0 : 2].y - K.u[1] * (K.side ? TW : -TW)]], C.block);
-    for (const t of K.T) line([[t.x - K.u[0] * (TW - .5), t.y - K.u[1] * (TW - .5)], [t.x + K.u[0] * (TW - .5), t.y + K.u[1] * (TW - .5)]], 6, t.flash > 0 ? '#ffffff' : t.lit ? C.toy : '#6e7079', 'butt');
+    for (const t of K.T) {
+      const col = t.flash > 0 ? '#ffffff' : t.lit ? C.toy : '#6e7079';
+      if (K.round) { const c = circs[t.c]; g.beginPath(); g.arc(c.x, c.y, c.r, 0, 6.29); g.fillStyle = col; g.fill(); }
+      else if (K.drop && t.lit) line([[t.x - K.u[0] * (TW - .5), t.y - K.u[1] * (TW - .5)], [t.x + K.u[0] * (TW - .5), t.y + K.u[1] * (TW - .5)]], 6, '#d8d6cf', 'butt');   // down: just its slot
+      else line([[t.x - K.u[0] * (TW - .5), t.y - K.u[1] * (TW - .5)], [t.x + K.u[0] * (TW - .5), t.y + K.u[1] * (TW - .5)]], 6, col, 'butt');
+    }
   }
   // inlane rollovers
   for (const q of INLANES) { g.beginPath(); g.arc(q.x, q.y, 4, 0, 6.29); g.fillStyle = q.flash > 0 ? C.toy : '#bdbbb4'; g.fill(); }
@@ -678,6 +717,16 @@ function drawWorld() {
     if (!s.draw || !s.on || s.kind === 'tgt') continue;
     const col = s.kind === 'gate' ? '#8d8e98' : s.kind === 'sling' ? (SLING[s.id].flash > 0 ? '#ffffff' : C.wall) : C.wall;
     line([[s.ax, s.ay], [s.bx, s.by]], s.t * 2, col);
+  }
+  // extra parts: scoops (a dark hole), kickbacks (an arrow in the outlane), spinners (a flap that turns), toys (round
+  // blocks that wobble when knocked)
+  for (const q of SCOOPS) { g.beginPath(); g.arc(q.x, q.y, q.r, 0, 6.29); g.fillStyle = q.flash > 0 ? C.toy : '#3a3a42'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#7d7f88'; g.stroke(); label(q.label || q.name, q.x, q.y + q.r + 8, 6); }
+  for (const q of KICKS) { g.beginPath(); g.moveTo(q.x, q.y - 9); g.lineTo(q.x + 6, q.y + 3); g.lineTo(q.x - 6, q.y + 3); g.closePath(); g.fillStyle = q.flash > 0 ? '#ffffff' : q.lit ? '#2e9e5b' : '#c5c3bc'; g.fill(); label(q.label || q.name, q.x, q.y - 16, 5); }
+  for (const q of SPINNERS) { const h = Math.abs(Math.cos(q.ang)) * 5 + 1; g.fillStyle = q.w > 3 ? C.toy : '#6e7079'; g.fillRect(q.x0 + 2, q.y - h / 2, q.x1 - q.x0 - 4, h); label(q.label || q.name, (q.x0 + q.x1) / 2, q.y + 10, 5); }
+  for (const q of TOYS) {
+    const dx = Math.sin(G.time * 40) * q.wob * 3;
+    g.beginPath(); g.arc(q.x + dx, q.y, q.r, 0, 6.29); g.fillStyle = q.flash > 0 ? '#ffffff' : '#c9b8f2'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = q.flash > 0 ? C.toy : '#6b4fb8'; g.stroke();
+    label(q.label || q.name, q.x, q.y + q.r + 8, 6);
   }
   // pops
   for (const P of POPS) {
@@ -826,6 +875,6 @@ requestAnimationFrame(frame);
 
 /* test hook for automated play-checks and the design tools */
 window.__BB = { G, get balls() { return balls; }, FLIP, cam, startGame, launch, update, render, keys, get viewH() { return viewH; }, resize, segs, circs, PF, XLANE,
-  KIT, LAYOUT, RAMPS, ORBITS, RAILS, RIDES, ARROW_ORDER, POPS, BANKS, TOPLANES, INLANES, SLING, LANE_X, mkBall, enterRide, STEP, set tick(f) { TICK = f; } };
+  KIT, LAYOUT, RAMPS, ORBITS, RAILS, RIDES, ARROW_ORDER, TOYS, SCOOPS, SPINNERS, KICKS, POPS, BANKS, TOPLANES, INLANES, SLING, LANE_X, mkBall, enterRide, STEP, set tick(f) { TICK = f; } };
 </script>
 </html>

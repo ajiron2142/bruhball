@@ -45,17 +45,19 @@ const F = 1 / 120;
 /* ---------- what a ball touched: a snapshot of every part's flash, ride and drain ---------- */
 function partsOf(T) {
   const P = [];
-  (T.POPS || []).forEach((p, i) => P.push({ name: 'pops', get: () => p.flash }));
-  (T.BANKS || []).forEach(K => K.T.forEach(t => P.push({ name: K.name, get: () => t.flash })));
+  (T.POPS || []).forEach((p, i) => P.push({ name: (T.LAYOUT.names || {}).pops || 'pops', get: () => p.flash }));
+  (T.BANKS || []).forEach(K => K.T.forEach(t => P.push({ name: K.label || K.name, get: () => t.flash })));
   (T.TOPLANES || []).forEach(t => P.push({ name: 'top lanes', get: () => t.flash }));
   (T.SLING || []).forEach((s, i) => P.push({ name: i ? 'right sling' : 'left sling', get: () => s.flash }));
+  (T.TOYS || []).forEach(q => P.push({ name: q.label || q.name, get: () => q.flash }));
+  (T.SCOOPS || []).forEach(q => P.push({ name: q.label || q.name, get: () => q.flash }));
   return P;
 }
 function watcher(T) {
   const P = partsOf(T), was = P.map(p => p.get());
   return b => {
     if (!T.balls.includes(b) || T.G.mode !== 'play') return 'drain';
-    if (b.ramp) return b.ramp.R.rail ? b.ramp.R.name : b.ramp.R.name;
+    if (b.ramp) return b.ramp.R.rail ? b.ramp.R.name : (b.ramp.R.label || b.ramp.R.name);
     for (let i = 0; i < P.length; i++) { const v = P[i].get(); if (v > was[i] + .01) return P[i].name; was[i] = v; }
     return null;
   };
@@ -184,7 +186,7 @@ function botGame(T, style, seed, secs, aim) {
           if (Math.hypot(b.x - f.px, b.y - f.py) > f.len + 20) { s.mode = 'idle'; return; }   // it bounced off: give up
           if (s.j > 300) { s.mode = 'idle'; return; }   // never settled: let it go
           if (s.j > 40 && sp < 1 && Math.hypot(b.x - f.px, b.y - (f.py - 16.5)) < 3) {   // settled on the pivot, where the aim map's cradle starts: pick a target and its frame
-            const tg = Object.keys(aim[i]), arrow = T.ARROW_ORDER && T.RIDES[T.ARROW_ORDER[T.G.arrow]], lit = tg.filter(n => (arrow && arrow.name === n) || (T.RIDES.find(R => R.name === n) || {}).lit > 0);
+            const tg = Object.keys(aim[i]), arrow = T.ARROW_ORDER && T.RIDES[T.ARROW_ORDER[T.G.arrow]], nm = R => R.label || R.name, lit = tg.filter(n => (arrow && nm(arrow) === n) || (T.RIDES.find(R => nm(R) === n) || {}).lit > 0);
             const fresh = tg.filter(n => !recent.includes(n)), pick = (lit.length ? lit : fresh.length ? fresh : tg)[Math.floor(rnd() * (lit.length || fresh.length || tg.length))];
             const ks = aim[i][pick]; s.k = ks[Math.floor(rnd() * ks.length)] + Math.round((rnd() * 2 - 1) * noise);
             s.mode = 'aim'; s.j = 0;
@@ -199,7 +201,7 @@ function botGame(T, style, seed, secs, aim) {
     const before = G.mode;
     T.update(F); bt += F;
     const q = T.balls[0];
-    if (q && q.ramp && q.ramp !== prevRide && !q.ramp.R.rail) { out.routes[q.ramp.R.name] = (out.routes[q.ramp.R.name] || 0) + 1; recent = [q.ramp.R.name, ...recent].slice(0, 2); }
+    if (q && q.ramp && q.ramp !== prevRide && !q.ramp.R.rail) { const n = q.ramp.R.label || q.ramp.R.name; out.routes[n] = (out.routes[n] || 0) + 1; recent = [n, ...recent].slice(0, 2); }
     if (q && q.ramp && prevRide && prevRide.R !== q.ramp.R && !prevRide.R.rail && !prevRide.back) out.shots++;
     prevRide = q ? q.ramp : null;
     if (T.G.arrow !== undefined && T.G.arrow !== prevArrow && T.G.mode === 'play') out.arrows++; prevArrow = T.G.arrow;
