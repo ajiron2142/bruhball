@@ -24,6 +24,8 @@ jobs:
         run: sh tools/build-core.sh
       - name: Check the gym prototype plays exactly like its saved replays
         run: node tools/golden.js check gym-rust
+      - name: Check the core template table plays exactly like its saved replays
+        run: node tools/golden.js check core-table
       - name: Commit the new core if it changed
         run: |
           if git diff --quiet -- core/bruhcore.wasm; then echo "nothing changed"; exit 0; fi

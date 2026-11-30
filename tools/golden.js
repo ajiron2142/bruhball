@@ -86,7 +86,7 @@ if (cmd === 'record') {
     console.log(name, 'seed', seed, 'score', r.score, 'drains', r.drains);
   }
 } else if (cmd === 'check') {
-  const rel = a1, name = a2 || 'gym-rust', T = bootTable(rel);
+  const rel = a1 || 'gym-rust', name = a2 || path.basename(rel), T = bootTable(rel);   // a table checks against its own replays unless told otherwise
   let sumA = 0, sumB = 0, dA = 0, dB = 0, bad = 0;
   for (const seed of SEEDS) {
     const g = JSON.parse(fs.readFileSync(path.join(OUT, name + tag + '-' + seed + '.json'), 'utf8')), r = play(T, seed, g.secs);

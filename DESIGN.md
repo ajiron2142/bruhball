@@ -1,0 +1,67 @@
+# Bruhball table design rules
+
+Rebel's rules for laying out any Bruhball table, written down so every agent and person follows them. They sit on
+top of [ARCHITECTURE.md](ARCHITECTURE.md), which says where code lives; this file says how a table should play
+and look. If a layout breaks one of these, change the layout, or ask Rebel.
+
+## Start from the core template
+
+Every new table starts as a copy of `core-table/` (the **core template table**): the standard bottom (flush slings,
+inlanes, outlane posts and flippers from `core/kit.js`), the plunger lane and gate, the curved top arch, two orbit
+lanes, two ramps, a pop bumper triangle, three top lanes, two target banks and the lit arrow. Its layout is one
+`LAYOUT` object at the top of its script, already placed on the flippers' aim map, so a new table begins with
+flow that works and then reskins, moves or replaces parts.
+
+## Flow: every shot is planned
+
+1. **Every flipper shot has a planned target and a planned return.** Place parts from the flipper aim map
+   (`node tools/flow.js shots <table>`), not by eye: it fires every kind of flip (a cradled ball let go, a ball
+   coming down the inlane, a ball falling down the middle) at every frame of timing and reports what each reaches
+   first, then where the ball comes back to with no flipping. Every target should come back to a flipper or an
+   inlane, not an outlane.
+2. **Every drop or exit lands on something specific**, but routes vary so play doesn't go stale. A ramp or orbit
+   hands the ball to a side rail and the inlane; pops send it to a flipper; a lane that's too weak falls back out
+   of its own mouth. Saves that are always the same (like the gym's spotter) are fine.
+3. **Gravity and angles do the guiding.** Use the aim map's shot lines and the way the ball falls to decide where a
+   part goes and which way it faces.
+4. **Reward aiming over mashing.** Scoring must pay more for chosen shots than for lucky ones. The template does
+   it with the lit arrow: one lane at a time is worth far more, and making it moves the light to a lane on the
+   other side of a different type, so big points need a fresh aimed shot each time; the streak multiplier counts
+   only arrows in a row. Check with `node tools/flow.js bots <table>`: the skilled bot (catches, settles, then
+   flips on the frame the aim map gives) should clearly beat the masher (flips on a beat).
+
+## Looks: clean and coherent
+
+5. **As few guides, extra walls and helper shapes as possible.** Guidance comes from placement and angles first.
+   Add a guide only where play needs it, shape it flush and aligned with what's next to it, and write down in the
+   table's layout notes why each guide you keep is there.
+6. **Same-type parts match.** Pops are the same size; targets in a bank are the same size and evenly spaced; edges
+   line up and spacing is even. Centred things sit on the table's centre line (x 218).
+7. **Hitboxes and shot geometry are built carefully.** The hitbox is the design; art only dresses it. A part's
+   hitbox has no gaps a ball can stop in, and nothing behind it a ball can reach unless that's the plan.
+
+## Theme: every toy is a real thing
+
+8. **A toy's hitbox shape and motion map naturally onto the object it stands for.** For each toy, write one line on
+   how its shape and motion become the real thing in art (for example: drop targets as the plates of a cable
+   machine's weight stack, lowering as they're hit). If a shape can't map cleanly, change the toy type or the prop.
+9. **No object type is used for two different toys on one table.** If plates are the pop bumpers, the drop targets
+   can't be plates too.
+10. **Props can be moved, retyped or replaced** when that plays better. Keep the table's theme, and say what each
+    replaced prop became and why it plays better.
+11. Original parody art and names only: no real brands.
+
+## The template's numbers
+
+Measured with `tools/flow.js` on `core-table` (bots: 12 seeds of 3 minutes each):
+
+| | Skilled | Human | Novice | Masher |
+|---|---|---|---|---|
+| Score a minute | 102,292 | 63,398 | 56,417 | 44,982 |
+| Arrow shots a minute | 4.44 | 2.58 | 2.06 | 1.42 |
+| Seconds a ball | 71 | 44 | 32 | 30 |
+| Stuck balls | 0 | 0 | 0 | 0 |
+
+Skill gap (skilled score a minute over masher's): 2.27. Each flipper reaches both ramps, both orbits, the pops and
+both banks by timing alone; every ramp and orbit returns down a side rail to an inlane, and the pops return to the
+flippers.

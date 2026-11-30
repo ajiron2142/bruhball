@@ -3,6 +3,9 @@
 Read this before changing any table, the core, or the tools. It is the plan every agent and person working on
 Bruhball follows. If a change doesn't fit these rules, ask Rebel before making it.
 
+How a table should play and look (shot flow, clean looks, theming) is in [DESIGN.md](DESIGN.md). **New tables start
+as a copy of the core template table, `core-table/`.**
+
 ## The goal
 
 Every table plays the same: one ball, one flipper feel, one flipper shape. Tables differ in layout, toys, rules
@@ -96,3 +99,6 @@ greybox blocks), but the hitboxes come from the core and the data, never from th
   standard pass `tools/golden/grip.json` (an empty feel there is not Grip). Tables on the Rust core always play the
   standard. Baselines for the gym are in `tools/golden/bots-*.jsonl`.
 - The table tests (`tools/test*.js`) boot a table headless and check every shot and toy.
+- `node tools/flow.js shots|map|bots <table>` is for laying a table out: the flipper aim map with each target's
+  return, the flow map drawn over the table, and bot scores (skill gap, arrow shots, ball life, drains, stuck
+  balls). See DESIGN.md. CI also checks `core-table` against its own replays.

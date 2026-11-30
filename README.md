@@ -69,6 +69,13 @@ A fourth table with its own layout, THE MEZZANINE: a commercial gym on two floor
 - **G-A-I-N-S** lanes raise the multiplier and start the shuffle lights. Grunt too much and the lunk alarm goes off.
 - Made by `tools/make-gym.py` with `tools/gym-layout.js` (the layout and floor heights), `tools/gym.js` (rules) and `tools/gymmezz.py` (the art, built on `tools/gymgame.py`). Re-render with `sh tools/render-gym.sh`, and test the physics with `node tools/test-gym.js gym` (needs `@napi-rs/canvas`).
 
+## Core template table
+
+`core-table/index.html` is the plain template every new table starts from: the standard bottom, plunger lane and
+top arch, two orbits, two ramps, centred pops, top lanes, two wall target banks and a lit arrow that moves to a
+new lane each time it's made. Its parts are placed on the flippers' aim map so each flipper reaches every lane by
+timing. Design rules are in [DESIGN.md](DESIGN.md); lay a table out with `node tools/flow.js shots|map|bots <table>`.
+
 ## Gym prototype (map H)
 
 `gym-rust/index.html` is map H: G cleaned up and laid out like a real gym, so every shot is easy to read. It is the only gym prototype now; the earlier greyboxes (B, F and G) are in the git history and docs/history. The gym table with art and the H title screen link to each other. The plan is in `design/gym-greybox-H.png` (drawn by `tools/shotmap2.py H`).
