@@ -165,6 +165,20 @@ the speed bag (it sat on the bench) and the deadlift plates; each cost skilled s
 Bots (80 seeds, 3 min), Gym H vs prototype: skilled 1.06M a minute vs 358k, masher 178k vs 136k, skill gap 5.9 vs
 2.6, skilled ball 74 s vs 77 s, no stuck balls. Aimed CALF RAISE combos are where the skilled bot gains.
 
+Shape cleanup (Rebel, same day: clean up ugly or unneeded shapes, make the chalk and the blockers look integrated):
+
+- Ramps are drawn above the floor walls (they're in the air), so the deck rail no longer slices across LEG DAY and
+  BULK. Each ramp starts with a flared entrance plate across its mouth, with a lip on the mouth line.
+- The blocks between ramp mouths are drawn like the slings: plastic fill, wall edges, rounded corners, not flat grey slivers.
+- The blade between the CHALK BUCKET and BULK is one clean triangle off the bucket's corner (no notch).
+- BULK's right wall runs straight on into the SLED lane wall; the lane wall no longer sticks out below the joint, so
+  the V pocket there is gone. Closing that pocket with a floor instead trapped balls against the bag guide's end.
+- Removed the chalk bucket's eject arrow. The bag guide is drawn as a thin wire on two posts. Labels moved off parts.
+- Kept the chalk bucket's lip: without it, aimed play scored less (gap 5.0).
+
+Bots (96 seeds, 3 min), after vs before cleanup: skilled 1.10M vs 1.13M, masher 182k vs 183k, gap 6.0 vs 6.2,
+skilled ball 77 s vs 71 s, no stuck balls: flow unchanged within noise. Still: bruhball-mockups/gym-h-cleanup-before-after.png.
+
 ### Gym G: Bruh Barbell Club (2026-11-30, replaced by Gym H)
 
 `core-table/layouts/gym-g.json` plus `core-table/layouts/gym-g.js`, built into `gym-g/` (rebuild with
