@@ -202,7 +202,7 @@ const LUNK = { x: 296, y: 286, lit: false, cool: 0, flash: 0 };
 // the chalk puffs, then fires it SIDEWAYS across the table into the pops. It starts PUMP PARTY.
 // Lit LUNK makes the eject a POWER SET: harder, and it pays double on every pop it touches for a few seconds.
 const SHAKER = { x: 296, y: 286, ex: 278, ey: 258, ux: -.9976, uy: -.0698, sp: 560, power: 950, pa: -184, side: 1, flash: 0, sinks: 0, queue: 0, queueT: 0, powerT: 0,
-  walls: [[272, 314], [280, 302], [280, 280], [296, 268], [312, 280], [312, 302], [312, 312]] };
+  walls: [[272, 314], [280, 302], [280, 280], [296, 268], [312, 280], [312, 302], [312, 312]] };   // the peak on top is the bucket's handle
 chain(SHAKER.walls, { t: 2.5, e: .3, draw: false });
 // the pops, dressed as weight plates: one on the centre line (both flippers hit it straight on), and two above it under
 // the STAIRS, where the CHALK BUCKET sprays
@@ -330,12 +330,12 @@ const platesPerSide = lb => Math.round((lb - 45) / 45 / 2);
 // FLOOR LAMPS: one arrow in front of every shot, named where the shot itself has no sign. When the TV calls a shot,
 // its lamp flashes; a ramp lit by an inlane glows steady. a is the way the arrow points, in degrees.
 const LAMPS = [
-  { x: 44, y: 370, a: -90, keys: ['ORBIT'], nm: '' },
+  { x: 44, y: 356, a: -90, keys: ['ORBIT'], nm: '' },
   { x: 104, y: 343, a: -92, keys: ['LEG DAY'], nm: 'LEG DAY', ramp: 0 },
   { x: 147, y: 304, a: -90, keys: ['CALF RAISE'], nm: 'CALF RAISE', ramp: 1, lx: 150, ls: 4.8 },
   { x: 316, y: 384, a: -80, keys: ['BULK', 'ROW'], nm: 'BULK', ramp: 2 },
   { x: 268, y: 330, a: -55, keys: ['CHALK'], nm: '' },
-  { x: 392, y: 370, a: -90, keys: ['ORBIT'], nm: '' },
+  { x: 392, y: 380, a: -90, keys: ['ORBIT'], nm: '' },
   { x: 300, y: 467, a: -53, keys: ['SPEED'], nm: 'BAG' },
   { x: 112, y: 462, a: -110, keys: ['DEADLIFT'], nm: '' },
   { x: 326, y: 506, a: -56, keys: ['BENCH'], nm: 'BENCH' },
@@ -1124,7 +1124,11 @@ function drawWorld() {
   label(G.dbResetT > 0 ? 'DROP SET!' : 'DUMBBELLS ' + DBS.filter(d => d.lit).length + '/3', 162, 160, 5.5, G.dbResetT > 0 ? '#a86400' : C.toy);
   // the orbit: one lane round under the roof, both ways
   { const P = ORBITS[0].pts; line(P, 34, '#d6d4cd'); g.setLineDash([4, 5]); line(P, 1, '#a9a7a0'); g.setLineDash([]); }
-  g.fillStyle = '#d6d4cd'; g.fillRect(XL + 2, LANE_TOP, 76 - XL - 4, 346 - LANE_TOP); g.fillRect(362, LANE_TOP, XLANE - 364, 346 - LANE_TOP);
+  g.fillStyle = '#d6d4cd'; g.fillRect(XL + 2, LANE_TOP, 76 - XL - 4, 346 - LANE_TOP);
+  // the SLED lane's floor runs down to the BAG GUIDE, a one-way sill across its foot (balls going up pass through it,
+  // balls coming down roll along it onto the speed bag), so the guide reads as the end of the lane, not a loose bar
+  { const s = BAG_GUIDE; poly([[362, LANE_TOP], [XLANE - 2, LANE_TOP], [XLANE - 2, s.ay - 1], [s.ax, s.ay], [s.bx, s.by]], '#d6d4cd');
+    line([[s.ax, s.ay], [s.bx, s.by]], 3, '#8d8f97'); }
   label('FREE WEIGHTS', 218, 400, 9, '#bcb5a6'); label('FRONT DESK', 218, 543, 6.5, '#a39b8b'); label('TURF', 392, 290, 6, '#2e9e5b');
   drawTV();
   { const lit = !G.att && G.attCool <= 0 && G.mode === 'play' && Math.sin(G.time * 6) > -.2;
@@ -1145,15 +1149,18 @@ function drawWorld() {
   // CHALK BUCKET: a bucket open at the bottom, lit when it will start something
   {
     const bl = Math.sin(G.time * 8) > 0, hot = G.pumpLit || LUNK.lit || G.mb, red = LUNK.lit && !G.pumpLit && !G.mb;
-    poly([[280, 302], [280, 280], [296, 268], [312, 280], [312, 302]], SHAKER.flash > 0 && bl ? '#ffffff' : hot && bl ? (red ? '#f0a39b' : '#f3cf7a') : '#f4f3ef');
-    g.beginPath(); g.arc(296, 286, 7, 0, 6.29); g.fillStyle = '#dedcd5'; g.fill();
-    line(SHAKER.walls, 5, C.wall);
+    // drawn as a tub with a wire handle over the top: the handle is the peaked roof, so nothing can sit on the bucket
+    poly([[280, 302], [280, 280], [312, 280], [312, 302]], SHAKER.flash > 0 && bl ? '#ffffff' : hot && bl ? (red ? '#f0a39b' : '#f3cf7a') : '#f4f3ef');
+    g.beginPath(); g.arc(296, 286, 7, Math.PI, 2 * Math.PI); g.fillStyle = '#e4e2dc'; g.fill();   // the heap of chalk
+    g.beginPath(); g.moveTo(281, 280); g.quadraticCurveTo(296, 260, 311, 280); g.lineWidth = 4; g.strokeStyle = '#6e7079'; g.lineCap = 'round'; g.stroke();   // the handle
+    line([[272, 314], [280, 302], [280, 280]], 5, C.wall); line([[312, 280], [312, 302], [312, 312]], 5, C.wall);   // the tub's sides and its lip
+    line([[278, 280], [314, 280]], 4, C.wall);   // the rim
     label('CHALK', 296, 296, 6, hot ? (red ? C.red : '#a86400') : C.text);
     const tag = G.mb ? 'SUPER JACKPOT' : G.pumpLit ? 'PUMP PARTY' : LUNK.lit ? 'POWER SET' : '';
     if (tag) label(tag, 250, 346, 5.5, red ? C.red : '#a86400');
     for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(236 + i * 10, 356, 3.5, 0, 6.29); g.fillStyle = G.mb ? (bl ? '#f3a72e' : '#c77800') : G.circuit[CIRCUIT[i]] || G.pumpLit ? '#e0a020' : '#bdbbb4'; g.fill(); }
   }
-  label('SPIN CLASS', 44, 356, 6); label('SLED', 392, 356, 6);
+  label('SPIN CLASS', 44, 338, 6); label('SLED', 392, 338, 6);
   drawLamps();
   // ramp mouths: solid blocks, drawn like the slings (plastic inside, wall edges, rounded corners)
   for (const P of BLOCKS) { poly(P, C.block); line([...P, P[0], P[1]], 5, C.wall); }
@@ -1174,8 +1181,6 @@ function drawWorld() {
     { const k = R.s.findIndex(v => v >= 5); drawRide({ ...R, pts: R.pts.slice(k), s: R.s.slice(k) }, 12, col, '#8d919b'); }   // starts just inside the lip
     line([[R.mx0 + 1, R.my + 3], [R.mx1 - 1, R.my + 3]], 2.5, '#8d919b');   // the lip of the entrance
   }
-  // BAG GUIDE: a one-way wire across the foot of the SLED lane, on a post at each end
-  { const s = BAG_GUIDE; line([[s.ax, s.ay], [s.bx, s.by]], 3, '#8d8f97'); for (const [x, y] of [[s.ax, s.ay], [s.bx, s.by]]) { g.beginPath(); g.arc(x, y, 2.5, 0, 6.29); g.fillStyle = C.wall; g.fill(); } }
   // DEADLIFT plates
   for (const p of PLATES) {
     const k = 1 - p.fall;
@@ -1196,7 +1201,9 @@ function drawWorld() {
   }
   // speed bag on its arm
   { const e = SB.hi + 18, mx = SB.px + SB.ax * e, my = SB.py + SB.ay * e;   // the arm, back to its mount on the BULK ramp
-    line([[mx, my], [SB.x, SB.y]], 3, C.toy); g.beginPath(); g.arc(mx, my, 3, 0, 6.29); g.fillStyle = '#55565f'; g.fill(); }
+    line([[BAG_GUIDE.bx, BAG_GUIDE.by], [mx, my]], 3, '#8d8f97');   // the bracket down from the end of the sill
+    line([[mx, my], [SB.x, SB.y]], 3, C.toy); g.beginPath(); g.arc(mx, my, 3, 0, 6.29); g.fillStyle = '#55565f'; g.fill();
+    g.beginPath(); g.arc(BAG_GUIDE.bx, BAG_GUIDE.by, 2.5, 0, 6.29); g.fill(); }
   g.beginPath(); g.arc(SB.x, SB.y, SB.r, 0, 6.29); g.fillStyle = SB.flash > 0 ? '#ffffff' : C.toy; g.fill(); label('BAG', SB.x, SB.y, 6, SB.flash > 0 ? C.toy : '#ffffff');
   // ROWER: the rail it slides on, the chain to the flywheel at the back, the SEAT and the monitor
   { const n = [ROW.ay, -ROW.ax], off = ROW.r + 3, e = ROW.hi + 12, a = [ROW.px + ROW.ax * -8, ROW.py + ROW.ay * -8], c = [ROW.px + ROW.ax * e, ROW.py + ROW.ay * e];

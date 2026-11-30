@@ -179,6 +179,14 @@ Shape cleanup (Rebel, same day: clean up ugly or unneeded shapes, make the chalk
 Bots (96 seeds, 3 min), after vs before cleanup: skilled 1.10M vs 1.13M, masher 182k vs 183k, gap 6.0 vs 6.2,
 skilled ball 77 s vs 71 s, no stuck balls: flow unchanged within noise. Still: bruhball-mockups/gym-h-cleanup-before-after.png.
 
+Second pass (Rebel: the little house on the chalk bucket is ugly, the dropper by the speed bag and bench too):
+
+- The CHALK BUCKET is drawn as a tub with a rim and a wire handle; the handle is the old peaked roof, so the physics
+  is unchanged. A truly round roof was tried and dropped: it let mashing pay (gap 3.7 instead of 6.0).
+- The bag guide ("dropper") is now the end of the SLED lane: the lane's floor runs down to it as a sloped sill, and the
+  speed bag hangs off the sill's end on a bracket. The SPIN CLASS and SLED labels and lamps moved off it. Drawing only.
+- Physics identical to the first cleanup pass, so its bot numbers stand. Still: bruhball-mockups/gym-h-chalk-bag-before-after.png.
+
 ### Gym G: Bruh Barbell Club (2026-11-30, replaced by Gym H)
 
 `core-table/layouts/gym-g.json` plus `core-table/layouts/gym-g.js`, built into `gym-g/` (rebuild with
