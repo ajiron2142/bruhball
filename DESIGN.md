@@ -288,3 +288,19 @@ takes more than 13%.
 - **Outlane bias.** The stand-ups sat right above the right outlane; moving them down the wall to y 370 evened the split.
 - **Numbers (96 seeds, 180 s).** Skilled 87,015 a minute, human 28,267, novice 15,317, masher 17,324. Skill gap 5.02. No stuck balls. Drains left/right/middle: skilled 4/10/0, human 41/45/78, novice 69/51/452, masher 45/84/115.
 - **Still weak.** The skilled bot rarely reaches the scoop (about 1% of its hits) or rings the puck, and the novice bot scores a little under the masher.
+
+### Classic A2 (Puck-centred) (2026-12-02, test table)
+
+`classic-a2/index.html`. Classic A rebuilt around the Puck; `classic-a/` is unchanged.
+
+- **The Puck.** Level rail in the lower middle with its two stops in the two backhand lanes. The rail is crowned, so the puck always slides on to the nearer stop: parked left it shuts the scoop, parked right it shuts the saucer. The parked side's ramp and wall bank pay double.
+- **Rail direction.** Level, upright and diagonal were tested on every cradle flip timing. Level is hit on 7 timings at each stop from both flippers and shuts one hole each side; upright is hit on 1 timing per flipper and shuts nothing; diagonal is lopsided.
+- **Ring.** One clean hit from a trapped ball that carries the puck stop to stop (near flipper k52-56, far flipper k62). Pays 2,000, lights a lock, adds 2,500 to the pot (10,000 cap) and stands the drops back up.
+- **Holes.** Scoop: lock, lock, multiball, only when a lock is lit. Saucer: collects the pot. A dark hole pays a flat 250 and ends the chain, so a ball that just falls in earns next to nothing.
+- **Banks.** Drops on the left wall light the left outlane save; stand-ups on the right wall light the right one.
+- **Chains** as in Classic A; a lit hole also raises the chain and a ring does not break it.
+- **Plunge.** Soft is the top lanes, full power runs round to the left inlane. The saucer plunge is cut.
+- **Slings.** Half kick kept: masher 101 drains and 16,819 a minute over 48 seeds, against 107 and 18,734 for full kick and 111 and 18,921 for no kick.
+- **Numbers (96 seeds, 180 s, `flow.js bots`).** Skilled 82,516 a minute, human 27,052, novice 14,963, masher 16,501. Gap 5.00. No stuck balls. Drains left/right/middle: skilled 19/20/1, human 25/35/73, novice 64/25/449, masher 27/91/94.
+- **Ring-aware skilled bot (scratchpad runner, 96 seeds).** `flow.js` aims from a fixed map made with the puck in the middle, so it cannot know the ring timings. A runner that feeds the skilled bot the ring timings for where the puck is parked gives: skilled 103,133 a minute, gap 6.26. Per minute, skilled against masher: rings 0.5 and 0.3, locks 0.6 and 0.4, pot collects 0.2 and 0.1, multiball 0.1 and 0.
+- **Still weak.** The masher still earns locks at about two thirds of the skilled rate, multiball is rare in a three-minute game, and the masher's outlane drains lean right.
