@@ -4,6 +4,14 @@ Rebel's rules for laying out any Bruhball table, written down so every agent and
 top of [ARCHITECTURE.md](ARCHITECTURE.md), which says where code lives; this file says how a table should play
 and look. If a layout breaks one of these, change the layout, or ask Rebel.
 
+## Screen target: 16:9 first, every device good
+
+Tables are played in landscape. The game fits the table's width to the screen's width and the camera follows the
+ball up and down, so a wider screen shows less table height. Rebel's target (2026-12-02): design for 16:9 landscape
+(phones and PC), about 270 table units of height on screen, with iPad (4:3, about 360 units) second but still looking
+good. Not tuned for one device: it should play well on all of them. Taller phones (about 20:9) show a bit less,
+about 216 units, and lean on the follow camera.
+
 ## Start from the core template
 
 Every new table starts as a copy of `core-table/` (the **core template table**): the standard bottom (flush slings,
