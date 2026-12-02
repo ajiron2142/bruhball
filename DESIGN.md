@@ -4,14 +4,6 @@ Rebel's rules for laying out any Bruhball table, written down so every agent and
 top of [ARCHITECTURE.md](ARCHITECTURE.md), which says where code lives; this file says how a table should play
 and look. If a layout breaks one of these, change the layout, or ask Rebel.
 
-## Screen target: 16:9 first, every device good
-
-Tables are played in landscape. The game fits the table's width to the screen's width and the camera follows the
-ball up and down, so a wider screen shows less table height. Rebel's target (2026-12-02): design for 16:9 landscape
-(phones and PC), about 270 table units of height on screen, with iPad (4:3, about 360 units) second but still looking
-good. Not tuned for one device: it should play well on all of them. Taller phones (about 20:9) show a bit less,
-about 216 units, and lean on the follow camera.
-
 ## Start from the core template
 
 Every new table starts as a copy of `core-table/` (the **core template table**): the standard bottom (flush slings,
@@ -205,6 +197,27 @@ Third pass (Rebel: drop the bench to make the right side dangerous, give the bag
   or handle lines. The squat rack is now a loaded barbell left on the floor, no label. Drawing only.
 - Bots (96 seeds, 3 min), before -> after: skilled 1.10M/min, 77 s a ball -> 1.03M, 83 s; masher right-side drains
   42 -> 103, ball time 40 -> 37 s; skill gap 6.0 -> 4.6. Still: bruhball-mockups/gym-h-bench-bag-chalk-before-after.png.
+
+Shorter for 16:9 (2026-12-02, Rebel: build Gym H around a 16:9 screen as a test; not a rule for other tables yet).
+The main target is 16:9 (phones and PC, 270 table units tall on screen at full width), with iPad (4:3, 360 units)
+second and a 20:9 phone (216 units) checked too.
+
+- Only the back of the CARDIO DECK and the roof are squeezed: everything above y 140 (above the dumbbells) is pulled
+  down towards it, so the roof is at y 90 instead of 20 and the table is 10% shorter (680 to 610 units). On a 16:9
+  screen the whole deck down to the top pops now fits on the first screen.
+- Everything at y 140 and below doesn't move: dumbbells, deck front rail, pops, ramp mouths, flippers. Squeezing more
+  of the table (the mock-up's 16%, everything above the ramp mouths) flattened the deck rail and crowded the pops, and
+  aimed play fell below mashing (gap under 1).
+- The pull-up belt keeps its old height under the bar, so a ball dropped from it meets the rower as before; the bar is
+  drawn 7 units lower so it clears the roof. The deck's side walls reach almost to the roof so a ball can't fly off
+  the shallow deck. The orbit lane runs behind the deck's back wall.
+- The SLED lane is drawn as TURF (green with yard lines).
+- Tried and dropped: DEADLIFT plates on the left wall (the old floor bank is what feeds CALF RAISE returns to the
+  flippers; without it skilled score halved, gap 1.7) and the speed bag on the right wall (either it left a gap to the
+  right outlane or it sealed it and kicked balls up the SLED lane for free orbits; gap 0.6 to 1.1).
+
+Bots (96 seeds, 3 min), shorter Gym H vs before: skilled 675k a minute vs 1.03M, masher 212k vs 225k, skill gap 3.2
+vs 4.6, skilled ball 75 s vs 83 s, masher 37 s vs 37 s, no stuck balls.
 
 ### Gym G: Bruh Barbell Club (2026-11-30, replaced by Gym H)
 

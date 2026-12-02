@@ -135,6 +135,11 @@ const FONT = "Anton, Impact, 'Arial Black', sans-serif", UIF = "Inter, system-ui
 const KIT = BB.lower(BB.STANDARD);
 const BR0 = KIT.br, BRMAX = KIT.br;
 const XL = 12, XLANE = 424, XR = 448;
+// WIDE AND SHORT (2026-12-02, a 16:9 landscape test): only the back of the CARDIO DECK and the roof over it are squeezed.
+// Everything above the dumbbells (y 140) is pulled down towards them, so the roof sits at y 90 instead of 20 and the table
+// is 10% shorter. The dumbbells, the deck's front rail and everything under them (pops, ramp mouths, flippers) don't move,
+// so every flipper shot and every ball coming off the deck plays as before.
+const SHIFT = 70, KQ = (120 - SHIFT) / 120, SQ = y => y >= 140 ? y : 140 - (140 - y) * KQ, SQP = ([x, y]) => [x, SQ(y)], SQT = y => y - 210 + SQ(210);
 const GRAV0 = 620, MAXV0 = 1700;
 const STEP = 1 / 120, SUB = 8, DT = STEP / SUB;   // physics always runs at 120 steps a second, 8 substeps each
 const segs = [], circs = [];
@@ -152,12 +157,12 @@ function chain(pts, o) { for (let i = 0; i < pts.length - 1; i++) seg(pts[i][0],
 function arcPts(cx, cy, r, a0, a1, n) { const p = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; p.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } return p; }
 
 // cabinet: rounded top, side walls, plunger lane
-const ARC = [...arcPts(102, 110, 90, Math.PI, 1.5 * Math.PI, 22), ...arcPts(358, 110, 90, 1.5 * Math.PI, 2 * Math.PI, 22)];
-chain([[XL, 700], [XL, 110]], { t: 3 });
+const ARC = [...arcPts(102, 110, 90, Math.PI, 1.5 * Math.PI, 22), ...arcPts(358, 110, 90, 1.5 * Math.PI, 2 * Math.PI, 22)].map(SQP);
+chain([[XL, 700], [XL, SQ(110)]], { t: 3 });
 chain(ARC, { t: 3, e: 0.45 });
-chain([[XR, 110], [XR, 690]], { t: 3 });
-chain([[XLANE, 672], [XLANE, 140]], { t: 2 });
-const GATE = seg(XLANE, 140, XR, 126, { oneway: true, kind: 'gate', t: 1, e: 0.2 });
+chain([[XR, SQ(110)], [XR, 690]], { t: 3 });
+chain([[XLANE, 672], [XLANE, SQ(140)]], { t: 2 });
+const GATE = seg(XLANE, SQ(140), XR, SQ(126), { oneway: true, kind: 'gate', t: 1, e: 0.2 });
 const plSeg = seg(XLANE, 664, XR, 664, { kind: 'plunger', e: 0.05, t: 2, draw: false });
 // the kit's lower walls (outlane posts, inlanes straight down onto the flippers) and the standard flush slings:
 // rounded tip, filled solid out to the post, the roof running straight on from the kick edge (core/kit.js)
@@ -165,14 +170,14 @@ const SLING = BB.addSlings(KIT, seg);
 
 // ORBIT LANES: SPIN CLASS on the left, SLED on the right. A ball that reaches the top of a lane fast enough rides
 // round under the cabinet roof and comes down the other lane; a weak one rolls back down the lane it went up.
-const LANE_TOP = 196, MX = x => 436 - x;
+const LANE_TOP = SQ(196), MX = x => 436 - x;
 chain([[76, 346], [76, LANE_TOP]], { t: 2.5 });
 chain([[360, 318], [360, LANE_TOP]], { t: 2.5 });   // the SLED lane wall stops where BULK's right wall meets it
 // CARDIO DECK: a raised deck across the back, from the top of one orbit lane wall to the other. The plunge lands up here,
 // and all three ramps drop the ball off up here. The deck's front edge is angled: every stretch slopes down into an
 // opening (a GAP on the left over the plates, the STAIRS in the middle, a GAP on the right by the squat rack), so a ball
 // upstairs soon drops back down to the floor. The openings let a ball fall through from above and stop one coming up from below.
-const DECK_RAIL = [[76, 178], [150, 210], 'gap', [180, 210], [189, 196], [198, 210], 'stairs', [238, 210], [247, 196], [256, 210], 'gap', [286, 210], [360, 178]];
+const DECK_RAIL = [[76, 178], [150, 210], 'gap', [180, 210], [189, 196], [198, 210], 'stairs', [238, 210], [247, 196], [256, 210], 'gap', [286, 210], [360, 178]].map(q => typeof q === 'string' ? q : [q[0], SQT(q[1])]);   // slid down whole, slopes kept
 const DECK_EDGE = [], DECK_GAPS = [];
 for (let i = 0, prev = null, gap = null; i < DECK_RAIL.length; i++) {
   const q = DECK_RAIL[i];
@@ -180,8 +185,9 @@ for (let i = 0, prev = null, gap = null; i < DECK_RAIL.length; i++) {
   if (prev) { if (gap) { DECK_GAPS.push({ a: prev, b: q, kind: gap, s: seg(prev[0], prev[1], q[0], q[1], { drop: true, t: 2, draw: false, kind: 'post' }) }); gap = null; } else seg(prev[0], prev[1], q[0], q[1], { t: 2.5 }); }
   DECK_EDGE.push(q); prev = q;
 }
-chain([[76, LANE_TOP], [76, 112]], { t: 2.5 });     // the deck's side walls; above them a ball can still fly off down an orbit lane
-chain([[360, LANE_TOP], [360, 112]], { t: 2.5 });
+const DECK_TOP = SQ(60);   // the deck walls reach almost to the roof now, so a ball on the squeezed deck stays on it
+chain([[76, LANE_TOP], [76, DECK_TOP]], { t: 2.5 });     // the deck's side walls; above them a ball can still fly off down an orbit lane
+chain([[360, LANE_TOP], [360, DECK_TOP]], { t: 2.5 });
 // built-in ramp mouths: solid blocks between the mouths, peaked on top so nothing can sit on them. No gaps, no loose posts.
 // The left side has two ramps side by side (LEG DAY outside, CALF RAISE inside); the right has BULK beside the CHALK BUCKET.
 // CALF RAISE runs up a slanted chute to a mouth higher than LEG DAY's; BULK's mouth sits lower, under the bucket.
@@ -189,27 +195,27 @@ const BLOCKS = [
   [[131, 346], [125, 290], [135, 346]],                  // between LEG DAY and the CALF RAISE chute
   [[180, 346], [162, 290], [194, 346]],                              // inside the CALF RAISE chute
   [[312, 306], [290, 372], [298, 372]],                              // between the CHALK BUCKET and BULK: one clean blade off the bucket's corner
-];
+].map(P => P.map(SQP));
 for (const P of BLOCKS) chain([...P, P[0]], { t: 2.5, draw: false });
 chain([[334, 372], [360, 318]], { t: 2.5 });   // BULK's right wall, running on into the SLED lane wall: one clean wall, no pocket where they meet
 // SPIN BIKE: a spinner across the SPIN CLASS lane. Every turn pays; a hard shot through it is a SWEAT.
-const SPIN = { y: 249, x0: 14, x1: 74, ang: 0, w: 0, turns: 0, flash: 0 };
+const SPIN = { y: SQ(249), x0: 14, x1: 74, ang: 0, w: 0, turns: 0, flash: 0 };
 const SPIN_X = (SPIN.x0 + SPIN.x1) / 2;
 // LUNK (the name is older than the alarm) is only the POWER SET light: the DEADLIFT plates light it, the CHALK BUCKET cashes it in.
-const LUNK = { x: 296, y: 286, lit: false, cool: 0, flash: 0 };
+const LUNK = { x: 296, y: SQ(286), lit: false, cool: 0, flash: 0 };
 // CHALK BUCKET (called SHAKER in the code, it took over the shaker's spot and physics): a scoop on the right, on the left
 // flipper's upper shot (the one just inside BULK), at the side of the squat rack. It holds the ball for a moment while
 // the chalk puffs, then fires it SIDEWAYS across the table into the pops. It starts PUMP PARTY.
 // Lit LUNK makes the eject a POWER SET: harder, and it pays double on every pop it touches for a few seconds.
-const SHAKER = { x: 296, y: 286, ex: 278, ey: 258, ux: -.9976, uy: -.0698, sp: 560, power: 950, pa: -184, side: 1, flash: 0, sinks: 0, queue: 0, queueT: 0, powerT: 0,
-  walls: [[272, 314], [280, 302], [280, 280], [296, 268], [312, 280], [312, 302], [312, 312]] };   // the peak on top is the bucket's handle
+const SHAKER = { x: 296, y: SQ(286), ex: 278, ey: SQ(258), ux: -.9976, uy: -.0698, sp: 560, power: 950, pa: -184, side: 1, flash: 0, sinks: 0, queue: 0, queueT: 0, powerT: 0,
+  walls: [[272, 314], [280, 302], [280, 280], [296, 268], [312, 280], [312, 302], [312, 312]].map(SQP) };   // the peak on top is the bucket's handle
 chain(SHAKER.walls, { t: 2.5, e: .3, draw: false });
 // the pops, dressed as weight plates: one on the centre line (both flippers hit it straight on), and two above it under
 // the STAIRS, where the CHALK BUCKET sprays
 const POPS = [{ x: 202, y: 284, r: 15 }, { x: 174, y: 236, r: 15 }, { x: 230, y: 236, r: 15 }];
 // DUMBBELLS: three stand-up targets on a rack at the left end of the CARDIO DECK. Round, and far enough apart that a
 // ball rolls between them, so nothing can sit on top of the rack. Knock all three for a DROP SET.
-const DBS = [{ x: 130, y: 142, r: 7 }, { x: 162, y: 142, r: 7 }, { x: 194, y: 142, r: 7 }];
+const DBS = [{ x: 130, y: SQ(142), r: 7 }, { x: 162, y: SQ(142), r: 7 }, { x: 194, y: SQ(142), r: 7 }];
 DBS.forEach((d, i) => { d.lit = false; d.flash = 0; circs.push({ x: d.x, y: d.y, r: d.r, e: .45, kind: 'db', id: i }); });
 POPS.forEach((p, i) => { p.flash = 0; p.cool = 0; circs.push({ x: p.x, y: p.y, r: p.r, e: .5, kind: 'pop', id: i }); });
 // DEADLIFT plates: three drop targets low on the left, above the sling, facing mostly down.
@@ -240,12 +246,12 @@ const SB = { push: [-260, 40], rest: 0, px: 348, py: 404, ax: .6, ay: -.8, K: 42
 // the ball dangling off his belt, and lets it drop back onto the deck, carrying on the way it came. Each catch is a REP;
 // every PULL_LUNK reps sets off HUNK ALARM and moves you up a weight class (up to 5x). A soft plunge that lands in the
 // belt is the skill shot. One ball at a time: a ball that comes by while he is mid-rep rolls on underneath.
-const PULL = { x0: 190, x1: 246, y0: 80, y1: 100, x: 218, bar: 67, reps: 0, ball: null, t: 0, flash: 0, cool: 0 };
+const PULL = { x0: 190, x1: 246, y0: SQ(100) - 20, y1: SQ(100), x: 218, bar: SQ(100) - 33, reps: 0, ball: null, t: 0, flash: 0, cool: 0 };
 const PULL_HOLD = 1.0, PULL_LUNK = 5;
 // ROWER: a rowing machine UPSTAIRS on the right, where BULK drops the ball off heading straight at it. The ball
 // knocks the SEAT back along its rail; slide it all the way back hard and that's a full STROKE: the flywheel spins
 // up and the monitor shows your split. Every third STROKE relights the SPOTTER.
-const ROW = { push: [-150, 160], rest: 0, px: 300, py: 122, ax: .25, ay: -.968, K: 24, r: 9, d: 0, v: 0, lo: -2, hi: 30, x: 300, y: 122, vx: 0, vy: 0, wob: 0, cool: 0, flash: 0, hits: 0, rattles: 0, strokes: 0, spin: 0, spinV: 0, split: '', grav: true };
+const ROW = { push: [-150, 160], rest: 0, px: 300, py: SQ(122), ax: .25, ay: -.968, K: 24, r: 9, d: 0, v: 0, lo: -2, hi: 30, x: 300, y: SQ(122), vx: 0, vy: 0, wob: 0, cool: 0, flash: 0, hits: 0, rattles: 0, strokes: 0, spin: 0, spinV: 0, split: '', grav: true };
 { const n = [ROW.ay, -ROW.ax], off = ROW.r + 3;   // the slot's two side walls and its back
   for (const k of [-1, 1]) seg(ROW.px + n[0] * off * k + ROW.ax * -8, ROW.py + n[1] * off * k + ROW.ay * -8, ROW.px + n[0] * off * k + ROW.ax * (ROW.hi + 12), ROW.py + n[1] * off * k + ROW.ay * (ROW.hi + 12), { t: 2.5 });
   seg(ROW.px + n[0] * off + ROW.ax * (ROW.hi + 12), ROW.py + n[1] * off + ROW.ay * (ROW.hi + 12), ROW.px - n[0] * off + ROW.ax * (ROW.hi + 12), ROW.py - n[1] * off + ROW.ay * (ROW.hi + 12), { t: 3 }); }
@@ -287,15 +293,16 @@ function mkRamp(o) {
 // up a slanted chute) is short and low: a quick hop onto the left end of the deck, into the DUMBBELLS. BULK (the left
 // flipper's tip shot, the lowest mouth, beside the CHALK BUCKET) climbs the right side and drops the ball off upstairs,
 // straight into the ROWER.
+const sqR = o => ({ ...o, my: SQ(o.my), ctrl: o.ctrl.map(SQP) });
 const RAMPS = [
-  mkRamp({ name: 'LEG DAY', mx0: 80, mx1: 128, my: 330, h: 54, zEnd: 8, drop: 70, crest: 80, out: 'deck',
-    ctrl: [[104, 330], [98, 260], [96, 190], [104, 120], [124, 96], [152, 88], [186, 92]] }),
-  mkRamp({ name: 'CALF RAISE', mx0: 126, mx1: 162, my: 290, h: 28, zEnd: 8, drop: 60, crest: 50, out: 'deck',
-    ctrl: [[147, 290], [142, 250], [137, 214], [132, 172]] }),
-  mkRamp({ name: 'BULK', mx0: 298, mx1: 334, my: 370, h: 50, zEnd: 8, drop: 70, crest: 80, out: 'deck',
-    ctrl: [[316, 370], [326, 320], [338, 268], [344, 222], [336, 190], [318, 176], [306, 168], [303, 160]] }),
+  mkRamp(sqR({ name: 'LEG DAY', mx0: 80, mx1: 128, my: 330, h: 54, zEnd: 8, drop: 70, crest: 80, out: 'deck',
+    ctrl: [[104, 330], [98, 260], [96, 190], [104, 120], [124, 96], [152, 88], [186, 92]] })),
+  mkRamp(sqR({ name: 'CALF RAISE', mx0: 126, mx1: 162, my: 290, h: 28, zEnd: 8, drop: 60, crest: 50, out: 'deck',
+    ctrl: [[147, 290], [142, 250], [137, 214], [132, 172]] })),
+  mkRamp(sqR({ name: 'BULK', mx0: 298, mx1: 334, my: 370, h: 50, zEnd: 8, drop: 70, crest: 80, out: 'deck',
+    ctrl: [[316, 370], [326, 320], [338, 268], [344, 222], [336, 190], [318, 176], [306, 168], [303, 160]] })),
 ];
-const ORBIT_PATH = [[44, LANE_TOP], [40, 150], [32, 110], [50, 58], [102, 36], [218, 34], [334, 36], [386, 58], [404, 110], [396, 150], [392, LANE_TOP], [392, LANE_TOP + 8]];
+const ORBIT_PATH = [[44, 196], [40, 150], [32, 110], [50, 58], [102, 36], [218, 34], [334, 36], [386, 58], [404, 110], [396, 150], [392, 196], [392, 204]].map(SQP);
 const ORBITS = [
   mkRamp({ name: 'SPIN CLASS', orbit: true, mx0: XL, mx1: 76, my: LANE_TOP, h: 0, zEnd: 0, drop: 1, crest: 90, out: 'deck', ctrl: ORBIT_PATH }),
   mkRamp({ name: 'SLED', orbit: true, mx0: 360, mx1: XLANE, my: LANE_TOP, h: 0, zEnd: 0, drop: 1, crest: 90, out: 'deck', ctrl: ORBIT_PATH.slice(0, -1).reverse().concat([[44, LANE_TOP + 8]]) }),
@@ -318,8 +325,8 @@ const PR_SHOTS = [['LEG DAY', 'the LEG DAY ramp'], ['CALF RAISE', 'the CALF RAIS
   ['DEADLIFT', 'a DEADLIFT plate'], ['SPEED', 'the speed BAG'], ['ORBIT', 'an orbit'], ['ROW', 'a full ROW stroke']];
 // where the TV's arrow points for each called shot: the ramp mouth, the toy, or both orbit lanes
 function prAim(k) {
-  return ({ 'LEG DAY': [[104, 330]], 'CALF RAISE': [[144, 290]], 'BULK': [[316, 370]], 'ROW': [[316, 370]], 'CHALK': [[296, 288]],
-    'DEADLIFT': [[106, 436]], 'SPEED': [[SB.px, SB.py]], 'ORBIT': [[44, 350], [392, 350]] })[k] || [];
+  return (({ 'LEG DAY': [[104, 330]], 'CALF RAISE': [[144, 290]], 'BULK': [[316, 370]], 'ROW': [[316, 370]], 'CHALK': [[296, 288]],
+    'DEADLIFT': [[106, 436]], 'SPEED': [[SB.px, SB.py]], 'ORBIT': [[44, 350], [392, 350]] })[k] || []).map(SQP);
 }
 const PR_START = 135, PR_STEP = 90;          // 135 is a plate a side; each good lift adds a plate a side: 225, 315, 405...
 const PR_TIME = 30, PR_BONUS = 7;             // seconds for the whole attempt, and seconds back for each shot made
@@ -338,11 +345,12 @@ const LAMPS = [
   { x: 300, y: 467, a: -53, keys: ['SPEED'], nm: 'BAG' },
   { x: 112, y: 462, a: -110, keys: ['DEADLIFT'], nm: '' },
 ];
+LAMPS.forEach(L => { L.y = SQ(L.y); });
 const GYM_TV = ['RERACK YOUR WEIGHTS', 'WIPE DOWN THE BENCH', 'NO CURLS IN THE SQUAT RACK', 'NEVER SKIP LEG DAY', 'LEGS. BACK. ARMS.', 'CARDIO KILLS GAINS (IT DOES NOT)',
   'ONE MORE REP (x5)', 'WE GO JIM', 'CHECK YOUR EGO', 'U MIRIN BRAH?', "WE'RE ALL GONNA MAKE IT BRUH"];
 const DRAIN_Y = 684;
-const X_MIN = -10, X_MAX = 470, Y_MIN = -40, Y_MAX = 720, VIEW_W = X_MAX - X_MIN;
-const PF = [[XL, 684], [XL, 110], ...ARC, [XR, 110], [XR, 684]];
+const X_MIN = -10, X_MAX = 470, Y_MIN = -40 + SHIFT, Y_MAX = 720, VIEW_W = X_MAX - X_MIN;
+const PF = [[XL, 684], [XL, SQ(110)], ...ARC, [XR, SQ(110)], [XR, 684]];
 
 /* ================= state ================= */
 const G = { mode: 'title', paused: false, time: 0, steps: 0, score: 0, best: +(lsGet('bruhball-gym-h-best') || 0) || 0, bestPr: +(lsGet('bruhball-gym-h-pr') || 0) || 0, balls: 3, ballNo: 1, mult: 1,
@@ -1056,10 +1064,10 @@ function drawTV() {
 // PULL-UP BAR: the bar on two posts against the mirror, the little guy hanging off it, his dip belt and chain, and
 // the ball dangling from it when he has one. He pulls himself up as the rep goes.
 function drawPullup() {
-  const T = PULL, sk = G.mode === 'plunger' || G.skillT > 0, bl = Math.sin(G.time * 10) > -.3, h = pullRise(), hx = T.x, by = T.bar;
+  const T = PULL, sk = G.mode === 'plunger' || G.skillT > 0, bl = Math.sin(G.time * 10) > -.3, h = pullRise(), hx = T.x, by = T.bar + 7;   // drawn a little lower than the belt's hold point, clear of the roof
   g.fillStyle = T.flash > 0 ? '#ffffff' : '#d9d5cb'; g.fillRect(T.x0, T.y0, T.x1 - T.x0, T.y1 - T.y0);   // the mat he drops it onto
   g.lineWidth = 1.5; g.strokeStyle = sk && bl ? '#2f9a5a' : '#a9a69e'; g.strokeRect(T.x0, T.y0, T.x1 - T.x0, T.y1 - T.y0);
-  line([[hx - 26, by - 10], [hx - 26, by + 4]], 3, '#55565f'); line([[hx + 26, by - 10], [hx + 26, by + 4]], 3, '#55565f');   // posts
+  line([[hx - 26, by - 4], [hx - 26, by + 4]], 3, '#55565f'); line([[hx + 26, by - 4], [hx + 26, by + 4]], 3, '#55565f');   // posts (short: the bar sits right under the roof)
   line([[hx - 28, by], [hx + 28, by]], 3, '#3b3e45');   // the bar
   const sh = by + 8 - h, hip = by + 19 - h, skin = '#e8c9a8', top = '#7a45e0';
   line([[hx - 9, by], [hx - 6, sh]], 2.5, skin); line([[hx + 9, by], [hx + 6, sh]], 2.5, skin);   // arms
@@ -1088,10 +1096,13 @@ function drawLamps() {
 }
 function drawWorld() {
   // floor, deck and plunger lane
-  poly([[XL, 700], [XL, 110], ...ARC, [XR, 110], [XR, 700]], C.floor);
-  g.fillStyle = C.lane; g.fillRect(XLANE, 140, XR - XLANE, 560);
+  poly([[XL, 700], [XL, SQ(110)], ...ARC, [XR, SQ(110)], [XR, 700]], C.floor);
+  g.fillStyle = C.lane; g.fillRect(XLANE, SQ(140), XR - XLANE, 700 - SQ(140));
+  // the orbit: one lane round under the roof, both ways. On the squeezed deck it runs behind the deck's back wall,
+  // so it's drawn first and the deck covers its middle
+  { const P = ORBITS[0].pts; line(P, 34, '#d6d4cd'); g.setLineDash([4, 5]); line(P, 1, '#a9a7a0'); g.setLineDash([]); }
   // UPSTAIRS: the raised deck, with a shadow along its front edge where it steps down to the floor
-  poly([[76, 112], ...DECK_EDGE, [360, 112], [360, 20], [76, 20]], C.deck);
+  poly([[76, DECK_TOP], ...DECK_EDGE, [360, DECK_TOP], [360, SQ(20)], [76, SQ(20)]], C.deck);
   g.save(); g.translate(0, 5); line(DECK_EDGE, 6, 'rgba(0,0,0,.10)'); g.restore();
   for (const D of DECK_GAPS) {
     const [ax, ay] = D.a, [bx, by] = D.b;
@@ -1099,27 +1110,27 @@ function drawWorld() {
       for (let k = 0; k < 4; k++) line([[ax + 2, ay - 4 - k * 4], [bx - 2, by - 4 - k * 4]], 1.2, '#b9b3a6'); label('STAIRS', (ax + bx) / 2, ay - 22, 5.5, '#8a8475'); }
     else { poly([[ax, ay - 14], [bx, by - 14], [bx, by], [ax, ay]], '#e6e4de'); line([[ax, ay - 14], [ax, ay]], 1, '#b9b3a6'); line([[bx, by - 14], [bx, by]], 1, '#b9b3a6'); label('GAP', (ax + bx) / 2, ay - 7, 5); }
   }
-  label('CARDIO DECK', 218, 174, 8, '#a39b8b');
+  label('CARDIO DECK', 218, SQ(174), 7, '#a39b8b');
   // MIRROR along the back wall: no shot, it just makes the room read as a gym
-  g.fillStyle = '#cfe3ea'; g.fillRect(140, 53, 156, 7); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(150, 54, 30, 2); g.fillRect(256, 54, 18, 2);
-  label('MIRROR', 160, 63.5, 4.5, '#6b8a96'); label('MIRROR', 276, 63.5, 4.5, '#6b8a96');
+  g.fillStyle = '#cfe3ea'; g.fillRect(140, SQ(56), 156, 5); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(150, SQ(56) + 1, 30, 1.5); g.fillRect(256, SQ(56) + 1, 18, 1.5);
   drawPullup();
   // DUMBBELL RACK: the shelf, then three dumbbells standing on end, lit once knocked
-  g.fillStyle = '#b4b2ab'; g.fillRect(118, 150, 88, 4);
+  g.fillStyle = '#b4b2ab'; g.fillRect(118, DBS[0].y + 6, 88, 3);
   for (const d of DBS) {
     const on = d.flash > 0 ? '#ffffff' : d.lit ? '#e0b84a' : C.toy;
     line([[d.x - 7, d.y], [d.x + 7, d.y]], 2.5, '#3b3e45');
     g.fillStyle = on; g.fillRect(d.x - 9, d.y - 5, 4, 10); g.fillRect(d.x + 5, d.y - 5, 4, 10);
   }
-  label(G.dbResetT > 0 ? 'DROP SET!' : 'DUMBBELLS ' + DBS.filter(d => d.lit).length + '/3', 162, 160, 5.5, G.dbResetT > 0 ? '#a86400' : C.toy);
-  // the orbit: one lane round under the roof, both ways
-  { const P = ORBITS[0].pts; line(P, 34, '#d6d4cd'); g.setLineDash([4, 5]); line(P, 1, '#a9a7a0'); g.setLineDash([]); }
+  label(G.dbResetT > 0 ? 'DROP SET!' : 'DUMBBELLS ' + DBS.filter(d => d.lit).length + '/3', 162, DBS[0].y + 14, 5, G.dbResetT > 0 ? '#a86400' : C.toy);
   g.fillStyle = '#d6d4cd'; g.fillRect(XL + 2, LANE_TOP, 76 - XL - 4, 346 - LANE_TOP);
   // the SLED lane's floor runs down to the BAG GUIDE, a one-way sill across its foot (balls going up pass through it,
   // balls coming down roll along it onto the speed bag), so the guide reads as the end of the lane, not a loose bar
-  { const s = BAG_GUIDE; poly([[362, LANE_TOP], [XLANE - 2, LANE_TOP], [XLANE - 2, s.ay - 1], [s.ax, s.ay], [s.bx, s.by]], '#d6d4cd');
-    line([[s.ax, s.ay], [s.bx, s.by]], 3, '#8d8f97'); }
-  label('FREE WEIGHTS', 218, 400, 9, '#bcb5a6'); label('FRONT DESK', 218, 543, 6.5, '#a39b8b'); label('TURF', 392, 290, 6, '#2e9e5b');
+  // the SLED lane is a strip of TURF: green floor with white yard lines, running down to the speed bag
+  g.fillStyle = '#d6d4cd'; g.fillRect(362, LANE_TOP, XLANE - 364, 318 - LANE_TOP);
+  g.fillStyle = '#cfe3cf'; g.fillRect(366, (LANE_TOP + 4), XLANE - 372, 318 - (LANE_TOP + 4));
+  for (let y = (LANE_TOP + 4) + 12; y < 316; y += 18) line([[370, y], [XLANE - 10, y]], 1.2, '#ffffff');
+  { const q = BAG_GUIDE; poly([[362, 318], [XLANE - 2, 318], [XLANE - 2, q.ay - 1], [q.ax, q.ay], [q.bx, q.by]], '#d6d4cd'); line([[q.ax, q.ay], [q.bx, q.by]], 3, '#8d8f97'); }
+  label('FREE WEIGHTS', 218, 400, 9, '#bcb5a6'); label('FRONT DESK', 218, 543, 6.5, '#a39b8b'); label('TURF', 392, 212, 6, '#2e9e5b');
   drawTV();
   { const lit = !G.att && G.attCool <= 0 && G.mode === 'play' && Math.sin(G.time * 6) > -.2;
     g.beginPath(); g.arc(START.x, START.y, 7, 0, 6.29); g.fillStyle = START.flash > 0 ? '#ffffff' : lit ? '#f0c040' : '#c5c3bc'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#8d8f97'; g.stroke();
@@ -1133,22 +1144,22 @@ function drawWorld() {
     label(boost ? 'SPIN BIKE x2' : 'SPIN BIKE', SPIN_X, SPIN.y + 16, 6, C.toy);
   }
   // a loaded BARBELL left on the floor by the chalk (floor art only, it never touches the ball)
-  line([[230, 270], [278, 270]], 2.5, '#8d8f97'); g.fillStyle = '#3b3e45';
-  for (const x of [236, 266]) { g.beginPath(); g.roundRect(x, 262, 6, 16, 2); g.fill(); }
+  line([[230, SQ(270)], [278, SQ(270)]], 2.5, '#8d8f97'); g.fillStyle = '#3b3e45';
+  for (const x of [236, 266]) { g.beginPath(); g.roundRect(x, SQ(270) - 7, 6, 14, 2); g.fill(); }
   // CHALK BUCKET: one piece, a tub overflowing with chalk. The heap follows the scoop's peak, so nothing sits on it.
   {
     const bl = Math.sin(G.time * 8) > 0, hot = G.pumpLit || LUNK.lit || G.mb, red = LUNK.lit && !G.pumpLit && !G.mb;
     const fill = SHAKER.flash > 0 && bl ? '#ffffff' : hot && bl ? (red ? '#f0a39b' : '#f3cf7a') : '#f4f3ef';
-    g.beginPath(); g.moveTo(280, 302); g.lineTo(280, 280); g.quadraticCurveTo(296, 256, 312, 280); g.lineTo(312, 302); g.closePath();
+    g.beginPath(); g.moveTo(280, SQ(302)); g.lineTo(280, SQ(280)); g.quadraticCurveTo(296, SQ(256), 312, SQ(280)); g.lineTo(312, SQ(302)); g.closePath();
     g.fillStyle = fill; g.fill();
-    g.beginPath(); g.moveTo(280, 280); g.quadraticCurveTo(296, 256, 312, 280); g.lineWidth = 1.5; g.strokeStyle = '#c9c6bd'; g.stroke();   // the heap's edge
-    line([[272, 314], [280, 302], [280, 280]], 5, C.wall); line([[312, 280], [312, 302], [312, 312]], 5, C.wall);   // the tub's sides and its lip
-    label('CHALK', 296, 296, 6, hot ? (red ? C.red : '#a86400') : C.text);
+    g.beginPath(); g.moveTo(280, SQ(280)); g.quadraticCurveTo(296, SQ(256), 312, SQ(280)); g.lineWidth = 1.5; g.strokeStyle = '#c9c6bd'; g.stroke();   // the heap's edge
+    line(SHAKER.walls.slice(0, 3), 5, C.wall); line(SHAKER.walls.slice(4), 5, C.wall);   // the tub's sides and its lip
+    label('CHALK', 296, SQ(296), 5.5, hot ? (red ? C.red : '#a86400') : C.text);
     const tag = G.mb ? 'SUPER JACKPOT' : G.pumpLit ? 'PUMP PARTY' : LUNK.lit ? 'POWER SET' : '';
     if (tag) label(tag, 250, 346, 5.5, red ? C.red : '#a86400');
     for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(236 + i * 10, 356, 3.5, 0, 6.29); g.fillStyle = G.mb ? (bl ? '#f3a72e' : '#c77800') : G.circuit[CIRCUIT[i]] || G.pumpLit ? '#e0a020' : '#bdbbb4'; g.fill(); }
   }
-  label('SPIN CLASS', 44, 338, 6); label('SLED', 392, 338, 6);
+  label('SPIN CLASS', 44, 338, 6); label('SLED', 392, 312, 6);
   drawLamps();
   // ramp mouths: solid blocks, drawn like the slings (plastic inside, wall edges, rounded corners)
   for (const P of BLOCKS) { poly(P, C.block); line([...P, P[0], P[1]], 5, C.wall); }
@@ -1215,7 +1226,7 @@ function drawWorld() {
     g.save(); g.translate(sx, sy); g.rotate(ang); g.fillStyle = lit ? '#ffffff' : C.toy;
     g.beginPath(); if (g.roundRect) g.roundRect(-sz, -sz, sz * 2, sz * 2, 3); else g.rect(-sz, -sz, sz * 2, sz * 2); g.fill(); g.restore();
     label('ROW', sx, sy, 5, '#ffffff');
-    label('STROKE ' + (ROW.strokes % 3) + '/3', ROW.px - 40, ROW.py + 6, 5.5);
+    label('STROKE ' + (ROW.strokes % 3) + '/3', ROW.px - 44, ROW.py + 16, 5.5);
     if (ROW.split) label(ROW.split + ' /500m', ROW.px - 40, ROW.py - 3, 5, '#6e7079'); }
   // SPOTTER kickback and its lift wire
   line(SPOT_RIDE.pts, 4, SPOT.lit ? '#a9dcbc' : '#cfcdc6');
