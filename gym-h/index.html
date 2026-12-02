@@ -253,8 +253,8 @@ const PULL_HOLD = 1.0, PULL_LUNK = 5;
 // up and the monitor shows your split. Every third STROKE relights the SPOTTER.
 const ROW = { push: [-150, 160], rest: 0, px: 300, py: SQ(122), ax: .25, ay: -.968, K: 24, r: 9, d: 0, v: 0, lo: -2, hi: 30, x: 300, y: SQ(122), vx: 0, vy: 0, wob: 0, cool: 0, flash: 0, hits: 0, rattles: 0, strokes: 0, spin: 0, spinV: 0, split: '', grav: true };
 { const n = [ROW.ay, -ROW.ax], off = ROW.r + 3;   // the slot's two side walls and its back
-  for (const k of [-1, 1]) seg(ROW.px + n[0] * off * k + ROW.ax * -8, ROW.py + n[1] * off * k + ROW.ay * -8, ROW.px + n[0] * off * k + ROW.ax * (ROW.hi + 12), ROW.py + n[1] * off * k + ROW.ay * (ROW.hi + 12), { t: 2.5 });
-  seg(ROW.px + n[0] * off + ROW.ax * (ROW.hi + 12), ROW.py + n[1] * off + ROW.ay * (ROW.hi + 12), ROW.px - n[0] * off + ROW.ax * (ROW.hi + 12), ROW.py - n[1] * off + ROW.ay * (ROW.hi + 12), { t: 3 }); }
+  for (const k of [-1, 1]) seg(ROW.px + n[0] * off * k + ROW.ax * -8, ROW.py + n[1] * off * k + ROW.ay * -8, ROW.px + n[0] * off * k + ROW.ax * (ROW.hi + 12), ROW.py + n[1] * off * k + ROW.ay * (ROW.hi + 12), { t: 2.5, draw: false });
+  seg(ROW.px + n[0] * off + ROW.ax * (ROW.hi + 12), ROW.py + n[1] * off + ROW.ay * (ROW.hi + 12), ROW.px - n[0] * off + ROW.ax * (ROW.hi + 12), ROW.py - n[1] * off + ROW.ay * (ROW.hi + 12), { t: 3, draw: false }); }   // drawn shorter in the render, clear of the roof
 // (the BENCH that sat above the right sling is gone: Rebel wanted the right side to be a real danger; its 0/10
 // goal moved to the speed bag)
 // SPOTTER: a kickback in the left outlane, lit at the start of every ball and by a BAG PR
@@ -1213,10 +1213,14 @@ function drawWorld() {
   label('BAG', SB.x, SB.y + 1, 6, SB.flash > 0 ? '#b3412c' : '#ffffff');
   label(((SB.reps || 0) % 10) + '/10', SB.px - 4, SB.py + 22, 5.5);
   // ROWER: the rail it slides on, the chain to the flywheel at the back, the SEAT and the monitor
-  { const n = [ROW.ay, -ROW.ax], off = ROW.r + 3, e = ROW.hi + 12, a = [ROW.px + ROW.ax * -8, ROW.py + ROW.ay * -8], c = [ROW.px + ROW.ax * e, ROW.py + ROW.ay * e];
+  // (2026-12-02) On the shorter table the slot's far end sits inside the roof, so it is drawn ending just under the roof
+  // (the walls go on into the roof, where a ball can't reach), and the flywheel sits beside the top of the slot, not past it.
+  { const n = [ROW.ay, -ROW.ax], off = ROW.r + 3, e = ROW.hi + 5, a = [ROW.px + ROW.ax * -8, ROW.py + ROW.ay * -8], c = [ROW.px + ROW.ax * e, ROW.py + ROW.ay * e];
     poly([[a[0] + n[0] * off, a[1] + n[1] * off], [c[0] + n[0] * off, c[1] + n[1] * off], [c[0] - n[0] * off, c[1] - n[1] * off], [a[0] - n[0] * off, a[1] - n[1] * off]], '#d6d4cd');
     line([a, c], 2, '#9a9ca5');   // the rail
-    const fx = c[0] + ROW.ax * 3, fy = c[1] + ROW.ay * 3, fr = 7;
+    for (const k of [-1, 1]) line([[a[0] + n[0] * off * k, a[1] + n[1] * off * k], [c[0] + n[0] * off * k, c[1] + n[1] * off * k]], 2.5, C.wall);
+    line([[c[0] + n[0] * off, c[1] + n[1] * off], [c[0] - n[0] * off, c[1] - n[1] * off]], 3, C.wall);
+    const fr = 7, fx = c[0] - ROW.ax * 6 - n[0] * (off + fr + 2), fy = c[1] - ROW.ay * 6 - n[1] * (off + fr + 2);   // beside the top of the slot
     const vd = rowVisD(), sx = ROW.px + ROW.ax * vd, sy = ROW.py + ROW.ay * vd;   // where the seat is drawn
     const lit = ROW.flash > 0 && !(ROW.cyc > 0 && ROW.cyc < ROW_CYC - .35);   // the seat's rattles don't flash it while it rows
     line([[sx, sy], [fx, fy]], 1.5, '#6e7079');   // the chain

@@ -215,6 +215,12 @@ second and a 20:9 phone (216 units) checked too.
 - Tried and dropped: DEADLIFT plates on the left wall (the old floor bank is what feeds CALF RAISE returns to the
   flippers; without it skilled score halved, gap 1.7) and the speed bag on the right wall (either it left a gap to the
   right outlane or it sealed it and kicked balls up the SLED lane for free orbits; gap 0.6 to 1.1).
+- Second try at the wall plates (2026-12-02, Rebel: keep whatever plays best): plates on the left wall with a plain
+  rubber bank left where they stood, so CALF RAISE returns still bank off it. Gap 0.99 (skilled 190k, masher 193k a
+  minute): mashing hits wall plates as often as aiming does. Dropped; the floor plates stay.
+- ROWER fix (2026-12-02): its slot and flywheel poked into the lower roof. Only the drawing changed: the slot is drawn
+  ending just under the roof and the flywheel sits beside the top of the slot. A shorter slide (19 instead of 30)
+  was tried first and cost the gap (3.2 down to 2.0), so the physics stays as it was.
 
 Bots (96 seeds, 3 min), shorter Gym H vs before: skilled 675k a minute vs 1.03M, masher 212k vs 225k, skill gap 3.2
 vs 4.6, skilled ball 75 s vs 83 s, masher 37 s vs 37 s, no stuck balls.
