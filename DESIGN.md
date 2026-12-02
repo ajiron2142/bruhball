@@ -275,3 +275,16 @@ Hit share, skilled: bench 22%, spin class 12%, start 11%, speed bag 10%, then ev
 The bench is the most-hit thing (22-28% across bot styles) because it sits above the left flipper; no aimed shot
 takes more than 13%.
 
+
+### Classic A: themeless classic layout with the Puck (2026-12-02, test table)
+
+`classic-a/index.html`. A plain greybox table on the shared core and the approved bottom (two flippers, 620 tall). No theme, no guide lights, no lit arrows.
+
+- **Shots.** Two orbits (spinner in the left one), two ramps that cross over so each feeds the other flipper, three drops in front of a scoop, three stand-ups on the right wall, three pops under three top lanes, a saucer top left, a center lane rollover.
+- **The Puck.** One core mover on a short rail in the lower middle. It slides on one axis, slows by friction and stays where it stops: left stop guards the drops, right stop guards the center lane. A clean, hard, off-centre hit that rings an end stop pays 2,000 and doubles that side's ramp until the puck moves again. Plain hits pay 100 with a cooldown, so mashing it pays little.
+- **Rules.** Clean shots in a row build a chain (1, 4, 8, 16, 32x). A ramp from its own-side flipper or the scoop raises it, an orbit holds it and cashes a high chain at 3x, repeating the same shot drops it, and touching a sling, pop or target breaks it. Drops open the scoop: lock, lock, multiball. Stand-ups light both outlane saves. Top lanes rotate with the flippers and raise the bonus multiplier. Pops, slings and single targets pay small flat points.
+- **Plunge.** Soft lands in the top lanes, harder lands in the saucer, full power runs round to the left inlane.
+- **Slings.** Same flush shape, three kicks tested over 96 seeds. Half kick: masher 244 drains, 17,324 a minute. No kick: 309 drains, 19,053 a minute. Full kick: 256 drains, 17,943. Half kick is kept. The table takes back half of the core kick itself; a core kick setting would be the clean way to ship it.
+- **Outlane bias.** The stand-ups sat right above the right outlane; moving them down the wall to y 370 evened the split.
+- **Numbers (96 seeds, 180 s).** Skilled 87,015 a minute, human 28,267, novice 15,317, masher 17,324. Skill gap 5.02. No stuck balls. Drains left/right/middle: skilled 4/10/0, human 41/45/78, novice 69/51/452, masher 45/84/115.
+- **Still weak.** The skilled bot rarely reaches the scoop (about 1% of its hits) or rings the puck, and the novice bot scores a little under the masher.
