@@ -278,6 +278,8 @@ takes more than 13%.
 
 ### Classic A: themeless classic layout with the Puck (2026-12-02, test table)
 
+Removed from the repo on 2026-12-03 with Classic A2, Gym G and the six round 1 boards (Rebel liked none of them); all are in the git history.
+
 `classic-a/index.html`. A plain greybox table on the shared core and the approved bottom (two flippers, 620 tall). No theme, no guide lights, no lit arrows.
 
 - **Shots.** Two orbits (spinner in the left one), two ramps that cross over so each feeds the other flipper, three drops in front of a scoop, three stand-ups on the right wall, three pops under three top lanes, a saucer top left, a center lane rollover.

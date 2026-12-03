@@ -78,6 +78,8 @@ timing. Design rules are in [DESIGN.md](DESIGN.md); lay a table out with `node t
 
 ## Gym prototype (map H)
 
+Menu names (2026-12-03): `gym-rust/` is Gym Tall, `gym-h/` is Gym Wide, `core-table/` is Core. The main menu groups them under Prototypes, with Gym, Gas station and Stonks under Themed tables.
+
 `gym-rust/index.html` is map H: G cleaned up and laid out like a real gym, so every shot is easy to read. It is the only gym prototype now; the earlier greyboxes (B, F and G) are in the git history and docs/history. The gym table with art and the H title screen link to each other. The plan is in `design/gym-greybox-H.png` (drawn by `tools/shotmap2.py H`).
 
 - **Zones:** floor signs name each part of the room: the CARDIO DECK upstairs, FREE WEIGHTS in the middle, the FRONT DESK (the TV) at the bottom and the TURF in the SLED lane.
@@ -98,7 +100,7 @@ timing. Design rules are in [DESIGN.md](DESIGN.md); lay a table out with `node t
 
 ## Ball feel lab
 
-`feel-lab/index.html`, linked from the title screen as "Ball feel lab". One small plain table (two flippers, two slings, two loop lanes, three pop bumpers, three targets) for trying flipper setups. It plays with Grip, the core feel, and the Centre camera, like every table. It has two setups: STANDARD, the one every table now uses, and BASELINE, the old one (with the smoothed inlane) to compare against. Tap a chip at the top, or press 1 or 2, to switch; the ball resets and the counters start over. NEW BALL (or N / Space) serves a fresh ball, and balls never run out. Under the chips: what the setup changes from the old one, its sim numbers, and your own counts. "All the numbers" (title and pause screens) shows every measure for every setup.
+`feel-lab/index.html`, kept for the feel bots (`tools/feel-sim.js`) and no longer on the menu. One small plain table (two flippers, two slings, two loop lanes, three pop bumpers, three targets) for trying flipper setups. It plays with Grip, the core feel, and the Centre camera, like every table. It has two setups: STANDARD, the one every table now uses, and BASELINE, the old one (with the smoothed inlane) to compare against. Tap a chip at the top, or press 1 or 2, to switch; the ball resets and the counters start over. NEW BALL (or N / Space) serves a fresh ball, and balls never run out. Under the chips: what the setup changes from the old one, its sim numbers, and your own counts. "All the numbers" (title and pause screens) shows every measure for every setup.
 
 Grip was picked by hand after four rounds of bot-tuned feels (Bruh, GRIP+, GRIP SPIN, GRIP LITE, SNAP and the GRIP++ search). Those feels, their scores and the old camera choices (Now, Ahead) were taken out of the lab once Grip and Centre were chosen; they are in the git history up to commit 991bc64. The other flipper setups tried (TODAY, SLIM, TAPER and the searches behind them) are in the history up to commit b7d8a81.
 

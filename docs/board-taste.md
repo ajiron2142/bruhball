@@ -30,4 +30,4 @@ Six boards, filtered only on reachable shots, no stuck balls and sane drains. Ga
 - R1 Hub Board (Haiku): a centre hub holds the ball; hold a flipper to throw it to that side. Gap 3.1.
 - R1 Seed 4471 (random generator, bred 15 generations, no designer): collect every part to raise a multiplier. Gap 2.0.
 - R1 Ferry (forced rule, no targets): a cup rides a rail and catches balls shot up into it, then drops them into a chute. Gap 0.9.
-- Rebel's reactions: pending.
+- Rebel's reactions (2026-12-03): not a fan of any of the six; all dropped.

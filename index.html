@@ -55,6 +55,8 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow
 .stat{display:flex;justify-content:space-between;font-size:19px;color:#ffd6f0;font-variant-numeric:tabular-nums}
 .stat span:last-child{color:#fff;font-family:var(--display);letter-spacing:.04em}
 .keys{font-size:13px;color:#c9a6c0}
+.sect{font-family:var(--display);font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--ice);margin:4px 0 -4px}
+.tables .btn{flex:1 1 120px;min-width:0;font-size:16px}
 .skins{flex-wrap:wrap}.skins .btn{flex:1 1 150px;min-width:0;font-size:16px}
 .turn{display:none;font-size:16px;color:var(--ice);margin:0}
 @media (orientation:portrait) and (max-width:599px){ .turn{display:block} }
@@ -94,18 +96,18 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow
       <li class="more"><b>Random chaos</b> happens. Not a bug, it's the vibe.</li>
     </ul>
     <div class="stat"><span>Best aura</span><span id="bestTitle">0</span></div>
-    <div class="row skins"><button class="btn dim" id="flipSkin" type="button">Flippers: Clean</button>
-    <button class="btn dim" id="ballSkin" type="button">Ball: Pearl</button></div>
-    <div class="row"><a class="btn dim tableLink" href="gas/index.html">Gas station table</a><a class="btn dim tableLink" href="stonks/index.html">Stonks table</a><a class="btn dim tableLink" href="gym/index.html">Gym table</a></div>
-      <div class="row"><a class="btn dim tableLink" href="feel-lab/index.html?v=c7">Ball feel lab</a><a class="btn dim tableLink" href="gym-rust/index.html?v=r2">Gym prototype</a></div>
-      <div class="row"><a class="btn dim tableLink" href="classic-a/index.html?v=a1">Classic A test</a><a class="btn dim tableLink" href="classic-a2/index.html?v=b1">Classic A2 test</a><a class="btn dim tableLink" href="gym-h/index.html?v=h6">Gym H test</a><a class="btn dim tableLink" href="core-table/index.html?v=t1">Core template</a></div>
-      <div class="row"><a class="btn dim tableLink" href="r1-a/index.html?v=1">R1 Portals</a><a class="btn dim tableLink" href="r1-b/index.html?v=1">R1 Peg Field</a><a class="btn dim tableLink" href="r1-c/index.html?v=1">R1 Pendulums</a></div>
-      <div class="row"><a class="btn dim tableLink" href="r1-haiku/index.html?v=1">R1 Hub Board</a><a class="btn dim tableLink" href="r1-gen/index.html?v=1">R1 Seed 4471</a><a class="btn dim tableLink" href="r1-rule/index.html?v=1">R1 Ferry</a></div>
-    <p class="note" id="lockNote"></p>
-    <p class="turn">Turn your phone sideways for max chaos.</p>
     <div class="row"><button class="btn" id="playBtn" type="button">Play</button>
     <button class="btn alt fsBtn" id="fsTitle" type="button">Fullscreen</button></div>
     <p class="note fsnote" hidden></p>
+    <p class="turn">Turn your phone sideways for max chaos.</p>
+    <div class="sect">Prototypes</div>
+    <div class="row tables"><a class="btn dim tableLink" href="gym-rust/index.html?v=r2">Gym Tall</a><a class="btn dim tableLink" href="gym-h/index.html?v=h6">Gym Wide</a><a class="btn dim tableLink" href="core-table/index.html?v=t1">Core</a></div>
+    <div class="sect">Themed tables</div>
+    <div class="row tables"><a class="btn dim tableLink" href="gym/index.html">Gym</a><a class="btn dim tableLink" href="gas/index.html">Gas station</a><a class="btn dim tableLink" href="stonks/index.html">Stonks</a></div>
+    <div class="sect">Looks</div>
+    <div class="row skins"><button class="btn dim" id="flipSkin" type="button">Flippers: Clean</button>
+    <button class="btn dim" id="ballSkin" type="button">Ball: Pearl</button></div>
+    <p class="note" id="lockNote"></p>
     <div class="keys">Keys: Z and M (or arrows) flip, Space launches, P pauses, F goes fullscreen.</div>
   </div>
 </div>
@@ -116,14 +118,17 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow
     <div class="row"><button class="btn" id="resumeBtn" type="button">Resume</button>
     <button class="btn alt fsBtn" id="fsPause" type="button">Fullscreen</button></div>
     <p class="note fsnote" hidden></p>
+    <div class="sect">Settings</div>
     <div class="row">
       <button class="btn dim" id="soundBtn" type="button">Sound on</button>
       <button class="btn dim" id="voiceBtn" type="button">Voice on</button>
+      <button class="btn dim" id="chillBtn" type="button">Flashing on</button>
+    </div>
+    <div class="row">
       <button class="btn dim" id="buzzBtn" type="button">Vibration on</button>
       <button class="btn dim" id="buzzTest" type="button">Test vibration</button>
-      <button class="btn dim" id="chillBtn" type="button">Flashing on</button>
-      <button class="btn dim" id="quitBtn" type="button">Quit</button>
     </div>
+    <div class="row"><button class="btn dim" id="quitBtn" type="button">Quit to menu</button></div>
     <p class="note" id="buzzNote" hidden></p>
   </div>
 </div>
