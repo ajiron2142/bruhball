@@ -12,6 +12,7 @@ Written from Rebel's own words. Each round adds what they liked and disliked.
 - Skill over mashing in the long run; not a filter for round 1, fun first.
 - AI does the trajectory and statistics work, but numbers alone don't make a board fun.
 - Works from the phone.
+- A simple game whose loop is what makes it fun and special; be super creative with the loop itself, not just the layout (2026-12-23).
 
 ## Dislikes
 - Boards that feel samey: two orbits, two ramps, a scoop, pops, top lanes.
@@ -31,3 +32,11 @@ Six boards, filtered only on reachable shots, no stuck balls and sane drains. Ga
 - R1 Seed 4471 (random generator, bred 15 generations, no designer): collect every part to raise a multiplier. Gap 2.0.
 - R1 Ferry (forced rule, no targets): a cup rides a rail and catches balls shot up into it, then drops them into a chute. Gap 0.9.
 - Rebel's reactions (2026-12-03): not a fan of any of the six; all dropped.
+
+## Loop concepts, round 2 (2026-12-23)
+Stills only, no build yet. Each one changes what you do over and over, not just the layout.
+- Turf: the ball paints where it rolls; closing a loop of paint fills the inside and pays. Risk: steering a ball is hard, so loops may feel random.
+- Architect: the table starts almost empty; after each drain you place one piece you earned. Risk: placing pieces on a phone could slow the pace.
+- Par: one goal at a time and every flip counts; under par is a birdie. Risk: saving flips near the drain may feel bad.
+- Echo: your last ball returns as a ghost; hit the same shots in order and beat it to each. Risk: pinball chaos makes repeating a run feel unfair.
+- Rebel's reactions: pending.
