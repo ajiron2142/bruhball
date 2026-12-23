@@ -75,6 +75,10 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow
 @media (max-height:700px) and (orientation:portrait){ .help li.more{display:none} }
 @media (prefers-reduced-motion:reduce){ .brand h1{animation:none} }
 [hidden]{display:none!important}
+a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.grid .btn{min-width:0;font-size:15px;min-height:40px;padding:6px 4px}
+@media (orientation:landscape) and (max-height:520px){ .grid .btn{min-height:38px;font-size:14px} .card .note{font-size:12px} }
 </style>
 
 <div id="stage"><canvas id="cv" aria-label="Bruhball 3D pinball table"></canvas></div>
@@ -101,9 +105,9 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow
     <p class="note fsnote" hidden></p>
     <p class="turn">Turn your phone sideways for max chaos.</p>
     <div class="sect">Prototypes</div>
-    <div class="row tables"><a class="btn dim tableLink" href="gym-rust/index.html?v=r2">Gym Tall</a><a class="btn dim tableLink" href="gym-h/index.html?v=h6">Gym Wide</a><a class="btn dim tableLink" href="core-table/index.html?v=t1">Core</a></div>
+    <div class="grid"><a class="btn dim" href="gym-rust/index.html?v=r2">Gym Tall</a><a class="btn dim" href="gym-h/index.html?v=h6">Gym Wide</a><a class="btn dim" href="core-table/index.html?v=t1">Core</a></div>
     <div class="sect">Themed tables</div>
-    <div class="row tables"><a class="btn dim tableLink" href="gym/index.html">Gym</a><a class="btn dim tableLink" href="gas/index.html">Gas station</a><a class="btn dim tableLink" href="stonks/index.html">Stonks</a></div>
+    <div class="grid"><a class="btn dim" href="gym/index.html">Gym</a><a class="btn dim" href="gas/index.html">Gas station</a><a class="btn dim" href="stonks/index.html">Stonks</a></div>
     <div class="sect">Looks</div>
     <div class="row skins"><button class="btn dim" id="flipSkin" type="button">Flippers: Clean</button>
     <button class="btn dim" id="ballSkin" type="button">Ball: Pearl</button></div>
@@ -119,14 +123,12 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow
     <button class="btn alt fsBtn" id="fsPause" type="button">Fullscreen</button></div>
     <p class="note fsnote" hidden></p>
     <div class="sect">Settings</div>
-    <div class="row">
+    <div class="grid">
       <button class="btn dim" id="soundBtn" type="button">Sound on</button>
       <button class="btn dim" id="voiceBtn" type="button">Voice on</button>
-      <button class="btn dim" id="chillBtn" type="button">Flashing on</button>
-    </div>
-    <div class="row">
       <button class="btn dim" id="buzzBtn" type="button">Vibration on</button>
       <button class="btn dim" id="buzzTest" type="button">Test vibration</button>
+      <button class="btn dim" id="chillBtn" type="button">Flashing on</button>
     </div>
     <div class="row"><button class="btn dim" id="quitBtn" type="button">Quit to menu</button></div>
     <p class="note" id="buzzNote" hidden></p>
