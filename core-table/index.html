@@ -70,7 +70,15 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:
 a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
 .grid .btn{min-width:0;font-size:15px;min-height:40px;padding:6px 4px}
-@media (orientation:landscape) and (max-height:520px){ .grid .btn{min-height:38px;font-size:14px} .card .note{font-size:12px} }
+@media (orientation:landscape) and (max-height:520px){
+  .card{gap:7px;padding:10px 12px}
+  .help{font-size:13px;gap:3px}
+  .stat{font-size:15px}
+  .card .btn{min-height:38px;font-size:17px;padding:4px 10px}
+  .grid .btn,.skins .btn,.card a.btn{min-height:32px;font-size:13px;padding:3px 4px}
+  .sect{font-size:11px;margin:0 0 -3px}
+  .card .note{font-size:11px;line-height:1.25;margin:0}
+}
 </style>
 
 <div id="stage"><canvas id="cv" aria-label="Bruhball core table"></canvas></div>
