@@ -15,7 +15,7 @@ function size() {
 }
 function start(playing) {
   if (!playing || !S.idle) { S = newGame(Math.floor(Math.random() * 1e9)); const { t } = V; size(); V.dark = 0; V.t = t; } S.idle = !playing; mode = playing ? 'play' : 'title'; shown = -1; was = pop = 0;
-  document.body.className = mode; $('say').textContent = playing ? '' : 'Hold to bite. Let go to fly.'; $('best').textContent = best ? 'Best ' + best : ''; $('score').textContent = playing ? '0' : '';
+  document.body.className = mode; $('say').textContent = playing ? '' : 'Hold to bite or dive. Let go to fly.'; $('best').textContent = best ? 'Best ' + best : ''; $('score').textContent = playing ? '0' : '';
 }
 function press() { wake(); if (mode === 'title') { start(true); down = false; } else if (mode === 'over' && S.t - S.overAt > 0.45) { start(true); down = false; } else down = true; }
 function release() { down = false; }

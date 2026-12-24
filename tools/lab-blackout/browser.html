@@ -4,9 +4,9 @@
 <style>body{margin:0;background:#17101f;color:#fff}canvas{position:fixed;inset:0;width:100%;height:100%}#log{position:fixed;left:8px;top:8px;right:8px;font:14px/1.4 monospace;background:#000c;padding:8px;white-space:pre-wrap}.words{position:fixed;bottom:20px;left:20px;font:700 40px sans-serif}.words p{margin:0}</style>
 <canvas id="city"></canvas><div class="words"><p id="score"></p><p id="say"></p><p id="best"></p></div><div id="log">starting</div>
 <script>window.wrong=[];addEventListener('error',e=>wrong.push(e.message||('could not load '+(e.target.src||e.target.href))),true);addEventListener('unhandledrejection',e=>wrong.push(String(e.reason)));</script>
-<script type="importmap">{"imports":{"../../lab-blackout/rules.js":"../../lab-blackout/rules.js?v=2","../../lab-blackout/art.js":"../../lab-blackout/art.js?v=2","../../lab-blackout/sound.js":"../../lab-blackout/sound.js?v=2"}}</script>
+<script type="importmap">{"imports":{"../../lab-blackout/rules.js":"../../lab-blackout/rules.js?v=3","../../lab-blackout/art.js":"../../lab-blackout/art.js?v=3","../../lab-blackout/sound.js":"../../lab-blackout/sound.js?v=3"}}</script>
 <script type="module">
-import { peek } from '../../lab-blackout/app.js?v=2';
+import { peek } from '../../lab-blackout/app.js?v=3';
 import { player } from './players.mjs';
 const kinds = ['beginner', 'greedy', 'regular', 'flyer'], ends = {}, log = document.getElementById('log'), touch = k => dispatchEvent(new PointerEvent(k, { bubbles: true, cancelable: true })); let bot = null, down = false, runs = 0, frames = 0, at = performance.now(), slow = 0, drawn = 0, top = 0, last = null, t0 = at;
 function frame(now) {
