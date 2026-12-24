@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bruhball">
+<meta name="theme-color" content="#15151a">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>Bruhball Lab: INSIDE</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap">
+<style>
+/* LAB PROTOTYPE: INSIDE. One of the loop prototypes (lab-*): a whole table that fits one landscape screen, built to
+   try one new game loop. Self-contained: it reads the shared core (../core/kit.js, rs.js and the wasm) and changes
+   nothing in it. The card styles are the core table's (core-table/index.html), so the menus match. */
+:root{
+  --ink:#15151a; --panel:#2a2a31; --line:#4a4a55; --text:#f1f0ec; --muted:#b9b8c2; --toy:#6fb7ff; --hot:#e0b84a;
+  --display:'Anton', Impact, 'Arial Black', sans-serif; --ui:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:hidden}
+#stage{position:fixed;inset:0;background:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#cv{display:block;width:100%;height:100%}
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  padding-block:calc(env(safe-area-inset-top,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 16px);
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));
+  font-family:var(--ui);touch-action:manipulation;overflow-y:auto;box-sizing:border-box;background:rgba(16,16,20,.78)}
+.brand{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--toy);font-weight:600}
+.brand h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(48px,12vw,92px);line-height:.95;letter-spacing:.02em;color:var(--text)}
+.brand p{margin:0;font-size:15px;color:var(--muted);max-width:34ch;text-wrap:balance;line-height:1.4}
+.card{width:100%;max-width:420px;box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-family:var(--display);font-weight:400;font-size:30px;letter-spacing:.02em;text-wrap:balance}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1 1 auto;font-family:var(--ui);font-weight:600;font-size:16px;color:#16161a;background:var(--text);border:0;border-radius:8px;min-height:46px;padding:8px 14px;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.btn:active{transform:translateY(1px)}
+.btn.dim{background:#3a3a44;color:var(--text);font-weight:400;font-size:15px;min-height:42px}
+.btn:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.help{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.35;color:var(--muted)}
+.help b{color:var(--text);font-weight:600}
+.stat{display:flex;justify-content:space-between;font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat span:last-child{color:var(--text);font-weight:600}
+.note{font-size:13px;color:var(--muted);margin:0;text-wrap:pretty}
+.keys{font-size:12px;color:#8d8c97}
+.turn{display:none;font-size:14px;color:var(--hot);margin:0}
+@media (orientation:portrait) and (max-width:599px){ .turn{display:block} }
+@media (hover:none){ .keys{display:none} }
+@media (orientation:landscape) and (max-height:520px){
+  .overlay{flex-direction:row;gap:24px;align-items:center}
+  .brand{flex:1 1 0;max-width:300px}
+  .brand h1{font-size:clamp(40px,12vh,64px)}
+  .card{max-height:calc(100dvh - 24px);overflow-y:auto;padding:12px;gap:9px;max-width:400px}
+  .help li.more{display:none}
+  .btn{min-height:40px;font-size:15px;padding:6px 12px}
+  .card h2{font-size:24px}
+}
+[hidden]{display:none!important}
+.btn.alt{background:var(--toy);color:#16161a}
+.sect{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin:2px 0 -4px}
+a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.grid .btn{min-width:0;font-size:15px;min-height:40px;padding:6px 4px}
+@media (orientation:landscape) and (max-height:520px){
+  .card{gap:7px;padding:10px 12px}
+  .help{font-size:13px;gap:3px}
+  .stat{font-size:15px}
+  .card .btn{min-height:38px;font-size:17px;padding:4px 10px}
+  .grid .btn,.card a.btn{min-height:32px;font-size:13px;padding:3px 4px}
+  .sect{font-size:11px;margin:0 0 -3px}
+  .card .note{font-size:11px;line-height:1.25;margin:0}
+  .keys{display:none}
+}
+</style>
+
+<div id="stage"><canvas id="cv" aria-label="Bruhball lab prototype: INSIDE"></canvas></div>
+
+<div class="overlay" id="title">
+  <div class="brand">
+    <div class="eyebrow">Lab · loop prototype</div>
+    <h1>INSIDE</h1>
+    <p>There is a whole table inside the table. And one inside that.</p>
+  </div>
+  <div class="card">
+    <ul class="help">
+      <li><b>Light the locks</b> to open the core, then <b>shoot the ball into it</b>: you dive into the table inside. Every level in multiplies the score.</li>
+      <li><b>One ball.</b> A drain kicks you back <b>out</b> one level. Drain on the surface and the run is over.</li>
+      <li class="more">You start one level in. Deeper tables have more locks, then guards circling the core.</li>
+    </ul>
+    <div class="stat"><span>Best</span><span id="bestTitle">0</span></div>
+    <div class="row"><button class="btn" id="playBtn" type="button">Play</button>
+    <button class="btn alt fsBtn" id="fsTitle" type="button">Fullscreen</button></div>
+    <p class="note fsnote" hidden></p>
+    <p class="turn">Turn your phone sideways to play.</p>
+    <div class="row"><a class="btn dim" href="../index.html">All tables</a></div>
+    <div class="keys">Keys: Z and M (or arrows) flip, Space launches, P pauses, F goes fullscreen.</div>
+  </div>
+</div>
+
+<div class="overlay" id="pause" hidden>
+  <div class="card">
+    <h2>Paused</h2>
+    <div class="row"><button class="btn" id="resumeBtn" type="button">Resume</button>
+    <button class="btn alt fsBtn" id="fsPause" type="button">Fullscreen</button></div>
+    <p class="note fsnote" hidden></p>
+    <div class="sect">Settings</div>
+    <div class="grid">
+      <button class="btn dim" id="soundBtn" type="button">Sound on</button>
+      <button class="btn dim" id="buzzBtn" type="button">Vibration on</button>
+    </div>
+    <div class="row"><button class="btn dim" id="quitBtn" type="button">Quit to menu</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="over" hidden>
+  <div class="card">
+    <h2 id="overHead">BACK ON THE SURFACE</h2>
+    <div class="stat"><span>Score</span><span id="finalScore">0</span></div>
+    <div class="stat"><span id="extraLabel">Deepest</span><span id="finalExtra">0</span></div>
+    <div class="stat"><span>Best</span><span id="finalBest">0</span></div>
+    <div class="row"><button class="btn" id="againBtn" type="button">Run it back</button>
+    <button class="btn dim" id="menuBtn" type="button">Menu</button></div>
+  </div>
+</div>
+
+<script src="../core/kit.js?v=s1"></script>
+<script src="../core/rs.js?v=r1"></script>
+<script>
+'use strict';
+/* ================= LAB CHASSIS (the same block in every lab-* page) =================
+   The screen, the input, the sound, the menus and the link to the Rust core. The table below it (THE GAME) only
+   lays out walls and bumpers and reacts to what the core reports. The whole table fits one 16:9 screen: no camera. */
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+const FONT = "Anton, Impact, 'Arial Black', sans-serif", UIF = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
+const W = 576, H = 324;                               // the world: one 16:9 screen
+const KIT = BB.lower(BB.STANDARD), BR = KIT.br;       // the standard flippers and ball (core/kit.js), moved to this table's middle
+const STEP = 1 / 120, SUB = 8, DT = STEP / SUB;       // the core's fixed time step
+const CX = W / 2, PY = 288, OX = CX - 218, OY = PY - 640;
+const FLIP = KIT.flips.map((f, i) => ({ side: i, px: f.px + OX, py: f.py + OY, len: f.len, r1: f.r1, r2: f.r2, rest: f.rest, up: f.up, a: f.rest, w: 0 }));
+
+/* ---------- the layout the core gets ---------- */
+const segs = [], circs = [], movers = [];
+let coreDirty = true;                                 // the layout changed: hand it to the core again before the next step
+function seg(ax, ay, bx, by, o = {}) { const s = { ax, ay, bx, by, t: o.t ?? 2, e: o.e ?? .36, kind: o.kind || 'wall', id: o.id ?? 0, on: o.on !== false, oneway: !!o.oneway, draw: o.draw !== false, i: segs.length }; segs.push(s); coreDirty = true; return s; }
+function chain(pts, o) { for (let i = 0; i < pts.length - 1; i++) seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], o); }
+function arcPts(cx, cy, r, a0, a1, n) { const p = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; p.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } return p; }
+function circ(x, y, r, o = {}) { const c = { x, y, r, e: o.e ?? .5, kind: o.kind || 'post', id: o.id ?? 0, flash: 0, i: circs.length }; Object.assign(c, o.data || {}); circs.push(c); coreDirty = true; return c; }
+function mover(r, o = {}) { const m = { r, e: o.e ?? .6, px: o.px ?? 0, py: o.py ?? -160, x: -900, y: -900, vx: 0, vy: 0, i: movers.length }; movers.push(m); coreDirty = true; return m; }
+function clearWorld() { segs.length = circs.length = movers.length = 0; coreDirty = true; }
+// THE BOWL: side walls, a rounded roof, and a floor on each side running in one straight line onto its flipper (the
+// kit's own inlane line, carried out to the side wall). The only way out is between the flippers.
+// (o.out: leave a slot that wide between each floor and its wall, an outlane. Tried and dropped: a hard cross shot
+// comes down the far wall, so the first shot of most balls drained.)
+function bowl(x0, x1, top, o = {}) {
+  const R = o.r ?? 36, out = o.out ?? 0, gw = KIT.walls[1], L = Math.hypot(gw[2] - gw[0], gw[3] - gw[1]), dx = (gw[2] - gw[0]) / L, dy = (gw[3] - gw[1]) / L;
+  const Ex = gw[2] + OX, Ey = gw[3] + OY, ExR = W - Ex, fy = x => Ey - dy * Math.abs(x - (x < CX ? Ex : ExR)) / dx, B = H + 30;
+  const wall = [[x0, out ? B : fy(x0)], [x0, top + R], ...arcPts(x0 + R, top + R, R, Math.PI, 1.5 * Math.PI, 10).slice(1), [x1 - R, top], ...arcPts(x1 - R, top + R, R, 1.5 * Math.PI, 2 * Math.PI, 10).slice(1), [x1, out ? B : fy(x1)]];
+  const fl = [[Ex, Ey], [x0 + out, fy(x0 + out)]], fr = [[ExR, Ey], [x1 - out, fy(x1 - out)]];
+  if (out) { fl.push([x0 + out, B]); fr.push([x1 - out, B]); }
+  chain(wall, { t: 3, e: o.e ?? .5 }); chain(fl, { t: 3, e: .4 }); chain(fr, { t: 3, e: .4 });
+  return { x0, x1, top, out, fy, lines: [wall, fl, fr], floor: [[Ex, B], ...fl, ...wall, ...fr.slice().reverse(), [ExR, B]] };
+}
+
+/* ---------- state ---------- */
+const G = { mode: 'title', paused: false, time: 0, steps: 0, score: 0, best: 0, charge: 0, hint: 1 };
+let balls = [];
+function mkBall(x, y, vx = 0, vy = 0) { return { x, y, vx, vy, r: BR, stillT: 0, hold: false, trail: [] }; }
+const NZ = { x: 486, y: 186, dx: -.6, dy: -.8, v0: 440, v1: 60 };   // the launcher: where a new ball waits, and where it throws it
+const parts = [], floats = [], caps = [];
+let fxSeed = 1; const frand = () => (fxSeed = (fxSeed * 16807) % 2147483647) / 2147483647;   // effects only, never physics
+function burst(x, y, n, cols, sp = 80, life = .45) { for (let i = 0; i < n && parts.length < 220; i++) { const a = frand() * 6.283, s = sp * (.4 + frand()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: life * (.6 + frand() * .6), c: cols[(frand() * cols.length) | 0] }); } }
+function float(x, y, s, col = '#f1f0ec', size = 9) { floats.push({ x, y, t: 1, s, col, size }); if (floats.length > 14) floats.shift(); }
+function cap(text, col = '#f1f0ec', size = 1, dur = 1.4) { caps.push({ text, col, size, t: dur, d: dur }); if (caps.length > 2) caps.shift(); }
+function addScore(n, x, y, show = true, col) { const v = Math.round(n); G.score += v; if (show) float(x, y - 10, '+' + v.toLocaleString('en-US'), col); }
+
+/* ---------- sound: plain synth, started from a tap ---------- */
+let AC = null, master = null, noiseBuf = null, muted = lsGet('bruhball-muted') === '1';
+function audioOn() {
+  if (!AC) {
+    try {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      master = AC.createGain(); master.gain.value = .5;
+      const limit = AC.createDynamicsCompressor(); limit.threshold.value = -8; limit.ratio.value = 12; limit.attack.value = .002; limit.release.value = .1;
+      master.connect(limit); limit.connect(AC.destination);
+      noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const ch = noiseBuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    } catch (_) { AC = null; }
+  }
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+function tone(f0, f1, dur, type, vol, delay = 0) {
+  if (!AC || muted) return; try { const t = AC.currentTime + delay;
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02); } catch (_) { }
+}
+function noise(dur, vol, type, f0, f1 = f0, q = 1, delay = 0) {
+  if (!AC || muted) return; try { const t = AC.currentTime + delay;
+  const s = AC.createBufferSource(); s.buffer = noiseBuf; const f = AC.createBiquadFilter(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+  const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .02); } catch (_) { }
+}
+// a soft bell: the note and a quiet octave above it
+function bell(f, vol = .16, dur = .5, type = 'triangle', delay = 0) { tone(f, f, dur, type, vol, delay); tone(f * 2, f * 2, dur * .5, 'sine', vol * .35, delay); }
+const SFX = {
+  flip() { noise(.03, .16, 'highpass', 2400); tone(120, 50, .08, 'sine', .4); },
+  flipBack() { tone(90, 55, .05, 'sine', .1); },
+  thock(v) { tone(150, 55, .09, 'sine', .4 * v); noise(.05, .2 * v, 'lowpass', 700, 150); },
+  wall(v) { tone(190, 90, .05, 'triangle', .1 * v); },
+  launch(p) { tone(150 + p * 120, 600 + p * 600, .2, 'triangle', .22); noise(.1, .2, 'highpass', 1500); },
+  charge() { tone(90, 70, .04, 'sine', .1); },
+  drain() { tone(420, 110, .5, 'sawtooth', .09); noise(.5, .16, 'lowpass', 1200, 200); },
+  win() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, .11, 'square', .05, i * .05)); },
+  nudge() { tone(200, 320, .08, 'triangle', .12); },
+};
+let buzzOn = lsGet('bruhball-buzz') !== '0';
+function vibrate(ms) { if (!buzzOn || G.paused) return; try { navigator.vibrate && navigator.vibrate(Math.min(110, 30 + Math.round(ms * 1.5))); } catch (_) {} }
+
+/* ---------- canvas & sizing: the world is fitted whole into the screen and centred ---------- */
+const cv = $('#cv'), g = cv.getContext('2d', { alpha: false });
+let dpr = 1, devW = 1, devH = 1, S = 1, offX = 0, offY = 0;
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  devW = Math.max(1, Math.round(innerWidth * dpr)); devH = Math.max(1, Math.round(innerHeight * dpr));
+  cv.width = devW; cv.height = devH;
+  S = Math.min(devW / W, devH / H); offX = (devW - W * S) / 2; offY = (devH - H * S) / 2;
+}
+addEventListener('resize', resize);
+
+/* ---------- drawing helpers (world units) ---------- */
+function line(pts, w, col, cp = 'round') { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.lineWidth = w; g.strokeStyle = col; g.lineCap = cp; g.lineJoin = 'round'; g.stroke(); }
+function poly(pts, col) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fillStyle = col; g.fill(); }
+function disc(x, y, r, col) { g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fillStyle = col; g.fill(); }
+function ring(x, y, r, w, col) { g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.lineWidth = w; g.strokeStyle = col; g.stroke(); }
+function txt(str, x, y, size, col, align = 'left', font = UIF, weight = '600') { g.font = `${font === FONT ? '' : weight + ' '}${size}px ${font}`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(str, x, y); }
+function drawWalls(col, only) { g.lineCap = 'round'; g.strokeStyle = col; for (const s of segs) { if (!s.draw || !s.on || (only && s.kind !== only) || (!only && s.kind !== 'wall')) continue; g.beginPath(); g.moveTo(s.ax, s.ay); g.lineTo(s.bx, s.by); g.lineWidth = s.t * 2; g.stroke(); } }
+function drawFlippers(col) {
+  for (const f of FLIP) {
+    const ca = Math.cos(f.a), sa = Math.sin(f.a), tx = f.px + ca * f.len, ty = f.py + sa * f.len, nx = -sa, ny = ca;
+    poly([[f.px + nx * f.r1, f.py + ny * f.r1], [tx + nx * f.r2, ty + ny * f.r2], [tx - nx * f.r2, ty - ny * f.r2], [f.px - nx * f.r1, f.py - ny * f.r1]], col);
+    disc(f.px, f.py, f.r1, col); disc(tx, ty, f.r2, col);
+  }
+}
+function drawBall(b, col = '#f6f5f0', trail = 'rgba(246,245,240,') {
+  for (let i = 0; i + 1 < b.trail.length; i += 2) disc(b.trail[i], b.trail[i + 1], b.r * (.3 + .5 * i / b.trail.length), trail + (.05 + .12 * i / b.trail.length) + ')');
+  disc(b.x, b.y, b.r, col);
+}
+function drawLauncher(col, hot) {
+  g.save(); g.translate(NZ.x, NZ.y); g.rotate(Math.atan2(NZ.dy, NZ.dx));
+  g.fillStyle = col; g.fillRect(-22, -BR - 3, 30, 3); g.fillRect(-22, BR, 30, 3); g.fillRect(-24, -BR - 3, 4, 2 * BR + 6);
+  if (G.mode === 'serve') { g.fillStyle = hot; g.fillRect(-20 + (1 - G.charge) * 10 - 10, -BR, 3, 2 * BR); }
+  g.restore();
+}
+function drawFx() {
+  for (const p of parts) { g.globalAlpha = Math.min(1, p.t * 4); g.fillStyle = p.c; g.fillRect(p.x - 1.2, p.y - 1.2, 2.4, 2.4); }
+  for (const f of floats) { g.globalAlpha = Math.min(1, f.t * 2.5); txt(f.s, f.x, f.y, f.size, f.col, 'center'); }
+  g.globalAlpha = 1;
+  let n = 0;
+  for (let i = caps.length - 1; i >= 0; i--, n++) {
+    const c = caps[i], age = c.d - c.t, pop = age < .12 ? .7 + .3 * (age / .12) : 1, fade = c.t < .3 ? c.t / .3 : 1, size = 26 * c.size;
+    g.save(); g.globalAlpha = fade; g.translate(CX, 118 - n * size * 1.15); g.scale(pop, pop);
+    g.font = `${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(16,16,20,.85)'; g.lineWidth = size * .22; g.strokeText(c.text, 0, 0); g.fillStyle = c.col; g.fillText(c.text, 0, 0);
+    g.restore();
+  }
+}
+const pauseBtn = { x: W - 20, y: 18, r: 11 };
+function drawPause() {
+  disc(pauseBtn.x, pauseBtn.y, pauseBtn.r, '#33333c'); g.fillStyle = '#f1f0ec'; g.fillRect(pauseBtn.x - 4.5, pauseBtn.y - 5, 3, 10); g.fillRect(pauseBtn.x + 1.5, pauseBtn.y - 5, 3, 10);
+}
+function drawServeHint(col = '#f1f0ec') {
+  if (G.mode !== 'serve') return;
+  g.globalAlpha = G.hint ? .55 + .35 * Math.sin(G.time * 6) : .6; txt(G.charge > 0 ? 'LET GO TO LAUNCH' : 'HOLD TO LAUNCH', CX, 226, 11, col, 'center', FONT); g.globalAlpha = 1;
+}
+
+/* ================= THE GAME ================= */
+/* INSIDE: every table has a core, and inside the core is another whole table. Light the locks to open the core,
+   shoot the ball in, and the screen dives into it: you are now playing the table that was inside. That one has a
+   core too. Every level in multiplies the score by one more, and the tables get harder (more locks, then guards
+   that circle the core). One ball, no extra balls: a drain doesn't end the run, it kicks you back OUT one level,
+   to the table you came from. Drain on the surface and it is over. You start one level in.
+   Each level's layout is data (LEVELS, turned left to right on every other level); nothing here is random. */
+// A lock is a round post, so it stays a ball and a bit clear of every wall (a ball would sit in the crook between them).
+// where things sit follows the flippers' own shot lines: a flip as the ball rolls past the pivot goes straight up that
+// side (x 236 from the left flipper, 340 from the right), a later flip crosses to the far side's top corner and wall
+const LEVELS = [
+  { core: [418, 84], locks: [[236, 52], [130, 96], [340, 52], [92, 158], [482, 150]], pops: [[288, 118]] },
+  { core: [124, 66], locks: [[340, 140], [236, 140], [472, 150], [86, 112], [420, 80]], pops: [[288, 108]] },   // level 1 (turned round): nothing in the launcher's arc
+  { core: [150, 108], locks: [[340, 52], [440, 72], [236, 52], [490, 150], [100, 66]], pops: [[300, 92], [404, 132]] },
+];
+const CORE_R = 17, LOCK_R = 9, MINI = .054, START_DEPTH = 1, MID = { x: W / 2, y: 158 };   // MINI: the size of the table inside a core; MID: the point of a table that sits at its core's middle
+let IB = null, cur = null;
+const D = { depth: 1, max: 1, anim: null, side: 0, hintT: 0, dives: 0 };
+function level(d) {
+  const v = LEVELS[d % LEVELS.length], mir = d % 2 === 1, mx = p => ({ x: mir ? W - p[0] : p[0], y: p[1] });
+  const K = Math.min(5, 2 + Math.floor(d / 2)), hue = (205 + d * 52) % 360, sat = d === 0 ? 0 : 1;
+  return { d, core: mx(v.core), locks: v.locks.slice(0, K).map(mx), pops: v.pops.map(mx), guards: d < 3 ? 0 : d < 5 ? 1 : d < 8 ? 2 : 3, gSpeed: 1.4 + .12 * d,
+    bg: `hsl(${hue},${24 * sat}%,7%)`, floor: `hsl(${hue},${22 * sat}%,13%)`, wall: `hsl(${hue},${14 * sat}%,60%)`, acc: d === 0 ? '#e8e6df' : `hsl(${hue},78%,68%)`, dim: `hsl(${hue},${18 * sat}%,26%)` };
+}
+const fresh = d => { const def = level(d); return { def, lit: def.locks.map(() => false), open: false, lockC: [], popC: [] }; };
+// hand the current level to the core
+function lay() {
+  clearWorld(); IB = bowl(48, 528, 22); const def = cur.def;
+  cur.lockC = def.locks.map((p, i) => circ(p.x, p.y, LOCK_R, { kind: 'lock', id: i, e: .6 }));
+  cur.popC = def.pops.map((p, i) => circ(p.x, p.y, 11, { kind: 'pop', id: i }));
+  cur.coreC = cur.open ? null : circ(def.core.x, def.core.y, CORE_R, { kind: 'core', e: .5 });
+  for (let i = 0; i < def.guards; i++) mover(6, { e: .8, px: 0, py: -200 });
+}
+const mult = () => D.depth + 1;
+function guardAt(def, j, t) { const a = t * def.gSpeed + j * 6.2832 / def.guards, r = CORE_R + 19; return [def.core.x + Math.cos(a) * r, def.core.y + Math.sin(a) * r, -Math.sin(a) * r * def.gSpeed, Math.cos(a) * r * def.gSpeed]; }
+function dive(b) {
+  balls = []; caps.length = 0; G.mode = 'dive'; D.anim = { t: 0, dur: .95, outer: cur, inner: fresh(D.depth + 1) }; D.dives++;
+  addScore(1000 * mult(), cur.def.core.x, cur.def.core.y - 10, true, cur.def.acc);
+  tone(180, 1400, .9, 'sine', .2); noise(.9, .12, 'bandpass', 400, 4000, 2); vibrate(40);
+}
+function kickedOut() {
+  balls = []; G.mode = 'rise'; D.anim = { t: 0, dur: .85, outer: fresh(D.depth - 1), inner: cur };
+  tone(900, 120, .8, 'sine', .2); noise(.6, .14, 'lowpass', 2000, 200); vibrate(60);
+}
+function arrive() {
+  const a = D.anim, down = G.mode === 'dive'; D.anim = null;
+  if (down) {
+    D.depth++; cur = a.inner; lay(); if (D.depth > D.max) D.max = D.depth;
+    D.side ^= 1; const b = mkBall(D.side ? IB.x1 - 70 : IB.x0 + 70, IB.fy(IB.x0 + 70) - 40); balls = [b];   // it drops in by a side wall and rolls down the floor to a flipper
+    cap('LEVEL ' + D.depth + '   ×' + mult(), cur.def.acc, 1, 1.5); bell(523.25, .14, .6); bell(783.99, .12, .6, 'triangle', .08);
+  } else {
+    D.depth--; cur = a.outer; lay(); const c = cur.def.core;
+    const b = mkBall(c.x, c.y - CORE_R - BR - 2, c.x < CX ? 110 : -110, -300); balls = [b];                          // thrown back out of the core it went into
+    cap(D.depth === 0 ? 'KICKED OUT TO THE SURFACE' : 'KICKED OUT TO LEVEL ' + D.depth, '#f1f0ec', .8, 1.6); burst(c.x, c.y, 16, [cur.def.acc, '#ffffff'], 140, .5);
+  }
+  G.mode = 'play';
+}
+const GAME = {
+  bestKey: 'bruhball-lab-inside-best', bg: '#101014', sparks: ['#ffffff'],
+  build() { D.depth = START_DEPTH; cur = fresh(D.depth); lay(); Object.assign(NZ, { x: 486, y: 186, dx: -.6, dy: -.8, v0: 440, v1: 60 }); },
+  start() { D.max = START_DEPTH; D.anim = null; D.side = 0; D.dives = 0; this.build(); serve(); },
+  drain(b) { if (D.depth > 0) kickedOut(); else { SFX.drain(); vibrate(60); gameOver(D.max === 0 ? 'surface' : 'level ' + D.max); } },
+  onCirc(b, c, vn) {
+    const m = mult(), def = cur.def;
+    if (c.kind === 'lock') {
+      if (cur.lit[c.id]) { addScore(10 * m, c.x, c.y, false); tone(300, 200, .05, 'triangle', .08); return; }
+      cur.lit[c.id] = true; c.flash = .3; const n = cur.lit.filter(Boolean).length; addScore(200 * m, c.x, c.y - 4, true, def.acc); bell(392 * Math.pow(2, n * 2 / 12), .16, .5); vibrate(12); burst(c.x, c.y, 6, [def.acc], 80, .35);
+      if (n === cur.lit.length) { cur.open = true; cur.relay = true; cap('THE CORE IS OPEN', def.acc, .9, 1.4); [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => bell(f, .12, .5, 'triangle', i * .06)); }
+    } else if (c.kind === 'pop') { c.flash = .2; addScore(50 * m, c.x, c.y, false); tone(300, 120, .09, 'square', .1); noise(.05, .2, 'bandpass', 1800, 900, 2); vibrate(8); }
+    else if (c.kind === 'core') { if (vn < -60) { c.flash = .25; D.hintT = .7; addScore(25 * m, c.x, c.y, false); tone(110, 70, .14, 'sine', .3); } }
+  },
+  onMover(b, m, vn) { if (vn < -60) { tone(240, 160, .06, 'square', .08); } },
+  sub(dt, i) { const def = cur.def; for (let j = 0; j < def.guards; j++) { const p = guardAt(def, j, G.time + i * dt); RS.ex.bb_set_mover(j, p[0], p[1], p[2], p[3]); } },
+  step(dt) {
+    if (G.mode === 'title' || G.mode === 'over') return;
+    if (D.hintT > 0) D.hintT -= dt;
+    if (cur.relay) { cur.relay = false; lay(); }                       // the core just opened: it is a hole now, not a bumper
+    if (D.anim) { D.anim.t += dt; if (D.anim.t >= D.anim.dur) arrive(); return; }
+    if (G.mode === 'play' && cur.open) for (const b of balls) if (Math.hypot(b.x - cur.def.core.x, b.y - cur.def.core.y) < CORE_R - 2) { dive(b); break; }
+  },
+  // one whole table, drawn at any size. rec: how many tables-inside-tables to draw in its core
+  drawLevel(st, rec, isLive) {
+    const def = st.def, c = def.core;
+    poly(IB.floor, def.floor); for (const p of IB.lines) line(p, 6, def.wall);
+    g.globalAlpha = .07; txt(def.d === 0 ? '0' : String(def.d), CX, 196, 120, def.acc, 'center', FONT); g.globalAlpha = 1;
+    def.pops.forEach((p, i) => { const fl = isLive && st.popC[i] ? Math.max(0, st.popC[i].flash) / .2 : 0; disc(p.x, p.y, 11 + fl * 2, fl > 0 ? '#ffffff' : def.dim); ring(p.x, p.y, 10, 1.6, def.wall); });
+    def.locks.forEach((p, i) => { const lit = st.lit[i], blink = isLive && !lit && D.hintT > 0 && (G.time * 10 | 0) % 2; disc(p.x, p.y, LOCK_R, lit ? def.acc : blink ? def.wall : def.dim); ring(p.x, p.y, LOCK_R - .8, 1.6, lit ? '#ffffff' : def.acc); });
+    // the core: a window onto the table inside it
+    disc(c.x, c.y, CORE_R, '#0b0b0e');
+    if (rec > 0) {
+      const inner = fresh(def.d + 1);
+      g.save(); g.beginPath(); g.arc(c.x, c.y, CORE_R - 1, 0, 6.2832); g.clip();
+      g.fillStyle = inner.def.bg; g.fillRect(c.x - CORE_R, c.y - CORE_R, 2 * CORE_R, 2 * CORE_R);
+      g.translate(c.x, c.y); g.scale(MINI, MINI); g.translate(-MID.x, -MID.y);
+      GAME.drawLevel(inner, rec - 1, false); g.restore();
+      if (!st.open) { g.globalAlpha = .55; disc(c.x, c.y, CORE_R - 1, '#0b0b0e'); g.globalAlpha = 1; }
+    }
+    const fl = isLive && st.coreC ? Math.max(0, st.coreC.flash) / .25 : 0;
+    ring(c.x, c.y, CORE_R - .8, st.open ? 2.2 + Math.sin(G.time * 7) * .7 : 1.8, st.open ? '#ffffff' : fl > 0 ? '#ffffff' : def.acc);
+    if (!st.open) { const K = st.lit.length; for (let i = 0; i < K; i++) { const a = -1.5708 + (i - (K - 1) / 2) * .5; disc(c.x + Math.cos(a) * (CORE_R + 6), c.y + Math.sin(a) * (CORE_R + 6), 1.8, st.lit[i] ? def.acc : def.dim); } }
+    if (isLive) for (let j = 0; j < def.guards; j++) { const p = guardAt(def, j, G.time); disc(p[0], p[1], 6, def.wall); disc(p[0], p[1], 2.5, def.floor); }
+    else for (let j = 0; j < def.guards; j++) { const p = guardAt(def, j, 0); disc(p[0], p[1], 6, def.wall); }
+    if (isLive) { if (G.mode === 'serve') drawLauncher(def.wall, def.acc); drawFlippers('#f1f0ec'); }
+    else { const keep = FLIP.map(f => f.a); FLIP.forEach(f => { f.a = f.rest; }); drawFlippers('#f1f0ec'); FLIP.forEach((f, i) => { f.a = keep[i]; }); }
+  },
+  draw() {
+    const a = D.anim;
+    if (!a) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = cur.def.bg; g.fillRect(0, 0, devW, devH); g.restore(); this.drawLevel(cur, 1, true); for (const b of balls) drawBall(b); }
+    else {
+      // the dive: the camera falls into the core until the table inside it fills the screen (a kick-out is the same, backwards)
+      let e = clamp(a.t / a.dur, 0, 1); e = e * e * (3 - 2 * e); if (G.mode === 'rise') e = 1 - e;
+      const co = a.outer.def.core, ci = MID, s = Math.pow(MINI, 1 - e), k = s / MINI, ax = lerp(co.x, ci.x, e), ay = lerp(co.y, ci.y, e);
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = a.outer.def.bg; g.fillRect(0, 0, devW, devH); g.restore();
+      const openWas = a.outer.open; a.outer.open = true;
+      g.save(); g.translate(ax, ay); g.scale(k, k); g.translate(-co.x, -co.y); this.drawLevel(a.outer, 0, false); g.restore();
+      a.outer.open = openWas;
+      g.save(); g.beginPath(); g.arc(ax, ay, (CORE_R - 1) * k * (1 + 2.5 * e * e * e), 0, 6.2832); g.clip();
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = a.inner.def.bg; g.fillRect(0, 0, devW, devH); g.restore();
+      g.translate(ax, ay); g.scale(s, s); g.translate(-ci.x, -ci.y); this.drawLevel(a.inner, 1, false); g.restore();
+      ring(ax, ay, (CORE_R - 1) * k * (1 + 2.5 * e * e * e), 2, '#ffffff');
+    }
+    if (!live()) return;
+    const def = cur.def;
+    txt('SCORE', 52, H - 40, 7, '#8d8c97'); txt(G.score.toLocaleString('en-US'), 52, H - 22, 20, '#f1f0ec', 'left', FONT);
+    txt(D.depth === 0 ? 'THE SURFACE' : 'LEVEL ' + D.depth + ' IN', W - 52, H - 40, 7, '#8d8c97', 'right');
+    // one ring for every level you are inside
+    for (let i = 0; i <= Math.min(D.depth, 9); i++) ring(W - 64, H - 20, 2 + i * 1.6, .9, i === D.depth ? def.acc : '#5a5a66');
+    txt('×' + mult(), W - 86, H - 20, 16, '#f1f0ec', 'right', FONT);
+    if (D.depth === 0 && G.mode === 'play') txt('no way out from here: a drain ends the run', CX, 10, 8, '#b9b8c2', 'center');
+    drawServeHint();
+  },
+  stats() { return { depth: D.depth, max: D.max, dives: D.dives, open: cur.open, lit: cur.lit.filter(Boolean).length + '/' + cur.lit.length }; },
+};
+
+/* ================= LAB CHASSIS, part two: input, the core, the loop, the menus ================= */
+G.best = +(lsGet(GAME.bestKey) || 0) || 0;
+const keys = { L: false, R: false, P: false };
+const KEYMAP = { KeyZ: 'L', ArrowLeft: 'L', ShiftLeft: 'L', KeyM: 'R', ArrowRight: 'R', ShiftRight: 'R', Slash: 'R', Space: 'P', ArrowDown: 'P' };
+const ptrs = new Map();
+let inL = false, inR = false, inP = false, prevL = false, prevR = false, prevP = false, tL = -9, tR = -9;
+const live = () => G.mode !== 'title' && G.mode !== 'over';
+addEventListener('keydown', e => {
+  audioOn();
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (live()) togglePause(); e.preventDefault(); return; }
+  if (e.code === 'KeyF') { goFullscreen(); return; }
+  if (!live() && (e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); startGame(); return; }
+  const k = KEYMAP[e.code]; if (k && !G.paused) { keys[k] = true; e.preventDefault(); }
+});
+addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) keys[k] = false; });
+const stage = $('#stage');
+stage.addEventListener('pointerdown', e => {
+  audioOn(); e.preventDefault();
+  if (!live() || G.paused) return;
+  const wx = (e.clientX * dpr - offX) / S, wy = (e.clientY * dpr - offY) / S;
+  if (Math.hypot(wx - pauseBtn.x, wy - pauseBtn.y) < pauseBtn.r + 12) { togglePause(); return; }
+  try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+  ptrs.set(e.pointerId, e.clientX < innerWidth / 2 ? 'L' : 'R');
+});
+const ptrUp = e => ptrs.delete(e.pointerId);
+stage.addEventListener('pointerup', ptrUp); stage.addEventListener('pointercancel', ptrUp); stage.addEventListener('lostpointercapture', ptrUp);
+stage.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('visibilitychange', () => { if (document.hidden && live() && !G.paused) togglePause(); });
+function readInput() {
+  let pl = false, pr = false;
+  for (const s of ptrs.values()) { if (s === 'L') pl = true; else pr = true; }
+  if (G.mode === 'serve') { inP = keys.P || pl || pr; inL = keys.L; inR = keys.R; }   // waiting to launch: a touch anywhere pulls the launcher
+  else { inP = keys.P; inL = keys.L || pl; inR = keys.R || pr; }
+  if (G.mode !== 'play' && G.mode !== 'serve') inL = inR = false;
+}
+
+/* ---------- the Rust core ---------- */
+const RS = { ex: null, io: null, ev: null, said: false };
+const EV_SEG = 1, EV_CIRC = 2, EV_FLIP = 3, EV_MOVER = 4, EV_SHOVE = 5;
+function rsLive() {
+  if (RS.ex) return true;
+  const rs = BB.rs;
+  if (!rs || !rs.ex) { if (rs && rs.error && !RS.said) { RS.said = true; cap('THE CORE COULD NOT LOAD HERE', '#e5746a', .8, 9999); } return false; }
+  RS.ex = rs.ex; RS.io = rs.io; RS.ev = rs.ev; return true;
+}
+function syncCore() {
+  const ex = RS.ex; ex.bb_reset(BR);
+  for (const s of segs) { if (ex.bb_add_seg(s.ax, s.ay, s.bx, s.by, s.t, s.e, (s.oneway ? 1 : 0) | 2, 0) !== s.i) throw new Error('core: too many walls'); if (!s.on) ex.bb_set_seg_on(s.i, 0); }
+  for (const c of circs) if (ex.bb_add_circ(c.x, c.y, c.r, c.e, c.kind === 'pop' ? 1 : 0) !== c.i) throw new Error('core: too many bumpers');
+  for (const f of FLIP) ex.bb_add_flip(f.px, f.py, f.len, f.r1, f.r2, f.rest, f.up);
+  for (const m of movers) if (ex.bb_add_mover(m.r, m.e, .002, m.px, m.py) !== m.i) throw new Error('core: too many movers');
+  coreDirty = false;
+}
+function moveFlippers(dt) {
+  const ex = RS.ex; let pressed = 0;
+  FLIP.forEach((f, i) => { ex.bb_set_flip(i, f.a, f.w); if (f.side ? inR : inL) pressed |= 1 << i; });
+  ex.bb_move_flippers(dt, pressed);
+  FLIP.forEach((f, i) => { f.a = ex.bb_flip_a(i); f.w = ex.bb_flip_w(i); });
+}
+function stepBall(b, dt) {
+  const io = RS.io; io[0] = b.x; io[1] = b.y; io[2] = b.vx; io[3] = b.vy; io[4] = b.r;
+  const n = RS.ex.bb_step_ball(dt);
+  b.x = io[0]; b.y = io[1]; b.vx = io[2]; b.vy = io[3];
+  const E = RS.ev;
+  for (let k = 0; k < n; k++) {
+    const o = k * 8, type = E[o], i = E[o + 1], vn = E[o + 2];
+    if (type === EV_FLIP) { if (vn < -420 && Math.abs(FLIP[i].w) > 1) { const v = Math.min(1, -vn / 1200); SFX.thock(v); vibrate(6 + 14 * v); burst(E[o + 5], E[o + 6], 4, GAME.sparks || ['#ffffff'], 60, .25); } }
+    else if (type === EV_SEG) { if (!segs[i]) continue; if (vn < -260 && G.time - wallT > .05) { wallT = G.time; SFX.wall(Math.min(1, -vn / 900)); } if (GAME.onSeg) GAME.onSeg(b, segs[i], vn, E[o + 3], E[o + 4]); }
+    else if (type === EV_CIRC) { if (circs[i] && GAME.onCirc) GAME.onCirc(b, circs[i], vn, E[o + 3], E[o + 4]); }
+    else if (type === EV_MOVER) { if (movers[i] && GAME.onMover) GAME.onMover(b, movers[i], vn, E[o + 3], E[o + 4]); }
+  }
+}
+let wallT = -9;
+
+/* ---------- a ball waits in the launcher; hold and let go to throw it ---------- */
+function serve() { const b = mkBall(NZ.x, NZ.y); b.hold = true; balls = [b]; G.mode = 'serve'; G.charge = 0; G.armed = false; return b; }
+function launch(p) {
+  const b = balls[0]; if (!b) return; const v = NZ.v0 + NZ.v1 * p;
+  b.hold = false; b.vx = NZ.dx * v; b.vy = NZ.dy * v; b.stillT = 0; G.charge = 0; G.mode = 'play'; G.hint = 0; SFX.launch(p); vibrate(10 + 20 * p);
+  if (GAME.launched) GAME.launched(b, p);
+}
+function startGame() {
+  G.score = 0; G.time = 0; G.steps = 0; G.paused = false; G.hint = 1; parts.length = floats.length = caps.length = 0; acc = 0; fxSeed = 1;
+  for (const f of FLIP) { f.a = f.rest; f.w = 0; } prevL = prevR = prevP = false; ptrs.clear(); keys.L = keys.R = keys.P = false;
+  show(null); GAME.start();
+}
+function gameOver(extra) {
+  G.mode = 'over'; balls = [];
+  if (G.score > G.best) { G.best = G.score; lsSet(GAME.bestKey, String(G.best)); }
+  $('#finalScore').textContent = G.score.toLocaleString('en-US'); $('#finalBest').textContent = G.best.toLocaleString('en-US'); $('#finalExtra').textContent = extra ?? '';
+  show('over'); $('#againBtn').focus();
+}
+
+/* ---------- one fixed step ---------- */
+function update(dt) {
+  if (!rsLive()) return;
+  G.steps++; G.time += dt; readInput();
+  if (G.mode === 'play' || G.mode === 'serve') {
+    if (inL && !prevL) { SFX.flip(); vibrate(6); tL = G.time; }
+    if (inR && !prevR) { SFX.flip(); vibrate(6); tR = G.time; }
+    if (!inL && prevL || !inR && prevR) SFX.flipBack();
+    // BOTH SIDES AT ONCE (or Space): some tables use it
+    if (G.mode === 'play' && GAME.both && ((inL && inR && (!prevL || !prevR) && Math.abs(tL - tR) < .16) || (inP && !prevP))) GAME.both();
+  }
+  prevL = inL; prevR = inR; prevP = inP;
+  if (G.mode === 'serve') {
+    if (!G.armed) { if (!inP) G.armed = true; }   // a touch that was already down when the ball arrived doesn't pull the launcher: let go first
+    else if (inP) { const before = G.charge; G.charge = Math.min(1, G.charge + dt / .8); if (Math.floor(before * 6) !== Math.floor(G.charge * 6)) SFX.charge(); }
+    else if (G.charge > 0) launch(G.charge);
+  }
+  if (G.mode === 'play' || G.mode === 'serve') {
+    if (coreDirty) syncCore();
+    for (let i = 0; i < SUB; i++) {
+      moveFlippers(DT);
+      if (GAME.sub) GAME.sub(DT, i);
+      for (const b of balls) if (!b.hold) stepBall(b, DT);
+    }
+    RS.ex.bb_tick(dt);
+  }
+  if (G.mode === 'play') for (const b of balls.slice()) {
+    if (b.hold) continue;
+    b.trail.push(b.x, b.y); if (b.trail.length > 12) b.trail.splice(0, 2);
+    if (b.y > H + 14) { GAME.drain(b); continue; }
+    if (b.x < -20 || b.x > W + 20 || b.y < -40 || b.x !== b.x) { GAME.lost ? GAME.lost(b) : GAME.drain(b); continue; }   // it got out of the table: treat it as gone
+    // NEVER STUCK: a ball that sits still for 3 seconds (and isn't being held on a raised flipper) gets a nudge
+    if (Math.hypot(b.vx, b.vy) < 8 && !inL && !inR) { b.stillT += dt; if (b.stillT > 3) { b.vx = b.x < CX ? 80 : -80; b.vy = -260; b.stillT = 0; float(b.x, b.y - 14, 'nudge', '#b9b8c2', 7); SFX.nudge(); } } else b.stillT = 0;
+  }
+  GAME.step(dt);
+  for (const c of circs) if (c.flash > 0) c.flash -= dt;
+  for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t -= dt; if (p.t <= 0) { parts.splice(i, 1); continue; } p.vx *= 1 - 2.2 * dt; p.vy *= 1 - 2.2 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t -= dt; f.y -= 14 * dt; if (f.t <= 0) floats.splice(i, 1); }
+  for (let i = caps.length - 1; i >= 0; i--) { caps[i].t -= dt; if (caps[i].t <= 0) caps.splice(i, 1); }
+}
+function render() {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = GAME.bg || '#15151a'; g.fillRect(0, 0, devW, devH);
+  g.setTransform(S, 0, 0, S, offX, offY);
+  GAME.draw();
+  drawFx();
+  if (live()) drawPause();
+  if (innerHeight > innerWidth) txt('turn sideways to play', CX, H - 26, 10, '#e0b84a', 'center');
+}
+
+/* ---------- panels ---------- */
+function show(id) { for (const k of ['title', 'pause', 'over']) $('#' + k).hidden = k !== id; }
+function togglePause() {
+  G.paused = !G.paused; ptrs.clear(); keys.L = keys.R = keys.P = false;
+  show(G.paused ? 'pause' : null); if (G.paused) $('#resumeBtn').focus();
+}
+function toTitle() { G.paused = false; G.mode = 'title'; balls = []; $('#bestTitle').textContent = G.best.toLocaleString('en-US'); show('title'); }
+$('#playBtn').addEventListener('click', () => { audioOn(); startGame(); });
+$('#againBtn').addEventListener('click', () => { audioOn(); startGame(); });
+$('#resumeBtn').addEventListener('click', () => togglePause());
+$('#quitBtn').addEventListener('click', toTitle);
+$('#menuBtn').addEventListener('click', toTitle);
+function updateBtns() {
+  $('#soundBtn').textContent = muted ? 'Sound off' : 'Sound on';
+  $('#buzzBtn').textContent = buzzOn ? 'Vibration on' : 'Vibration off';
+}
+$('#soundBtn').addEventListener('click', () => { muted = !muted; lsSet('bruhball-muted', muted ? '1' : '0'); updateBtns(); });
+$('#buzzBtn').addEventListener('click', () => { buzzOn = !buzzOn; lsSet('bruhball-buzz', buzzOn ? '1' : '0'); updateBtns(); });
+updateBtns();
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const iOSDev = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const homeApp = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+function fsNote(msg) { for (const p of document.querySelectorAll('.fsnote')) { p.textContent = msg; p.hidden = !msg; } }
+function refreshFs() { for (const b of document.querySelectorAll('.fsBtn')) b.textContent = fsEl() ? 'Exit fullscreen' : 'Fullscreen'; }
+async function goFullscreen() {
+  audioOn();
+  try {
+    if (fsEl()) { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    if (iOSDev) return;
+    const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) throw new Error('none');
+    await req.call(el, { navigationUI: 'hide' }); fsNote('');
+    try { await screen.orientation.lock('landscape'); } catch (_) {}
+  } catch (_) { fsNote('This viewer won’t go fullscreen. Turn your phone sideways, or open the page in your browser.'); }
+}
+for (const b of document.querySelectorAll('.fsBtn')) b.addEventListener('click', goFullscreen);
+document.addEventListener('fullscreenchange', () => { refreshFs(); resize(); });
+document.addEventListener('webkitfullscreenchange', () => { refreshFs(); resize(); });
+if (iOSDev) { for (const b of document.querySelectorAll('.fsBtn')) b.hidden = true;
+  let framed = true; try { framed = window.self !== window.top; } catch (_) {}
+  if (framed) fsNote('iPad and iPhone don’t allow full screen inside this viewer. Turn your screen sideways to play.');
+  else if (!homeApp) fsNote('For full screen on iPad or iPhone: tap Share, then Add to Home Screen, and play from that icon.'); }
+else if (!fsOK) fsNote('Fullscreen isn’t allowed in this viewer. Turn your phone sideways to play.');
+refreshFs();
+for (const id of ['title', 'pause', 'over']) $('#' + id).addEventListener('pointerdown', e => e.stopPropagation());
+$('#bestTitle').textContent = G.best.toLocaleString('en-US');
+
+/* ---------- boot & main loop: physics in whole 1/120 s steps, whatever the screen's rate ---------- */
+resize();
+GAME.build();
+let acc = 0, last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  if (!G.paused) { acc += dt; let n = 0; while (acc >= STEP && n < 12) { update(STEP); acc -= STEP; n++; } if (n >= 12) acc = 0; }
+  render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* test hook for the headless smoke test (tools/lab-smoke.js) */
+window.__LAB = { G, GAME, get balls() { return balls; }, FLIP, keys, update, render, startGame, toTitle, STEP, W, H, NZ, segs, circs, resize, launch, mkBall };
+</script>

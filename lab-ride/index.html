@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bruhball">
+<meta name="theme-color" content="#15151a">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>Bruhball Lab: LET IT RIDE</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap">
+<style>
+/* LAB PROTOTYPE: LET IT RIDE. One of the loop prototypes (lab-*): a whole table that fits one landscape screen, built to
+   try one new game loop. Self-contained: it reads the shared core (../core/kit.js, rs.js and the wasm) and changes
+   nothing in it. The card styles are the core table's (core-table/index.html), so the menus match. */
+:root{
+  --ink:#15151a; --panel:#2a2a31; --line:#4a4a55; --text:#f1f0ec; --muted:#b9b8c2; --toy:#57d9a3; --hot:#e0b84a;
+  --display:'Anton', Impact, 'Arial Black', sans-serif; --ui:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:hidden}
+#stage{position:fixed;inset:0;background:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#cv{display:block;width:100%;height:100%}
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  padding-block:calc(env(safe-area-inset-top,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 16px);
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));
+  font-family:var(--ui);touch-action:manipulation;overflow-y:auto;box-sizing:border-box;background:rgba(16,16,20,.78)}
+.brand{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--toy);font-weight:600}
+.brand h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(48px,12vw,92px);line-height:.95;letter-spacing:.02em;color:var(--text)}
+.brand p{margin:0;font-size:15px;color:var(--muted);max-width:34ch;text-wrap:balance;line-height:1.4}
+.card{width:100%;max-width:420px;box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-family:var(--display);font-weight:400;font-size:30px;letter-spacing:.02em;text-wrap:balance}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1 1 auto;font-family:var(--ui);font-weight:600;font-size:16px;color:#16161a;background:var(--text);border:0;border-radius:8px;min-height:46px;padding:8px 14px;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.btn:active{transform:translateY(1px)}
+.btn.dim{background:#3a3a44;color:var(--text);font-weight:400;font-size:15px;min-height:42px}
+.btn:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.help{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.35;color:var(--muted)}
+.help b{color:var(--text);font-weight:600}
+.stat{display:flex;justify-content:space-between;font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat span:last-child{color:var(--text);font-weight:600}
+.note{font-size:13px;color:var(--muted);margin:0;text-wrap:pretty}
+.keys{font-size:12px;color:#8d8c97}
+.turn{display:none;font-size:14px;color:var(--hot);margin:0}
+@media (orientation:portrait) and (max-width:599px){ .turn{display:block} }
+@media (hover:none){ .keys{display:none} }
+@media (orientation:landscape) and (max-height:520px){
+  .overlay{flex-direction:row;gap:24px;align-items:center}
+  .brand{flex:1 1 0;max-width:300px}
+  .brand h1{font-size:clamp(40px,12vh,64px)}
+  .card{max-height:calc(100dvh - 24px);overflow-y:auto;padding:12px;gap:9px;max-width:400px}
+  .help li.more{display:none}
+  .btn{min-height:40px;font-size:15px;padding:6px 12px}
+  .card h2{font-size:24px}
+}
+[hidden]{display:none!important}
+.btn.alt{background:var(--toy);color:#16161a}
+.sect{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin:2px 0 -4px}
+a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.grid .btn{min-width:0;font-size:15px;min-height:40px;padding:6px 4px}
+@media (orientation:landscape) and (max-height:520px){
+  .card{gap:7px;padding:10px 12px}
+  .help{font-size:13px;gap:3px}
+  .stat{font-size:15px}
+  .card .btn{min-height:38px;font-size:17px;padding:4px 10px}
+  .grid .btn,.card a.btn{min-height:32px;font-size:13px;padding:3px 4px}
+  .sect{font-size:11px;margin:0 0 -3px}
+  .card .note{font-size:11px;line-height:1.25;margin:0}
+  .keys{display:none}
+}
+</style>
+
+<div id="stage"><canvas id="cv" aria-label="Bruhball lab prototype: LET IT RIDE"></canvas></div>
+
+<div class="overlay" id="title">
+  <div class="brand">
+    <div class="eyebrow">Lab · loop prototype</div>
+    <h1>LET IT RIDE</h1>
+    <p>Every bumper doubles the pot. It's only yours when you catch the ball.</p>
+  </div>
+  <div class="card">
+    <ul class="help">
+      <li>Each lit bumper <b>doubles the pot</b> and goes dark. <b>Catch the ball</b> to bank it: hold a flipper up and let the ball come to rest on it.</li>
+      <li><b>Drain first and the pot is gone.</b> Banking relights the bumpers and raises the next pot.</li>
+      <li class="more">Put out all seven without banking and they relight with the pot doubled again. Three balls.</li>
+    </ul>
+    <div class="stat"><span>Best</span><span id="bestTitle">0</span></div>
+    <div class="row"><button class="btn" id="playBtn" type="button">Play</button>
+    <button class="btn alt fsBtn" id="fsTitle" type="button">Fullscreen</button></div>
+    <p class="note fsnote" hidden></p>
+    <p class="turn">Turn your phone sideways to play.</p>
+    <div class="row"><a class="btn dim" href="../index.html">All tables</a></div>
+    <div class="keys">Keys: Z and M (or arrows) flip, Space launches, P pauses, F goes fullscreen.</div>
+  </div>
+</div>
+
+<div class="overlay" id="pause" hidden>
+  <div class="card">
+    <h2>Paused</h2>
+    <div class="row"><button class="btn" id="resumeBtn" type="button">Resume</button>
+    <button class="btn alt fsBtn" id="fsPause" type="button">Fullscreen</button></div>
+    <p class="note fsnote" hidden></p>
+    <div class="sect">Settings</div>
+    <div class="grid">
+      <button class="btn dim" id="soundBtn" type="button">Sound on</button>
+      <button class="btn dim" id="buzzBtn" type="button">Vibration on</button>
+    </div>
+    <div class="row"><button class="btn dim" id="quitBtn" type="button">Quit to menu</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="over" hidden>
+  <div class="card">
+    <h2 id="overHead">THE HOUSE THANKS YOU</h2>
+    <div class="stat"><span>Score</span><span id="finalScore">0</span></div>
+    <div class="stat"><span id="extraLabel">Biggest pot lost</span><span id="finalExtra">0</span></div>
+    <div class="stat"><span>Best</span><span id="finalBest">0</span></div>
+    <div class="row"><button class="btn" id="againBtn" type="button">Run it back</button>
+    <button class="btn dim" id="menuBtn" type="button">Menu</button></div>
+  </div>
+</div>
+
+<script src="../core/kit.js?v=s1"></script>
+<script src="../core/rs.js?v=r1"></script>
+<script>
+'use strict';
+/* ================= LAB CHASSIS (the same block in every lab-* page) =================
+   The screen, the input, the sound, the menus and the link to the Rust core. The table below it (THE GAME) only
+   lays out walls and bumpers and reacts to what the core reports. The whole table fits one 16:9 screen: no camera. */
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+const FONT = "Anton, Impact, 'Arial Black', sans-serif", UIF = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
+const W = 576, H = 324;                               // the world: one 16:9 screen
+const KIT = BB.lower(BB.STANDARD), BR = KIT.br;       // the standard flippers and ball (core/kit.js), moved to this table's middle
+const STEP = 1 / 120, SUB = 8, DT = STEP / SUB;       // the core's fixed time step
+const CX = W / 2, PY = 288, OX = CX - 218, OY = PY - 640;
+const FLIP = KIT.flips.map((f, i) => ({ side: i, px: f.px + OX, py: f.py + OY, len: f.len, r1: f.r1, r2: f.r2, rest: f.rest, up: f.up, a: f.rest, w: 0 }));
+
+/* ---------- the layout the core gets ---------- */
+const segs = [], circs = [], movers = [];
+let coreDirty = true;                                 // the layout changed: hand it to the core again before the next step
+function seg(ax, ay, bx, by, o = {}) { const s = { ax, ay, bx, by, t: o.t ?? 2, e: o.e ?? .36, kind: o.kind || 'wall', id: o.id ?? 0, on: o.on !== false, oneway: !!o.oneway, draw: o.draw !== false, i: segs.length }; segs.push(s); coreDirty = true; return s; }
+function chain(pts, o) { for (let i = 0; i < pts.length - 1; i++) seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], o); }
+function arcPts(cx, cy, r, a0, a1, n) { const p = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; p.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } return p; }
+function circ(x, y, r, o = {}) { const c = { x, y, r, e: o.e ?? .5, kind: o.kind || 'post', id: o.id ?? 0, flash: 0, i: circs.length }; Object.assign(c, o.data || {}); circs.push(c); coreDirty = true; return c; }
+function mover(r, o = {}) { const m = { r, e: o.e ?? .6, px: o.px ?? 0, py: o.py ?? -160, x: -900, y: -900, vx: 0, vy: 0, i: movers.length }; movers.push(m); coreDirty = true; return m; }
+function clearWorld() { segs.length = circs.length = movers.length = 0; coreDirty = true; }
+// THE BOWL: side walls, a rounded roof, and a floor on each side running in one straight line onto its flipper (the
+// kit's own inlane line, carried out to the side wall). The only way out is between the flippers.
+// (o.out: leave a slot that wide between each floor and its wall, an outlane. Tried and dropped: a hard cross shot
+// comes down the far wall, so the first shot of most balls drained.)
+function bowl(x0, x1, top, o = {}) {
+  const R = o.r ?? 36, out = o.out ?? 0, gw = KIT.walls[1], L = Math.hypot(gw[2] - gw[0], gw[3] - gw[1]), dx = (gw[2] - gw[0]) / L, dy = (gw[3] - gw[1]) / L;
+  const Ex = gw[2] + OX, Ey = gw[3] + OY, ExR = W - Ex, fy = x => Ey - dy * Math.abs(x - (x < CX ? Ex : ExR)) / dx, B = H + 30;
+  const wall = [[x0, out ? B : fy(x0)], [x0, top + R], ...arcPts(x0 + R, top + R, R, Math.PI, 1.5 * Math.PI, 10).slice(1), [x1 - R, top], ...arcPts(x1 - R, top + R, R, 1.5 * Math.PI, 2 * Math.PI, 10).slice(1), [x1, out ? B : fy(x1)]];
+  const fl = [[Ex, Ey], [x0 + out, fy(x0 + out)]], fr = [[ExR, Ey], [x1 - out, fy(x1 - out)]];
+  if (out) { fl.push([x0 + out, B]); fr.push([x1 - out, B]); }
+  chain(wall, { t: 3, e: o.e ?? .5 }); chain(fl, { t: 3, e: .4 }); chain(fr, { t: 3, e: .4 });
+  return { x0, x1, top, out, fy, lines: [wall, fl, fr], floor: [[Ex, B], ...fl, ...wall, ...fr.slice().reverse(), [ExR, B]] };
+}
+
+/* ---------- state ---------- */
+const G = { mode: 'title', paused: false, time: 0, steps: 0, score: 0, best: 0, charge: 0, hint: 1 };
+let balls = [];
+function mkBall(x, y, vx = 0, vy = 0) { return { x, y, vx, vy, r: BR, stillT: 0, hold: false, trail: [] }; }
+const NZ = { x: 486, y: 186, dx: -.6, dy: -.8, v0: 440, v1: 60 };   // the launcher: where a new ball waits, and where it throws it
+const parts = [], floats = [], caps = [];
+let fxSeed = 1; const frand = () => (fxSeed = (fxSeed * 16807) % 2147483647) / 2147483647;   // effects only, never physics
+function burst(x, y, n, cols, sp = 80, life = .45) { for (let i = 0; i < n && parts.length < 220; i++) { const a = frand() * 6.283, s = sp * (.4 + frand()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: life * (.6 + frand() * .6), c: cols[(frand() * cols.length) | 0] }); } }
+function float(x, y, s, col = '#f1f0ec', size = 9) { floats.push({ x, y, t: 1, s, col, size }); if (floats.length > 14) floats.shift(); }
+function cap(text, col = '#f1f0ec', size = 1, dur = 1.4) { caps.push({ text, col, size, t: dur, d: dur }); if (caps.length > 2) caps.shift(); }
+function addScore(n, x, y, show = true, col) { const v = Math.round(n); G.score += v; if (show) float(x, y - 10, '+' + v.toLocaleString('en-US'), col); }
+
+/* ---------- sound: plain synth, started from a tap ---------- */
+let AC = null, master = null, noiseBuf = null, muted = lsGet('bruhball-muted') === '1';
+function audioOn() {
+  if (!AC) {
+    try {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      master = AC.createGain(); master.gain.value = .5;
+      const limit = AC.createDynamicsCompressor(); limit.threshold.value = -8; limit.ratio.value = 12; limit.attack.value = .002; limit.release.value = .1;
+      master.connect(limit); limit.connect(AC.destination);
+      noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const ch = noiseBuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    } catch (_) { AC = null; }
+  }
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+function tone(f0, f1, dur, type, vol, delay = 0) {
+  if (!AC || muted) return; try { const t = AC.currentTime + delay;
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02); } catch (_) { }
+}
+function noise(dur, vol, type, f0, f1 = f0, q = 1, delay = 0) {
+  if (!AC || muted) return; try { const t = AC.currentTime + delay;
+  const s = AC.createBufferSource(); s.buffer = noiseBuf; const f = AC.createBiquadFilter(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+  const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .02); } catch (_) { }
+}
+// a soft bell: the note and a quiet octave above it
+function bell(f, vol = .16, dur = .5, type = 'triangle', delay = 0) { tone(f, f, dur, type, vol, delay); tone(f * 2, f * 2, dur * .5, 'sine', vol * .35, delay); }
+const SFX = {
+  flip() { noise(.03, .16, 'highpass', 2400); tone(120, 50, .08, 'sine', .4); },
+  flipBack() { tone(90, 55, .05, 'sine', .1); },
+  thock(v) { tone(150, 55, .09, 'sine', .4 * v); noise(.05, .2 * v, 'lowpass', 700, 150); },
+  wall(v) { tone(190, 90, .05, 'triangle', .1 * v); },
+  launch(p) { tone(150 + p * 120, 600 + p * 600, .2, 'triangle', .22); noise(.1, .2, 'highpass', 1500); },
+  charge() { tone(90, 70, .04, 'sine', .1); },
+  drain() { tone(420, 110, .5, 'sawtooth', .09); noise(.5, .16, 'lowpass', 1200, 200); },
+  win() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, .11, 'square', .05, i * .05)); },
+  nudge() { tone(200, 320, .08, 'triangle', .12); },
+};
+let buzzOn = lsGet('bruhball-buzz') !== '0';
+function vibrate(ms) { if (!buzzOn || G.paused) return; try { navigator.vibrate && navigator.vibrate(Math.min(110, 30 + Math.round(ms * 1.5))); } catch (_) {} }
+
+/* ---------- canvas & sizing: the world is fitted whole into the screen and centred ---------- */
+const cv = $('#cv'), g = cv.getContext('2d', { alpha: false });
+let dpr = 1, devW = 1, devH = 1, S = 1, offX = 0, offY = 0;
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  devW = Math.max(1, Math.round(innerWidth * dpr)); devH = Math.max(1, Math.round(innerHeight * dpr));
+  cv.width = devW; cv.height = devH;
+  S = Math.min(devW / W, devH / H); offX = (devW - W * S) / 2; offY = (devH - H * S) / 2;
+}
+addEventListener('resize', resize);
+
+/* ---------- drawing helpers (world units) ---------- */
+function line(pts, w, col, cp = 'round') { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.lineWidth = w; g.strokeStyle = col; g.lineCap = cp; g.lineJoin = 'round'; g.stroke(); }
+function poly(pts, col) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fillStyle = col; g.fill(); }
+function disc(x, y, r, col) { g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fillStyle = col; g.fill(); }
+function ring(x, y, r, w, col) { g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.lineWidth = w; g.strokeStyle = col; g.stroke(); }
+function txt(str, x, y, size, col, align = 'left', font = UIF, weight = '600') { g.font = `${font === FONT ? '' : weight + ' '}${size}px ${font}`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(str, x, y); }
+function drawWalls(col, only) { g.lineCap = 'round'; g.strokeStyle = col; for (const s of segs) { if (!s.draw || !s.on || (only && s.kind !== only) || (!only && s.kind !== 'wall')) continue; g.beginPath(); g.moveTo(s.ax, s.ay); g.lineTo(s.bx, s.by); g.lineWidth = s.t * 2; g.stroke(); } }
+function drawFlippers(col) {
+  for (const f of FLIP) {
+    const ca = Math.cos(f.a), sa = Math.sin(f.a), tx = f.px + ca * f.len, ty = f.py + sa * f.len, nx = -sa, ny = ca;
+    poly([[f.px + nx * f.r1, f.py + ny * f.r1], [tx + nx * f.r2, ty + ny * f.r2], [tx - nx * f.r2, ty - ny * f.r2], [f.px - nx * f.r1, f.py - ny * f.r1]], col);
+    disc(f.px, f.py, f.r1, col); disc(tx, ty, f.r2, col);
+  }
+}
+function drawBall(b, col = '#f6f5f0', trail = 'rgba(246,245,240,') {
+  for (let i = 0; i + 1 < b.trail.length; i += 2) disc(b.trail[i], b.trail[i + 1], b.r * (.3 + .5 * i / b.trail.length), trail + (.05 + .12 * i / b.trail.length) + ')');
+  disc(b.x, b.y, b.r, col);
+}
+function drawLauncher(col, hot) {
+  g.save(); g.translate(NZ.x, NZ.y); g.rotate(Math.atan2(NZ.dy, NZ.dx));
+  g.fillStyle = col; g.fillRect(-22, -BR - 3, 30, 3); g.fillRect(-22, BR, 30, 3); g.fillRect(-24, -BR - 3, 4, 2 * BR + 6);
+  if (G.mode === 'serve') { g.fillStyle = hot; g.fillRect(-20 + (1 - G.charge) * 10 - 10, -BR, 3, 2 * BR); }
+  g.restore();
+}
+function drawFx() {
+  for (const p of parts) { g.globalAlpha = Math.min(1, p.t * 4); g.fillStyle = p.c; g.fillRect(p.x - 1.2, p.y - 1.2, 2.4, 2.4); }
+  for (const f of floats) { g.globalAlpha = Math.min(1, f.t * 2.5); txt(f.s, f.x, f.y, f.size, f.col, 'center'); }
+  g.globalAlpha = 1;
+  let n = 0;
+  for (let i = caps.length - 1; i >= 0; i--, n++) {
+    const c = caps[i], age = c.d - c.t, pop = age < .12 ? .7 + .3 * (age / .12) : 1, fade = c.t < .3 ? c.t / .3 : 1, size = 26 * c.size;
+    g.save(); g.globalAlpha = fade; g.translate(CX, 118 - n * size * 1.15); g.scale(pop, pop);
+    g.font = `${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(16,16,20,.85)'; g.lineWidth = size * .22; g.strokeText(c.text, 0, 0); g.fillStyle = c.col; g.fillText(c.text, 0, 0);
+    g.restore();
+  }
+}
+const pauseBtn = { x: W - 20, y: 18, r: 11 };
+function drawPause() {
+  disc(pauseBtn.x, pauseBtn.y, pauseBtn.r, '#33333c'); g.fillStyle = '#f1f0ec'; g.fillRect(pauseBtn.x - 4.5, pauseBtn.y - 5, 3, 10); g.fillRect(pauseBtn.x + 1.5, pauseBtn.y - 5, 3, 10);
+}
+function drawServeHint(col = '#f1f0ec') {
+  if (G.mode !== 'serve') return;
+  g.globalAlpha = G.hint ? .55 + .35 * Math.sin(G.time * 6) : .6; txt(G.charge > 0 ? 'LET GO TO LAUNCH' : 'HOLD TO LAUNCH', CX, 226, 11, col, 'center', FONT); g.globalAlpha = 1;
+}
+
+/* ================= THE GAME ================= */
+/* LET IT RIDE: a bet you place with pinball's best move, the catch. Every lit bumper DOUBLES the pot and goes dark.
+   The pot is not yours yet: it only counts when you catch the ball (hold a flipper up and let the ball come to
+   rest on it). That banks the pot, relights the bumpers and raises the ante for the next pot. Drain first and the
+   pot is gone, with the ball. Put out all seven without banking and the house relights them with the pot doubled
+   again: it never has to stop, only you do. Three balls.
+   The floors run straight onto the flippers, so a ball rolling down a floor onto a raised flipper stops in the
+   crook by itself: the catch is easy to learn. The bumpers kick it everywhere else: getting it back is the game. */
+const GREEN = '#57d9a3', BALLS = 3, HOLD = .45;
+// seven bumpers, none on the launcher's arc; three sit on the flippers' easy lines, four need a cross shot or a bounce
+const BUMPS = [[236, 96], [340, 96], [288, 150], [132, 70], [444, 132], [88, 142], [398, 58]];
+let RB = null;
+const R = { pot: 0, ante: 100, left: BALLS, lit: [], cradT: 0, banked: 0, lostBig: 0, bankFx: 0, rides: 0, held: false };
+const fmt = n => n.toLocaleString('en-US');
+function relight() { R.lit = BUMPS.map(() => true); }
+// how far the ball is from a flipper's surface (0 or less: touching)
+function onFlipper(b, f) {
+  const ca = Math.cos(f.a), sa = Math.sin(f.a), t = clamp(((b.x - f.px) * ca + (b.y - f.py) * sa) / f.len, 0, 1);
+  return Math.hypot(b.x - f.px - ca * f.len * t, b.y - f.py - sa * f.len * t) - (f.r1 + (f.r2 - f.r1) * t) - b.r;
+}
+function bank(b) {
+  const pot = R.pot; R.pot = 0; R.banked++; R.ante += 100; R.rides = 0; relight(); R.bankFx = 1;
+  addScore(pot, b.x, b.y - 16, true, GREEN); cap('BANKED  ' + fmt(pot), GREEN, 1, 1.5);
+  [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => bell(f, .13, .4, 'triangle', i * .045)); noise(.12, .12, 'highpass', 5000, 9000); vibrate(40); burst(b.x, b.y, 18, [GREEN, '#ffffff'], 130, .6);
+}
+const GAME = {
+  bestKey: 'bruhball-lab-ride-best', bg: '#101412', sparks: ['#ffffff', GREEN],
+  build() { clearWorld(); RB = bowl(48, 528, 22); BUMPS.forEach((p, i) => circ(p[0], p[1], 11, { kind: 'pop', id: i })); relight(); Object.assign(NZ, { x: 486, y: 186, dx: -.6, dy: -.8, v0: 440, v1: 60 }); },
+  start() { R.pot = 0; R.ante = 100; R.left = BALLS; R.cradT = 0; R.banked = 0; R.lostBig = 0; R.rides = 0; relight(); serve(); },
+  drain(b) {
+    balls = []; SFX.drain(); vibrate(60); R.left--;
+    if (R.pot > 0) { cap('BUSTED  −' + fmt(R.pot), '#ff7b6b', 1, 1.7); if (R.pot > R.lostBig) R.lostBig = R.pot; tone(220, 55, .7, 'sawtooth', .12); }
+    R.pot = 0; R.rides = 0; relight();
+    if (R.left > 0) serve(); else { G.mode = 'end'; R.endT = 1.4; }
+  },
+  onCirc(b, c, vn) {
+    if (c.kind !== 'pop') return; c.flash = .2; vibrate(8);
+    if (!R.lit[c.id]) { tone(160, 110, .06, 'triangle', .08); return; }
+    R.lit[c.id] = false; R.pot = R.pot ? R.pot * 2 : R.ante; const n = R.lit.filter(x => !x).length;
+    float(c.x, c.y - 18, R.pot === R.ante ? fmt(R.pot) : '×2  ' + fmt(R.pot), GREEN, 9); bell(196 * Math.pow(2, (n + R.rides * 7) % 15 / 7), .17, .5); burst(c.x, c.y, 6, [GREEN], 80, .35);
+    if (n === BUMPS.length) { R.pot *= 2; R.rides++; relight(); cap('ALL SEVEN: POT DOUBLED, LET IT RIDE', GREEN, .75, 1.6); [392, 523.25, 659.25, 783.99].forEach((f, i) => bell(f, .12, .4, 'square', i * .06)); }
+  },
+  step(dt) {
+    if (G.mode === 'title' || G.mode === 'over') return;
+    if (R.bankFx > 0) R.bankFx -= dt * 1.6;
+    if (G.mode === 'end') { R.endT -= dt; if (R.endT <= 0) gameOver(fmt(R.lostBig)); return; }
+    // THE CATCH: the ball at rest on a raised, held flipper for a moment banks the pot
+    const b = balls[0]; let held = false;
+    if (b && G.mode === 'play') FLIP.forEach((f, i) => { if ((i ? inR : inL) && Math.abs(f.a - f.up) < .03 && Math.hypot(b.vx, b.vy) < 34 && onFlipper(b, f) < 2.5) held = true; });
+    R.held = held;
+    if (held && R.pot > 0) { R.cradT += dt; if (R.cradT >= HOLD) { R.cradT = 0; bank(b); } } else R.cradT = 0;
+  },
+  draw() {
+    poly(RB.floor, '#17201c'); drawWalls('#7f9188');
+    // the pot, written big on the felt
+    const big = R.pot > 0;
+    g.globalAlpha = big ? .2 + .1 * Math.min(1, R.cradT / HOLD * 3) : .1; txt(big ? fmt(R.pot) : 'ANTE ' + fmt(R.ante), CX, 206, big ? Math.min(46, 420 / (fmt(R.pot).length * .6)) : 22, big ? GREEN : '#9fb5aa', 'center', FONT); g.globalAlpha = 1;
+    BUMPS.forEach((p, i) => {
+      const c = circs[i], fl = Math.max(0, c.flash) / .2, lit = R.lit[i];
+      disc(p[0], p[1], 11 + fl * 2, fl > 0 ? '#ffffff' : lit ? GREEN : '#26302b'); ring(p[0], p[1], 10, 1.6, lit ? '#eafff5' : '#4a5a52');
+      if (lit) txt('×2', p[0], p[1] + .5, 8, '#0f1a15', 'center', UIF, '600');
+    });
+    drawLauncher('#7f9188', GREEN);
+    // a flipper turns green as the catch counts down
+    drawFlippers(R.cradT > 0 ? `rgb(${Math.round(241 - 154 * R.cradT / HOLD)},${Math.round(240 - 23 * R.cradT / HOLD)},${Math.round(236 - 73 * R.cradT / HOLD)})` : R.bankFx > 0 ? GREEN : '#f1f0ec');
+    for (const b of balls) drawBall(b);
+    if (!live()) return;
+    txt('BANKED', 52, H - 40, 7, '#8d8c97'); txt(fmt(G.score), 52, H - 22, 20, '#f1f0ec', 'left', FONT);
+    txt('BALLS', W - 52, H - 40, 7, '#8d8c97', 'right');
+    for (let i = 0; i < BALLS; i++) { const x = W - 56 - (BALLS - 1 - i) * 10; if (i < R.left) disc(x, H - 27, 3.4, '#f1f0ec'); else ring(x, H - 27, 3, .8, '#4a4a55'); }
+    txt(big ? 'pot ' + fmt(R.pot) + ': catch the ball to bank it' : 'next pot starts at ' + fmt(R.ante), W - 52, H - 12, 8, big ? GREEN : '#b9b8c2', 'right');
+    if (R.banked === 0 && big && G.mode === 'play') { g.globalAlpha = .6 + .3 * Math.sin(G.time * 5); txt('HOLD A FLIPPER UP AND LET THE BALL STOP ON IT TO BANK THE POT', CX, 10, 9, GREEN, 'center', FONT); g.globalAlpha = 1; }
+    drawServeHint();
+  },
+  // the smoke test's bot: with a pot worth banking and the ball rolling down a floor, hold that side's flipper up
+  bot(keys, rnd) {
+    const b = balls[0]; if (!b || b.hold || R.pot < R.ante * 4) { this.botSide = null; return; }
+    if (!this.botSide && b.y > RB.fy(b.x) - 16 && Math.abs(b.x - CX) > 70 && Math.abs(b.x - CX) < 170 && Math.hypot(b.vx, b.vy) < 260) this.botSide = b.x < CX ? 'L' : 'R';
+    if (this.botSide) { keys.L = keys.R = false; keys[this.botSide] = true; if (b.y < 150 || (this.botT = (this.botT || 0) + 1) > 360) { this.botSide = null; this.botT = 0; } }
+  },
+  stats() { return { banked: R.banked, ante: R.ante, pot: R.pot, lostBig: R.lostBig, left: R.left }; },
+};
+
+/* ================= LAB CHASSIS, part two: input, the core, the loop, the menus ================= */
+G.best = +(lsGet(GAME.bestKey) || 0) || 0;
+const keys = { L: false, R: false, P: false };
+const KEYMAP = { KeyZ: 'L', ArrowLeft: 'L', ShiftLeft: 'L', KeyM: 'R', ArrowRight: 'R', ShiftRight: 'R', Slash: 'R', Space: 'P', ArrowDown: 'P' };
+const ptrs = new Map();
+let inL = false, inR = false, inP = false, prevL = false, prevR = false, prevP = false, tL = -9, tR = -9;
+const live = () => G.mode !== 'title' && G.mode !== 'over';
+addEventListener('keydown', e => {
+  audioOn();
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (live()) togglePause(); e.preventDefault(); return; }
+  if (e.code === 'KeyF') { goFullscreen(); return; }
+  if (!live() && (e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); startGame(); return; }
+  const k = KEYMAP[e.code]; if (k && !G.paused) { keys[k] = true; e.preventDefault(); }
+});
+addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) keys[k] = false; });
+const stage = $('#stage');
+stage.addEventListener('pointerdown', e => {
+  audioOn(); e.preventDefault();
+  if (!live() || G.paused) return;
+  const wx = (e.clientX * dpr - offX) / S, wy = (e.clientY * dpr - offY) / S;
+  if (Math.hypot(wx - pauseBtn.x, wy - pauseBtn.y) < pauseBtn.r + 12) { togglePause(); return; }
+  try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+  ptrs.set(e.pointerId, e.clientX < innerWidth / 2 ? 'L' : 'R');
+});
+const ptrUp = e => ptrs.delete(e.pointerId);
+stage.addEventListener('pointerup', ptrUp); stage.addEventListener('pointercancel', ptrUp); stage.addEventListener('lostpointercapture', ptrUp);
+stage.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('visibilitychange', () => { if (document.hidden && live() && !G.paused) togglePause(); });
+function readInput() {
+  let pl = false, pr = false;
+  for (const s of ptrs.values()) { if (s === 'L') pl = true; else pr = true; }
+  if (G.mode === 'serve') { inP = keys.P || pl || pr; inL = keys.L; inR = keys.R; }   // waiting to launch: a touch anywhere pulls the launcher
+  else { inP = keys.P; inL = keys.L || pl; inR = keys.R || pr; }
+  if (G.mode !== 'play' && G.mode !== 'serve') inL = inR = false;
+}
+
+/* ---------- the Rust core ---------- */
+const RS = { ex: null, io: null, ev: null, said: false };
+const EV_SEG = 1, EV_CIRC = 2, EV_FLIP = 3, EV_MOVER = 4, EV_SHOVE = 5;
+function rsLive() {
+  if (RS.ex) return true;
+  const rs = BB.rs;
+  if (!rs || !rs.ex) { if (rs && rs.error && !RS.said) { RS.said = true; cap('THE CORE COULD NOT LOAD HERE', '#e5746a', .8, 9999); } return false; }
+  RS.ex = rs.ex; RS.io = rs.io; RS.ev = rs.ev; return true;
+}
+function syncCore() {
+  const ex = RS.ex; ex.bb_reset(BR);
+  for (const s of segs) { if (ex.bb_add_seg(s.ax, s.ay, s.bx, s.by, s.t, s.e, (s.oneway ? 1 : 0) | 2, 0) !== s.i) throw new Error('core: too many walls'); if (!s.on) ex.bb_set_seg_on(s.i, 0); }
+  for (const c of circs) if (ex.bb_add_circ(c.x, c.y, c.r, c.e, c.kind === 'pop' ? 1 : 0) !== c.i) throw new Error('core: too many bumpers');
+  for (const f of FLIP) ex.bb_add_flip(f.px, f.py, f.len, f.r1, f.r2, f.rest, f.up);
+  for (const m of movers) if (ex.bb_add_mover(m.r, m.e, .002, m.px, m.py) !== m.i) throw new Error('core: too many movers');
+  coreDirty = false;
+}
+function moveFlippers(dt) {
+  const ex = RS.ex; let pressed = 0;
+  FLIP.forEach((f, i) => { ex.bb_set_flip(i, f.a, f.w); if (f.side ? inR : inL) pressed |= 1 << i; });
+  ex.bb_move_flippers(dt, pressed);
+  FLIP.forEach((f, i) => { f.a = ex.bb_flip_a(i); f.w = ex.bb_flip_w(i); });
+}
+function stepBall(b, dt) {
+  const io = RS.io; io[0] = b.x; io[1] = b.y; io[2] = b.vx; io[3] = b.vy; io[4] = b.r;
+  const n = RS.ex.bb_step_ball(dt);
+  b.x = io[0]; b.y = io[1]; b.vx = io[2]; b.vy = io[3];
+  const E = RS.ev;
+  for (let k = 0; k < n; k++) {
+    const o = k * 8, type = E[o], i = E[o + 1], vn = E[o + 2];
+    if (type === EV_FLIP) { if (vn < -420 && Math.abs(FLIP[i].w) > 1) { const v = Math.min(1, -vn / 1200); SFX.thock(v); vibrate(6 + 14 * v); burst(E[o + 5], E[o + 6], 4, GAME.sparks || ['#ffffff'], 60, .25); } }
+    else if (type === EV_SEG) { if (!segs[i]) continue; if (vn < -260 && G.time - wallT > .05) { wallT = G.time; SFX.wall(Math.min(1, -vn / 900)); } if (GAME.onSeg) GAME.onSeg(b, segs[i], vn, E[o + 3], E[o + 4]); }
+    else if (type === EV_CIRC) { if (circs[i] && GAME.onCirc) GAME.onCirc(b, circs[i], vn, E[o + 3], E[o + 4]); }
+    else if (type === EV_MOVER) { if (movers[i] && GAME.onMover) GAME.onMover(b, movers[i], vn, E[o + 3], E[o + 4]); }
+  }
+}
+let wallT = -9;
+
+/* ---------- a ball waits in the launcher; hold and let go to throw it ---------- */
+function serve() { const b = mkBall(NZ.x, NZ.y); b.hold = true; balls = [b]; G.mode = 'serve'; G.charge = 0; G.armed = false; return b; }
+function launch(p) {
+  const b = balls[0]; if (!b) return; const v = NZ.v0 + NZ.v1 * p;
+  b.hold = false; b.vx = NZ.dx * v; b.vy = NZ.dy * v; b.stillT = 0; G.charge = 0; G.mode = 'play'; G.hint = 0; SFX.launch(p); vibrate(10 + 20 * p);
+  if (GAME.launched) GAME.launched(b, p);
+}
+function startGame() {
+  G.score = 0; G.time = 0; G.steps = 0; G.paused = false; G.hint = 1; parts.length = floats.length = caps.length = 0; acc = 0; fxSeed = 1;
+  for (const f of FLIP) { f.a = f.rest; f.w = 0; } prevL = prevR = prevP = false; ptrs.clear(); keys.L = keys.R = keys.P = false;
+  show(null); GAME.start();
+}
+function gameOver(extra) {
+  G.mode = 'over'; balls = [];
+  if (G.score > G.best) { G.best = G.score; lsSet(GAME.bestKey, String(G.best)); }
+  $('#finalScore').textContent = G.score.toLocaleString('en-US'); $('#finalBest').textContent = G.best.toLocaleString('en-US'); $('#finalExtra').textContent = extra ?? '';
+  show('over'); $('#againBtn').focus();
+}
+
+/* ---------- one fixed step ---------- */
+function update(dt) {
+  if (!rsLive()) return;
+  G.steps++; G.time += dt; readInput();
+  if (G.mode === 'play' || G.mode === 'serve') {
+    if (inL && !prevL) { SFX.flip(); vibrate(6); tL = G.time; }
+    if (inR && !prevR) { SFX.flip(); vibrate(6); tR = G.time; }
+    if (!inL && prevL || !inR && prevR) SFX.flipBack();
+    // BOTH SIDES AT ONCE (or Space): some tables use it
+    if (G.mode === 'play' && GAME.both && ((inL && inR && (!prevL || !prevR) && Math.abs(tL - tR) < .16) || (inP && !prevP))) GAME.both();
+  }
+  prevL = inL; prevR = inR; prevP = inP;
+  if (G.mode === 'serve') {
+    if (!G.armed) { if (!inP) G.armed = true; }   // a touch that was already down when the ball arrived doesn't pull the launcher: let go first
+    else if (inP) { const before = G.charge; G.charge = Math.min(1, G.charge + dt / .8); if (Math.floor(before * 6) !== Math.floor(G.charge * 6)) SFX.charge(); }
+    else if (G.charge > 0) launch(G.charge);
+  }
+  if (G.mode === 'play' || G.mode === 'serve') {
+    if (coreDirty) syncCore();
+    for (let i = 0; i < SUB; i++) {
+      moveFlippers(DT);
+      if (GAME.sub) GAME.sub(DT, i);
+      for (const b of balls) if (!b.hold) stepBall(b, DT);
+    }
+    RS.ex.bb_tick(dt);
+  }
+  if (G.mode === 'play') for (const b of balls.slice()) {
+    if (b.hold) continue;
+    b.trail.push(b.x, b.y); if (b.trail.length > 12) b.trail.splice(0, 2);
+    if (b.y > H + 14) { GAME.drain(b); continue; }
+    if (b.x < -20 || b.x > W + 20 || b.y < -40 || b.x !== b.x) { GAME.lost ? GAME.lost(b) : GAME.drain(b); continue; }   // it got out of the table: treat it as gone
+    // NEVER STUCK: a ball that sits still for 3 seconds (and isn't being held on a raised flipper) gets a nudge
+    if (Math.hypot(b.vx, b.vy) < 8 && !inL && !inR) { b.stillT += dt; if (b.stillT > 3) { b.vx = b.x < CX ? 80 : -80; b.vy = -260; b.stillT = 0; float(b.x, b.y - 14, 'nudge', '#b9b8c2', 7); SFX.nudge(); } } else b.stillT = 0;
+  }
+  GAME.step(dt);
+  for (const c of circs) if (c.flash > 0) c.flash -= dt;
+  for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t -= dt; if (p.t <= 0) { parts.splice(i, 1); continue; } p.vx *= 1 - 2.2 * dt; p.vy *= 1 - 2.2 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t -= dt; f.y -= 14 * dt; if (f.t <= 0) floats.splice(i, 1); }
+  for (let i = caps.length - 1; i >= 0; i--) { caps[i].t -= dt; if (caps[i].t <= 0) caps.splice(i, 1); }
+}
+function render() {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = GAME.bg || '#15151a'; g.fillRect(0, 0, devW, devH);
+  g.setTransform(S, 0, 0, S, offX, offY);
+  GAME.draw();
+  drawFx();
+  if (live()) drawPause();
+  if (innerHeight > innerWidth) txt('turn sideways to play', CX, H - 26, 10, '#e0b84a', 'center');
+}
+
+/* ---------- panels ---------- */
+function show(id) { for (const k of ['title', 'pause', 'over']) $('#' + k).hidden = k !== id; }
+function togglePause() {
+  G.paused = !G.paused; ptrs.clear(); keys.L = keys.R = keys.P = false;
+  show(G.paused ? 'pause' : null); if (G.paused) $('#resumeBtn').focus();
+}
+function toTitle() { G.paused = false; G.mode = 'title'; balls = []; $('#bestTitle').textContent = G.best.toLocaleString('en-US'); show('title'); }
+$('#playBtn').addEventListener('click', () => { audioOn(); startGame(); });
+$('#againBtn').addEventListener('click', () => { audioOn(); startGame(); });
+$('#resumeBtn').addEventListener('click', () => togglePause());
+$('#quitBtn').addEventListener('click', toTitle);
+$('#menuBtn').addEventListener('click', toTitle);
+function updateBtns() {
+  $('#soundBtn').textContent = muted ? 'Sound off' : 'Sound on';
+  $('#buzzBtn').textContent = buzzOn ? 'Vibration on' : 'Vibration off';
+}
+$('#soundBtn').addEventListener('click', () => { muted = !muted; lsSet('bruhball-muted', muted ? '1' : '0'); updateBtns(); });
+$('#buzzBtn').addEventListener('click', () => { buzzOn = !buzzOn; lsSet('bruhball-buzz', buzzOn ? '1' : '0'); updateBtns(); });
+updateBtns();
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const iOSDev = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const homeApp = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+function fsNote(msg) { for (const p of document.querySelectorAll('.fsnote')) { p.textContent = msg; p.hidden = !msg; } }
+function refreshFs() { for (const b of document.querySelectorAll('.fsBtn')) b.textContent = fsEl() ? 'Exit fullscreen' : 'Fullscreen'; }
+async function goFullscreen() {
+  audioOn();
+  try {
+    if (fsEl()) { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    if (iOSDev) return;
+    const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) throw new Error('none');
+    await req.call(el, { navigationUI: 'hide' }); fsNote('');
+    try { await screen.orientation.lock('landscape'); } catch (_) {}
+  } catch (_) { fsNote('This viewer won’t go fullscreen. Turn your phone sideways, or open the page in your browser.'); }
+}
+for (const b of document.querySelectorAll('.fsBtn')) b.addEventListener('click', goFullscreen);
+document.addEventListener('fullscreenchange', () => { refreshFs(); resize(); });
+document.addEventListener('webkitfullscreenchange', () => { refreshFs(); resize(); });
+if (iOSDev) { for (const b of document.querySelectorAll('.fsBtn')) b.hidden = true;
+  let framed = true; try { framed = window.self !== window.top; } catch (_) {}
+  if (framed) fsNote('iPad and iPhone don’t allow full screen inside this viewer. Turn your screen sideways to play.');
+  else if (!homeApp) fsNote('For full screen on iPad or iPhone: tap Share, then Add to Home Screen, and play from that icon.'); }
+else if (!fsOK) fsNote('Fullscreen isn’t allowed in this viewer. Turn your phone sideways to play.');
+refreshFs();
+for (const id of ['title', 'pause', 'over']) $('#' + id).addEventListener('pointerdown', e => e.stopPropagation());
+$('#bestTitle').textContent = G.best.toLocaleString('en-US');
+
+/* ---------- boot & main loop: physics in whole 1/120 s steps, whatever the screen's rate ---------- */
+resize();
+GAME.build();
+let acc = 0, last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  if (!G.paused) { acc += dt; let n = 0; while (acc >= STEP && n < 12) { update(STEP); acc -= STEP; n++; } if (n >= 12) acc = 0; }
+  render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* test hook for the headless smoke test (tools/lab-smoke.js) */
+window.__LAB = { G, GAME, get balls() { return balls; }, FLIP, keys, update, render, startGame, toTitle, STEP, W, H, NZ, segs, circs, resize, launch, mkBall };
+</script>
