@@ -52,3 +52,12 @@ Playable, in the main menu's Lab row. Turf and Par were cut (Turf pays out on lu
   - Inside has the most promise as pinball: roguelike that doesn't send you back to level 0 (liked). Core play still plain, not fun yet. Wonders if each level could be its own biome or theme, without the first ones getting old fast; open to swapping things out.
   - Freeze: loves the linking mechanic, but doubts pinball is the right game for it. Wants a small non-pinball prototype built around linking.
   - Looper: the music angle is interesting; not sure pinball fits. Wants a game where you play and it makes an actual song, with rules or a template keeping it on beat and sounding good, plus some randomness. Don't over-invest if the other two are better.
+
+## Lab, round 2 (2026-12-24)
+- Inside: two cores per table, six biomes drawn per run, clear-or-dive choice, cracks over time. No reaction yet; left as is.
+- Bolt (replaced Freeze, not pinball): tap rising fireflies into stars that link; lightning every 8 s hits the tallest star.
+- Stave (replaced Looper, not pinball): ride a scrolling music staff; what you grab becomes the tune.
+- Rebel's reactions (2026-12-24):
+  - Stave: cut. Replace with a brand new, innovative game; can be anything.
+  - Bolt: lightning and chaining still have potential, but not this implementation. Wants it redone in portrait: lightning, building chains and combos, a real risk of losing if chains aren't built (the pull of Zuma, but not a ball-shooter and not a Zuma copy). New, simple, clever, fun.
+- Pattern so far in what Rebel passes on: ideas that are a known genre with a light twist, layouts that look like every other table, systems that need explaining before they're fun, and mechanics where the player waits or traces instead of deciding. What lands: one clear mechanic with a surprise (linking, diving inside), a roguelike run that doesn't reset to zero, and a real risk of losing.
