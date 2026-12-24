@@ -1,7 +1,7 @@
 // Headless smoke test for the loop prototypes (lab-*/index.html). No browser needed.
 // Setup once: cd tools && npm install @napi-rs/canvas   (or point NODE_PATH at a node_modules that has it)
 //
-//   node tools/lab-smoke.js [name ...] [--secs 180] [--out dir] [--seed 7]      (names: looper, freeze, inside; none = all)
+//   node tools/lab-smoke.js [name ...] [--secs 180] [--out dir] [--seed 7]      (names: inside; none = inside)
 //       boots each page's script, plays it with a simple bot (holds to launch, flips when the ball nears a flipper,
 //       and uses the table's own extra move if it has one), restarts when a run ends, and prints: exceptions, the
 //       (LATE=n in the environment sets how many frames late it flips, 6 if not given)
@@ -115,7 +115,7 @@ if (args[0] === 'fan') { fan(args[1], args[2]); return; }
 if (args[0] === '--child') { const R = play(args[1], +args[2], args[3], +args[4]); console.log('\u0001' + JSON.stringify(R)); return; }
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : d; };
 const secs = +opt('--secs', 180), out = opt('--out', path.join(require('os').tmpdir(), 'bruhball-lab-frames')), seed = +opt('--seed', 7);
-const names = args.length ? args : fs.readdirSync(ROOT).filter(d => /^lab-/.test(d) && fs.existsSync(path.join(ROOT, d, 'index.html'))).map(d => d.slice(4));
+const names = args.length ? args : ['inside'];   // the pinball lab pages (Bolt and Stave have their own harnesses: tools/lab-bolt-bots.js, tools/lab-stave-sim.js)
 let bad = 0;
 for (const n of names) {
   const r = cp.spawnSync(process.execPath, [__filename, '--child', n, secs, out, seed], { encoding: 'utf8', maxBuffer: 1 << 26 });

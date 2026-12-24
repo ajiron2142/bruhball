@@ -83,13 +83,15 @@ a.btn{text-decoration:none;display:flex;align-items:center;justify-content:cente
   <div class="brand">
     <div class="eyebrow">Lab · loop prototype</div>
     <h1>INSIDE</h1>
-    <p>There is a whole table inside the table. And one inside that.</p>
+    <p>Every table has two more inside it. Pick one and dive.</p>
   </div>
   <div class="card">
     <ul class="help">
-      <li><b>Light the locks</b> to open the core, then <b>shoot the ball into it</b>: you dive into the table inside. Every level in multiplies the score.</li>
-      <li><b>One ball.</b> A drain kicks you back <b>out</b> one level. Drain on the surface and the run is over.</li>
-      <li class="more">You start one level in. Deeper tables have more locks, then guards circling the core.</li>
+      <li><b>Light targets</b> to open the two cores, then <b>shoot one</b>: you dive into the table inside it. Each core holds a different kind of table.</li>
+      <li><b>One ball.</b> A drain kicks you <b>out</b> one level. Drain on the surface and the run is over.</li>
+      <li><b>Dive now or clear first:</b> light every target and the table is cleared. That adds 1 to the multiplier and mends its cracks.</li>
+      <li class="more"><b>Cracks:</b> every table you are inside of cracks as time goes by, deeper ones sooner. A crack is a hole that throws you out, so the way back up gets worse the longer you are down.</li>
+      <li class="more">Six kinds of table, each with its own rule. Every run starts somewhere else and branches where you aim.</li>
     </ul>
     <div class="stat"><span>Best</span><span id="bestTitle">0</span></div>
     <div class="row"><button class="btn" id="playBtn" type="button">Play</button>
@@ -97,7 +99,7 @@ a.btn{text-decoration:none;display:flex;align-items:center;justify-content:cente
     <p class="note fsnote" hidden></p>
     <p class="turn">Turn your phone sideways to play.</p>
     <div class="row"><a class="btn dim" href="../index.html">All tables</a></div>
-    <div class="keys">Keys: Z and M (or arrows) flip, Space launches, P pauses, F goes fullscreen.</div>
+    <div class="keys">Keys: Z and M (or arrows) flip, P pauses, F goes fullscreen.</div>
   </div>
 </div>
 
@@ -170,7 +172,7 @@ function bowl(x0, x1, top, o = {}) {
 }
 
 /* ---------- state ---------- */
-const G = { mode: 'title', paused: false, time: 0, steps: 0, score: 0, best: 0, charge: 0, hint: 1 };
+const G = { mode: 'title', paused: false, time: 0, steps: 0, score: 0, best: 0, charge: 0, hint: 1, evN: 0 };
 let balls = [];
 function mkBall(x, y, vx = 0, vy = 0) { return { x, y, vx, vy, r: BR, stillT: 0, hold: false, trail: [] }; }
 const NZ = { x: 486, y: 186, dx: -.6, dy: -.8, v0: 440, v1: 60 };   // the launcher: where a new ball waits, and where it throws it
@@ -265,7 +267,7 @@ function drawFx() {
   let n = 0;
   for (let i = caps.length - 1; i >= 0; i--, n++) {
     const c = caps[i], age = c.d - c.t, pop = age < .12 ? .7 + .3 * (age / .12) : 1, fade = c.t < .3 ? c.t / .3 : 1, size = 26 * c.size;
-    g.save(); g.globalAlpha = fade; g.translate(CX, 118 - n * size * 1.15); g.scale(pop, pop);
+    g.save(); g.globalAlpha = fade; g.translate(CX, 176 - n * size * 1.15); g.scale(pop, pop);
     g.font = `${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(16,16,20,.85)'; g.lineWidth = size * .22; g.strokeText(c.text, 0, 0); g.fillStyle = c.col; g.fillText(c.text, 0, 0);
     g.restore();
   }
@@ -280,138 +282,325 @@ function drawServeHint(col = '#f1f0ec') {
 }
 
 /* ================= THE GAME ================= */
-/* INSIDE: every table has a core, and inside the core is another whole table. Light the locks to open the core,
-   shoot the ball in, and the screen dives into it: you are now playing the table that was inside. That one has a
-   core too. Every level in multiplies the score by one more, and the tables get harder (more locks, then guards
-   that circle the core). One ball, no extra balls: a drain doesn't end the run, it kicks you back OUT one level,
-   to the table you came from. Drain on the surface and it is over. You start one level in.
-   Each level's layout is data (LEVELS, turned left to right on every other level); nothing here is random. */
-// A lock is a round post, so it stays a ball and a bit clear of every wall (a ball would sit in the crook between them).
-// where things sit follows the flippers' own shot lines: a flip as the ball rolls past the pivot goes straight up that
-// side (x 236 from the left flipper, 340 from the right), a later flip crosses to the far side's top corner and wall
-const LEVELS = [
-  { core: [418, 84], locks: [[236, 52], [130, 96], [340, 52], [92, 158], [482, 150]], pops: [[288, 118]] },
-  { core: [124, 66], locks: [[340, 140], [236, 140], [472, 150], [86, 112], [420, 80]], pops: [[288, 108]] },   // level 1 (turned round): nothing in the launcher's arc
-  { core: [150, 108], locks: [[340, 52], [440, 72], [236, 52], [490, 150], [100, 66]], pops: [[300, 92], [404, 132]] },
-];
-const CORE_R = 17, LOCK_R = 9, MINI = .054, START_DEPTH = 1, MID = { x: W / 2, y: 158 };   // MINI: the size of the table inside a core; MID: the point of a table that sits at its core's middle
-let IB = null, cur = null;
-const D = { depth: 1, max: 1, anim: null, side: 0, hintT: 0, dives: 0 };
-function level(d) {
-  const v = LEVELS[d % LEVELS.length], mir = d % 2 === 1, mx = p => ({ x: mir ? W - p[0] : p[0], y: p[1] });
-  const K = Math.min(5, 2 + Math.floor(d / 2)), hue = (205 + d * 52) % 360, sat = d === 0 ? 0 : 1;
-  return { d, core: mx(v.core), locks: v.locks.slice(0, K).map(mx), pops: v.pops.map(mx), guards: d < 3 ? 0 : d < 5 ? 1 : d < 8 ? 2 : 3, gSpeed: 1.4 + .12 * d,
-    bg: `hsl(${hue},${24 * sat}%,7%)`, floor: `hsl(${hue},${22 * sat}%,13%)`, wall: `hsl(${hue},${14 * sat}%,60%)`, acc: d === 0 ? '#e8e6df' : `hsl(${hue},78%,68%)`, dim: `hsl(${hue},${18 * sat}%,26%)` };
+/* INSIDE: every table has two cores, and inside each core is another whole table. Open the cores, shoot the ball into
+   one, and the screen dives into it: you are now playing the table that was inside. One ball: a drain doesn't end
+   the run, it kicks you back OUT one level, to the table you came from (as you left it). Drain on the surface and
+   it is over. A run starts two levels in.
+   CRACKS. Every table you are inside of cracks as time goes by (deeper ones sooner, and sooner still after each fall),
+   and an open crack is a hole that throws you out like a drain. So the tables above you rot while you are down,
+   and that is what ends a long run: one fall into a rotten table becomes several. Clearing a table mends it.
+   THE CHOICES. (1) Which core: each one holds a different BIOME, a table with its own toy and its own rule, and you
+   can see which before you shoot. (2) Dive now or clear first: a couple of targets open the cores, but lighting
+   ALL of a table's targets CLEARS it, and every cleared table you are inside of multiplies the score by one more.
+   Diving early buys depth (a drain costs one level, so depth is your safety); staying to clear buys the multiplier,
+   at the risk of draining right here. A table you dived out of early is still there when you are kicked back to it.
+   THE BIOMES. Six, plus the bare surface. Nothing is drawn from a fixed order: a run's first table and the two
+   biomes inside every table's cores come from the run's seed (never the biome you are in or the one you came
+   from), so two runs start differently and branch differently, and the player picks the branch by aiming.
+   Each biome's layout is data (BIOMES), turned left to right by the seed. The ball and flippers are the core's. */
+const CORE_R = 17, LOCK_R = 9, LEAK_R = 11, CRACK_T = 6, MINI = .054, MID = { x: W / 2, y: 158 };   // MINI: the size of the table inside a core; MID: the point of a table that sits at its core's middle
+const BIOMES = {
+  SURFACE:  { hue: 0, sat: 0, line: 'A DRAIN HERE ENDS THE RUN', cores: [[128, 86], [448, 86]], locks: [[236, 52], [340, 52], [288, 84], [88, 160]], pops: [[288, 136]] },
+  // VAULT: sentries circle both cores; time the dive between them
+  VAULT:    { hue: 212, line: 'SENTRIES CIRCLE THE CORES', cores: [[128, 86], [448, 86]], locks: [[236, 52], [340, 52], [88, 160], [488, 160], [288, 84]], pops: [[288, 136]] },
+  // BLACKOUT: you see by the ball's own light; a target you light stays lit and lights the table around it; the lamp floods it for a moment
+  BLACKOUT: { hue: 268, dark: 1, line: 'WHAT YOU LIGHT STAYS LIT', cores: [[130, 72], [432, 118]], locks: [[236, 52], [340, 52], [90, 150], [486, 172], [330, 132]], pops: [[222, 112]] },
+  // MAW: a thing crawls to your lit targets and eats the light out of them; hit it to stun it
+  MAW:      { hue: 348, line: 'IT EATS YOUR LIGHTS. HIT IT.', cores: [[300, 58], [96, 112]], locks: [[152, 56], [472, 58], [236, 128], [384, 98], [490, 160]], pops: [] },
+  // FLUME: a current runs across the table and carries the ball; the valve in the middle turns it round
+  FLUME:    { hue: 176, line: 'THE VALVE TURNS THE CURRENT', cores: [[150, 58], [426, 58]], locks: [[86, 124], [490, 124], [288, 56], [200, 124], [376, 124]], pops: [[288, 124]], band: [94, 154] },
+  // HIVE: both cores are open from the start, sealed inside comb: break in. The loose cells are the targets that clear it
+  HIVE:     { hue: 40, line: 'THE CORES ARE OPEN. BREAK IN.', cores: [[136, 98], [440, 98]], locks: [[288, 56], [250, 114], [326, 114], [196, 168], [380, 168]], pops: [] },
+  // NEST: every egg you crack hatches another ball; you are only kicked out when the last one drains
+  NEST:     { hue: 124, line: 'EVERY EGG HATCHES A BALL', cores: [[288, 62], [468, 112]], locks: [[128, 72], [104, 150], [220, 112], [384, 62], [400, 164]], pops: [] },
+};
+const POOL = ['VAULT', 'BLACKOUT', 'MAW', 'FLUME', 'HIVE', 'NEST'];
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rng(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function pal(B) {
+  const h = B.hue, s = B.sat ?? 1, k = B.dark ? .55 : 1;
+  return { bg: `hsl(${h},${24 * s}%,${7 * k}%)`, floor: `hsl(${h},${22 * s}%,${13 * k}%)`, wall: `hsl(${h},${14 * s}%,60%)`, acc: s ? `hsl(${h},78%,68%)` : '#e8e6df', dim: `hsl(${h},${18 * s}%,26%)` };
 }
-const fresh = d => { const def = level(d); return { def, lit: def.locks.map(() => false), open: false, lockC: [], popC: [] }; };
+let IB = null, cur = null, path = [];
+const D = { depth: 1, max: 1, anim: null, side: 0, dives: 0, seed: 1, coolT: 0, seen: {}, log: [], clears: 0, kicks: 0 };
+// One table. Everything random about it comes from the run's seed and the way you got here (key), never from time.
+function makeLevel(biome, d, key, hist) {
+  const B = BIOMES[biome], rnd = rng(hash(D.seed + '/' + key)), mir = rnd() < .5, mx = p => ({ x: mir ? W - p[0] : p[0], y: p[1] });
+  const cand = POOL.filter(b => b !== biome && b !== hist[hist.length - 1]);
+  for (let i = cand.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [cand[i], cand[j]] = [cand[j], cand[i]]; }
+  const st = { biome, B, d, key, mir, hist, P: pal(B), cleared: false, open: false, t: 0, cand, candI: 2 };
+  st.cores = B.cores.map((p, i) => Object.assign(mx(p), { biome: cand[i], n: 0, inner: null }));
+  st.locks = B.locks.slice(0, d < 3 ? 4 : 5).map(mx);
+  st.pops = B.pops.map(mx);
+  st.need = Math.min(st.locks.length - 1, d < 2 ? 2 : 3);
+  if (biome === 'HIVE') {   // six cells of comb round each core (a ball can't pass between two of them), and a few loose ones
+    st.locks = [].concat(...st.cores.map(c => [0, 1, 2, 3, 4, 5].map(k => ({ x: c.x + Math.cos(k * 1.0472 + .5236) * 30, y: c.y + Math.sin(k * 1.0472 + .5236) * 30 }))), st.locks);
+    st.hp = st.locks.map((p, i) => d >= 3 && i < 12 && i % 3 === 1 ? 2 : 1); st.must = st.locks.map((p, i) => i >= 12); st.need = 0; st.open = true;
+  }
+  if (biome === 'VAULT') { st.guards = d < 4 ? 1 : 2; st.gSpeed = 1.5 + .1 * Math.min(d, 8); }
+  if (biome === 'MAW') st.maw = { x: W / 2, y: 150, vx: 0, vy: 0, stun: 1.5, chew: 0, tgt: -1, speed: Math.min(62, 30 + 4 * d), face: 0 };
+  if (biome === 'FLUME') { st.dir = mir ? -1 : 1; st.acc = Math.min(760, 420 + 45 * d); st.valveT = 0; }
+  if (biome === 'BLACKOUT') { st.flash = 0; st.glow = st.locks.map(() => 0); }
+  st.lit = st.locks.map(() => false); if (!st.must) st.must = st.locks.map(() => true);
+  // CRACKS: the longer you stay in a table the more it cracks, and a crack that opens is a hole that throws you out
+  // like a drain does. Deeper tables crack sooner. Where they open comes from the seed, clear of the table's toys.
+  const things = [...st.locks.map(p => [p.x, p.y, 32]), ...st.pops.map(p => [p.x, p.y, 34]), ...st.cores.map(p => [p.x, p.y, biome === 'HIVE' ? 62 : biome === 'VAULT' ? 62 : 46])];
+  const sites = [[190, 184], [386, 184], [140, 196], [436, 196], [288, 178], [240, 150], [336, 150], [170, 130], [406, 130], [288, 42]];   // none of them on the line a ball rolls down a floor
+  for (let i = sites.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [sites[i], sites[j]] = [sites[j], sites[i]]; }
+  st.leaks = [];
+  for (const q of sites) { if (st.leaks.length === TUNE.sites) break; if (things.some(t => Math.hypot(t[0] - q[0], t[1] - q[1]) < t[2]) || st.leaks.some(l => Math.hypot(l.x - q[0], l.y - q[1]) < 70)) continue; st.leaks.push({ x: q[0], y: q[1], at: 1e9, open: false, a: rnd() * 6.28 }); }
+  return st;
+}
+const inner = (st, i) => { const c = st.cores[i]; return c.inner || (c.inner = makeLevel(c.biome, st.d + 1, st.key + '.' + i + (c.n ? '~' + c.n : ''), st.hist.concat(st.biome))); };
 // hand the current level to the core
 function lay() {
-  clearWorld(); IB = bowl(48, 528, 22); const def = cur.def;
-  cur.lockC = def.locks.map((p, i) => circ(p.x, p.y, LOCK_R, { kind: 'lock', id: i, e: .6 }));
-  cur.popC = def.pops.map((p, i) => circ(p.x, p.y, 11, { kind: 'pop', id: i }));
-  cur.coreC = cur.open ? null : circ(def.core.x, def.core.y, CORE_R, { kind: 'core', e: .5 });
-  for (let i = 0; i < def.guards; i++) mover(6, { e: .8, px: 0, py: -200 });
+  clearWorld(); IB = bowl(48, 528, 22); const st = cur, gone = st.biome === 'HIVE' || st.biome === 'NEST';
+  st.lockC = st.locks.map((p, i) => gone && st.lit[i] ? null : circ(p.x, p.y, LOCK_R, { kind: st.biome === 'HIVE' ? 'cell' : 'lock', id: i, e: .6 }));
+  st.popC = st.pops.map((p, i) => circ(p.x, p.y, 11, { kind: 'pop', id: i }));
+  st.coreC = st.cores.map((c, i) => st.open ? null : circ(c.x, c.y, CORE_R, { kind: 'core', id: i, e: .5 }));
+  if (st.biome === 'VAULT') for (let i = 0; i < st.guards * 2; i++) mover(6, { e: .8, px: 0, py: -200 });
+  if (st.biome === 'MAW') mover(10, { e: .7, px: 0, py: -200 });
 }
-const mult = () => D.depth + 1;
-function guardAt(def, j, t) { const a = t * def.gSpeed + j * 6.2832 / def.guards, r = CORE_R + 19; return [def.core.x + Math.cos(a) * r, def.core.y + Math.sin(a) * r, -Math.sin(a) * r * def.gSpeed, Math.cos(a) * r * def.gSpeed]; }
-function dive(b) {
-  balls = []; caps.length = 0; G.mode = 'dive'; D.anim = { t: 0, dur: .95, outer: cur, inner: fresh(D.depth + 1) }; D.dives++;
-  addScore(1000 * mult(), cur.def.core.x, cur.def.core.y - 10, true, cur.def.acc);
-  tone(180, 1400, .9, 'sine', .2); noise(.9, .12, 'bandpass', 400, 4000, 2); vibrate(40);
+const mult = () => 1 + path.filter(s => s.cleared).length;
+// seconds until a table's first crack opens (the second and third follow at the same spacing). Deeper tables crack
+// sooner, and every fall weakens the whole thing, so a run can't go on for ever
+const TUNE = { c0: 30, cd: 2, ck: 1.5, cmin: 5, sites: 7, seal: 2 };
+const crackBase = d => clamp(TUNE.c0 - TUNE.cd * d - TUNE.ck * D.kicks, TUNE.cmin, 40);
+const litN = st => st.lit.filter(Boolean).length;
+function guardAt(st, j, t) { const c = st.cores[j % 2], n = st.guards, a = (j % 2 ? -1 : 1) * t * st.gSpeed + (j >> 1) * 6.2832 / n + j, r = CORE_R + 19, w = (j % 2 ? -1 : 1) * st.gSpeed; return [c.x + Math.cos(a) * r, c.y + Math.sin(a) * r, -Math.sin(a) * r * w, Math.cos(a) * r * w]; }
+function note(type, data) { D.log.push(Object.assign({ t: +G.time.toFixed(2), type, depth: D.depth, biome: cur.biome }, data)); }
+function dive(i) {
+  const into = inner(cur, i); into.via = i;
+  note('dive', { core: i, into: into.biome, cleared: cur.cleared, other: cur.cores[1 - i].biome });
+  balls = []; caps.length = 0; G.mode = 'dive'; D.anim = { t: 0, dur: .8, outer: cur, inner: into, ci: i }; D.dives++;
+  addScore(500 * (D.depth + 1) * mult(), cur.cores[i].x, cur.cores[i].y - 10, true, into.P.acc);
+  tone(180, 1400, .8, 'sine', .2); noise(.8, .12, 'bandpass', 400, 4000, 2); vibrate(40);
 }
 function kickedOut() {
-  balls = []; G.mode = 'rise'; D.anim = { t: 0, dur: .85, outer: fresh(D.depth - 1), inner: cur };
-  tone(900, 120, .8, 'sine', .2); noise(.6, .14, 'lowpass', 2000, 200); vibrate(60);
+  note('kick', {}); D.kicks++;
+  balls = []; G.mode = 'rise'; D.anim = { t: 0, dur: .7, outer: path[D.depth - 1], inner: cur, ci: cur.via };
+  tone(900, 120, .7, 'sine', .2); noise(.6, .14, 'lowpass', 2000, 200); vibrate(60);
 }
 function arrive() {
   const a = D.anim, down = G.mode === 'dive'; D.anim = null;
   if (down) {
-    D.depth++; cur = a.inner; lay(); if (D.depth > D.max) D.max = D.depth;
+    path.push(a.inner); D.depth = path.length - 1; cur = a.inner; lay(); if (D.depth > D.max) D.max = D.depth;
+    D.seen[cur.biome] = (D.seen[cur.biome] || 0) + 1;
+    cur.leaks.forEach((l, i) => { l.at = crackBase(cur.d) * (i + 1); });
     D.side ^= 1; const b = mkBall(D.side ? IB.x1 - 70 : IB.x0 + 70, IB.fy(IB.x0 + 70) - 40); balls = [b];   // it drops in by a side wall and rolls down the floor to a flipper
-    cap('LEVEL ' + D.depth + '   ×' + mult(), cur.def.acc, 1, 1.5); bell(523.25, .14, .6); bell(783.99, .12, .6, 'triangle', .08);
+    cap(cur.biome, cur.P.acc, 1, 1.7); cap(cur.B.line, '#f1f0ec', .42, 1.7); bell(523.25, .14, .6); bell(783.99, .12, .6, 'triangle', .08);
+    note('arrive', {});
   } else {
-    D.depth--; cur = a.outer; lay(); const c = cur.def.core;
-    const b = mkBall(c.x, c.y - CORE_R - BR - 2, c.x < CX ? 110 : -110, -300); balls = [b];                          // thrown back out of the core it went into
-    cap(D.depth === 0 ? 'KICKED OUT TO THE SURFACE' : 'KICKED OUT TO LEVEL ' + D.depth, '#f1f0ec', .8, 1.6); burst(c.x, c.y, 16, [cur.def.acc, '#ffffff'], 140, .5);
+    const gone = path.pop(); D.depth = path.length - 1; cur = a.outer; const c = cur.cores[gone.via]; c.n++; c.inner = null; do c.biome = cur.cand[cur.candI++ % cur.cand.length]; while (c.biome === cur.cores[1 - gone.via].biome);   // the table you fell out of is gone: that core holds a different one now
+    lay(); D.coolT = .9; for (const l of cur.leaks) if (cur.t >= l.at) l.open = true;   // it went on cracking while you were away
+    const sx = c.x < CX ? 1 : -1; balls = [mkBall(c.x, c.y, sx * 120, 150)];                                               // thrown back out of the core it went into
+    cap(D.depth === 0 ? 'KICKED OUT TO THE SURFACE' : 'KICKED OUT', '#f1f0ec', .8, 1.5); if (D.depth === 0) cap(cur.B.line, '#e5746a', .42, 1.5);
+    burst(c.x, c.y, 16, [cur.P.acc, '#ffffff'], 140, .5);
+    note('arrive', { up: true });
   }
   G.mode = 'play';
 }
+function clearLevel() {
+  const st = cur; st.cleared = true; D.clears++; note('clear', {});
+  st.leaks.forEach((l, i) => { if (l.open) burst(l.x, l.y, 8, [st.P.acc, '#ffffff'], 70, .5); l.open = false; l.at = st.t + crackBase(st.d) * TUNE.seal * (i + 1); });   // a cleared table is sound again: its cracks close, and new ones are slow to come
+  addScore(1500 * mult(), CX, 150, false); cap('CLEARED   ×' + mult(), st.P.acc, .9, 1.5);
+  [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => bell(f, .12, .5, 'triangle', i * .06)); vibrate(30);
+  for (const p of st.locks) burst(p.x, p.y, 5, [st.P.acc, '#ffffff'], 90, .5);
+}
+function openCores() {
+  const st = cur; st.open = true; st.relay = true; note('open', { lit: litN(st), of: st.lit.length });
+  cap('THE CORES ARE OPEN', st.P.acc, .8, 1.3); [523.25, 659.25, 783.99].forEach((f, i) => bell(f, .12, .5, 'triangle', i * .06));
+}
+function light(i, b) {
+  const st = cur, c = st.locks[i], m = mult(); st.lit[i] = true; if (st.lockC[i]) st.lockC[i].flash = .3;
+  const n = litN(st); addScore(200 * m, c.x, c.y - 4, true, st.P.acc); bell(392 * Math.pow(2, Math.min(n, 9) * 2 / 12), .16, .5); vibrate(12); burst(c.x, c.y, 6, [st.P.acc], 80, .35);
+  if (st.biome === 'NEST') {
+    st.relay = true; noise(.06, .25, 'highpass', 3000);
+    if (balls.length < 3 && b) { let dx = c.x - b.x, dy = c.y - b.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; balls.push(mkBall(c.x + dx * 4, c.y + dy * 4, dx * 140, dy * 140 - 160)); tone(300, 900, .18, 'sine', .16); note('hatch', {}); }
+  }
+  if (st.biome === 'BLACKOUT') st.glow[i] = 1;
+  if (!st.open && n >= st.need) openCores();
+  if (!st.cleared && st.lit.every((v, k) => v || !st.must[k])) clearLevel();
+}
 const GAME = {
-  bestKey: 'bruhball-lab-inside-best', bg: '#101014', sparks: ['#ffffff'],
-  build() { D.depth = START_DEPTH; cur = fresh(D.depth); lay(); Object.assign(NZ, { x: 486, y: 186, dx: -.6, dy: -.8, v0: 440, v1: 60 }); },
-  start() { D.max = START_DEPTH; D.anim = null; D.side = 0; D.dives = 0; this.build(); serve(); },
-  drain(b) { if (D.depth > 0) kickedOut(); else { SFX.drain(); vibrate(60); gameOver(D.max === 0 ? 'surface' : 'level ' + D.max); } },
-  onCirc(b, c, vn) {
-    const m = mult(), def = cur.def;
-    if (c.kind === 'lock') {
-      if (cur.lit[c.id]) { addScore(10 * m, c.x, c.y, false); tone(300, 200, .05, 'triangle', .08); return; }
-      cur.lit[c.id] = true; c.flash = .3; const n = cur.lit.filter(Boolean).length; addScore(200 * m, c.x, c.y - 4, true, def.acc); bell(392 * Math.pow(2, n * 2 / 12), .16, .5); vibrate(12); burst(c.x, c.y, 6, [def.acc], 80, .35);
-      if (n === cur.lit.length) { cur.open = true; cur.relay = true; cap('THE CORE IS OPEN', def.acc, .9, 1.4); [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => bell(f, .12, .5, 'triangle', i * .06)); }
-    } else if (c.kind === 'pop') { c.flash = .2; addScore(50 * m, c.x, c.y, false); tone(300, 120, .09, 'square', .1); noise(.05, .2, 'bandpass', 1800, 900, 2); vibrate(8); }
-    else if (c.kind === 'core') { if (vn < -60) { c.flash = .25; D.hintT = .7; addScore(25 * m, c.x, c.y, false); tone(110, 70, .14, 'sine', .3); } }
+  bestKey: 'bruhball-lab-inside2-best', bg: '#101014', sparks: ['#ffffff'], seed: 0,
+  build() { D.seed = this.seed || 1; const s = makeLevel('SURFACE', 0, 's', []); s.open = true; path = [s]; cur = s; D.depth = 0; lay(); },
+  start() {
+    D.seed = this.seed || ((Date.now() % 2147483647) | 1); Object.assign(D, { max: 2, anim: null, side: 0, dives: 0, coolT: 0, seen: {}, log: [], clears: 0, kicks: 0 });
+    const s = makeLevel('SURFACE', 0, 's', []); s.open = true; path = [s]; cur = s; D.depth = 0; lay(); s.leaks.forEach((l, i) => { l.at = crackBase(0) * (i + 1); });
+    // a run opens two levels in, on the dive into the second: the first table is above you, open, for when you are kicked out
+    const one = inner(s, 0); one.via = 0; one.open = true; one.leaks.forEach((l, i) => { l.at = crackBase(1) * (i + 1); }); path.push(one); cur = one; D.depth = 1; lay();
+    const into = inner(one, 0); into.via = 0; balls = []; G.mode = 'dive'; D.anim = { t: 0, dur: .8, outer: one, inner: into, ci: 0 };
+    tone(180, 1400, .8, 'sine', .2);
   },
-  onMover(b, m, vn) { if (vn < -60) { tone(240, 160, .06, 'square', .08); } },
-  sub(dt, i) { const def = cur.def; for (let j = 0; j < def.guards; j++) { const p = guardAt(def, j, G.time + i * dt); RS.ex.bb_set_mover(j, p[0], p[1], p[2], p[3]); } },
+  drain(b, leak) {
+    const i = balls.indexOf(b); if (i >= 0) balls.splice(i, 1);
+    if (leak) note('leak', { last: !balls.length });
+    if (balls.length) { tone(420, 200, .25, 'sawtooth', .06); return; }
+    if (D.depth > 0) kickedOut(); else { SFX.drain(); vibrate(60); gameOver('level ' + D.max + ' · ' + Object.keys(D.seen).length + (Object.keys(D.seen).length === 1 ? ' biome' : ' biomes')); }
+  },
+  onCirc(b, c, vn) {
+    const m = mult(), st = cur;
+    if (c.kind === 'lock') {
+      if (st.lit[c.id]) { if (vn > -60) return; addScore(10 * m, c.x, c.y, false); tone(300, 200, .05, 'triangle', .08); if (st.glow) st.glow[c.id] = 1; return; }
+      light(c.id, b);
+    } else if (c.kind === 'cell') {
+      if (st.lit[c.id] || vn > -30) return;
+      if (--st.hp[c.id] > 0) { c.flash = .2; addScore(20 * m, c.x, c.y, false); tone(500, 300, .06, 'square', .08); return; }
+      st.relay = true; noise(.07, .22, 'highpass', 2600); tone(700, 240, .09, 'triangle', .12); light(c.id, b);
+    } else if (c.kind === 'pop') {
+      if (vn > -20) return; c.flash = .2; addScore(50 * m, c.x, c.y, false); tone(300, 120, .09, 'square', .1); noise(.05, .2, 'bandpass', 1800, 900, 2); vibrate(8);
+      if (st.biome === 'FLUME' && st.valveT <= 0) { st.dir = -st.dir; st.valveT = .5; noise(.5, .16, 'bandpass', 500, 1600, 1.5); note('valve', {}); }
+      if (st.biome === 'BLACKOUT') { st.flash = 3; bell(1568, .1, .8); }
+    } else if (c.kind === 'core') { if (vn < -60) { c.flash = .25; addScore(25 * m, c.x, c.y, false); tone(110, 70, .14, 'sine', .3); } }
+  },
+  onMover(b, mv, vn) {
+    if (vn > -60) return; const st = cur;
+    if (st.biome === 'MAW') {
+      const w = st.maw; if (w.sleep) return; const saved = w.chew > 0;
+      w.stun = 7; w.chew = 0; w.tgt = -1; addScore((saved ? 400 : 150) * mult(), w.x, w.y - 8, true, st.P.acc); tone(160, 60, .25, 'sawtooth', .14); noise(.12, .2, 'lowpass', 900, 200); vibrate(18); burst(w.x, w.y, 8, [st.P.acc, '#ffffff'], 110, .4);
+    } else tone(240, 160, .06, 'square', .08);
+  },
+  sub(dt, i) {
+    const st = cur;
+    if (st.biome === 'VAULT') for (let j = 0; j < st.guards * 2; j++) { const p = guardAt(st, j, st.t + i * dt); RS.ex.bb_set_mover(j, p[0], p[1], p[2], p[3]); }
+    else if (st.biome === 'MAW') {
+      const w = st.maw; w.vx = w.vy = 0;
+      if (w.stun > 0) w.stun -= dt;
+      else if (!w.sleep) {
+        if (w.tgt < 0 || !st.lit[w.tgt]) { w.tgt = -1; w.chew = 0; let best = 1e9; st.lit.forEach((on, k) => { if (!on) return; const d2 = Math.hypot(st.locks[k].x - w.x, st.locks[k].y - w.y); if (d2 < best) { best = d2; w.tgt = k; } }); }
+        const T = w.tgt >= 0 ? st.locks[w.tgt] : { x: W / 2 + Math.sin(st.t * .5) * 130, y: 112 + Math.sin(st.t * .83) * 34 };
+        const dx = T.x - w.x, dy = T.y - w.y, l = Math.hypot(dx, dy), reach = w.tgt >= 0 ? LOCK_R + 9 : 2;
+        if (l > reach) { const sp = w.tgt >= 0 ? w.speed : w.speed * .6; w.vx = dx / l * sp; w.vy = dy / l * sp; w.x += w.vx * dt; w.y += w.vy * dt; w.face = Math.atan2(dy, dx); w.chew = 0; }
+        else if (w.tgt >= 0) { w.chew += dt; if (w.chew > 2.2) { st.lit[w.tgt] = false; w.chew = 0; note('eaten', {}); tone(140, 50, .3, 'square', .12); noise(.2, .2, 'lowpass', 500, 120); burst(T.x, T.y, 6, [st.P.dim, st.P.acc], 60, .4); w.tgt = -1; } }
+      }
+      RS.ex.bb_set_mover(0, w.x, w.y, w.vx, w.vy);
+    } else if (st.biome === 'FLUME') { const y0 = st.B.band[0], y1 = st.B.band[1]; for (const b of balls) if (!b.hold && b.y > y0 && b.y < y1) b.vx += st.dir * st.acc * dt; }
+  },
   step(dt) {
     if (G.mode === 'title' || G.mode === 'over') return;
-    if (D.hintT > 0) D.hintT -= dt;
-    if (cur.relay) { cur.relay = false; lay(); }                       // the core just opened: it is a hole now, not a bumper
+    if (D.coolT > 0) D.coolT -= dt;
+    const st = cur;
+    if (st.relay) { st.relay = false; lay(); }                       // something left the table (the cores opened, a cell broke, an egg hatched)
     if (D.anim) { D.anim.t += dt; if (D.anim.t >= D.anim.dur) arrive(); return; }
-    if (G.mode === 'play' && cur.open) for (const b of balls) if (Math.hypot(b.x - cur.def.core.x, b.y - cur.def.core.y) < CORE_R - 2) { dive(b); break; }
-  },
-  // one whole table, drawn at any size. rec: how many tables-inside-tables to draw in its core
-  drawLevel(st, rec, isLive) {
-    const def = st.def, c = def.core;
-    poly(IB.floor, def.floor); for (const p of IB.lines) line(p, 6, def.wall);
-    g.globalAlpha = .07; txt(def.d === 0 ? '0' : String(def.d), CX, 196, 120, def.acc, 'center', FONT); g.globalAlpha = 1;
-    def.pops.forEach((p, i) => { const fl = isLive && st.popC[i] ? Math.max(0, st.popC[i].flash) / .2 : 0; disc(p.x, p.y, 11 + fl * 2, fl > 0 ? '#ffffff' : def.dim); ring(p.x, p.y, 10, 1.6, def.wall); });
-    def.locks.forEach((p, i) => { const lit = st.lit[i], blink = isLive && !lit && D.hintT > 0 && (G.time * 10 | 0) % 2; disc(p.x, p.y, LOCK_R, lit ? def.acc : blink ? def.wall : def.dim); ring(p.x, p.y, LOCK_R - .8, 1.6, lit ? '#ffffff' : def.acc); });
-    // the core: a window onto the table inside it
-    disc(c.x, c.y, CORE_R, '#0b0b0e');
-    if (rec > 0) {
-      const inner = fresh(def.d + 1);
-      g.save(); g.beginPath(); g.arc(c.x, c.y, CORE_R - 1, 0, 6.2832); g.clip();
-      g.fillStyle = inner.def.bg; g.fillRect(c.x - CORE_R, c.y - CORE_R, 2 * CORE_R, 2 * CORE_R);
-      g.translate(c.x, c.y); g.scale(MINI, MINI); g.translate(-MID.x, -MID.y);
-      GAME.drawLevel(inner, rec - 1, false); g.restore();
-      if (!st.open) { g.globalAlpha = .55; disc(c.x, c.y, CORE_R - 1, '#0b0b0e'); g.globalAlpha = 1; }
+    for (const s of path) s.t += dt;   // every table you are inside of goes on ageing, not just this one
+    if (st.biome === 'MAW' && st.cleared) st.maw.sleep = true;
+    if (st.biome === 'FLUME' && st.valveT > 0) st.valveT -= dt;
+    if (st.biome === 'BLACKOUT') { if (st.flash > 0) st.flash -= dt; }
+    for (const l of st.leaks) if (!l.open && st.t >= l.at) { l.open = true; note('crack', {}); noise(.35, .22, 'lowpass', 900, 90); tone(90, 40, .4, 'sawtooth', .12); burst(l.x, l.y, 10, [st.P.wall, '#0b0b0e'], 90, .5); vibrate(20); }
+    if (G.mode === 'play') {
+      for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) pair(balls[i], balls[j]);
+      for (const b of balls.slice()) { const l = st.leaks.find(l => l.open && Math.hypot(b.x - l.x, b.y - l.y) < LEAK_R - 3); if (l) { burst(l.x, l.y, 8, ['#ffffff', st.P.wall], 100, .4); GAME.drain(b, true); if (G.mode !== 'play') return; } }
+      if (st.open && D.coolT <= 0) for (const b of balls) { const i = st.cores.findIndex(c => Math.hypot(b.x - c.x, b.y - c.y) < CORE_R - 2); if (i >= 0) { dive(i); break; } }
     }
-    const fl = isLive && st.coreC ? Math.max(0, st.coreC.flash) / .25 : 0;
-    ring(c.x, c.y, CORE_R - .8, st.open ? 2.2 + Math.sin(G.time * 7) * .7 : 1.8, st.open ? '#ffffff' : fl > 0 ? '#ffffff' : def.acc);
-    if (!st.open) { const K = st.lit.length; for (let i = 0; i < K; i++) { const a = -1.5708 + (i - (K - 1) / 2) * .5; disc(c.x + Math.cos(a) * (CORE_R + 6), c.y + Math.sin(a) * (CORE_R + 6), 1.8, st.lit[i] ? def.acc : def.dim); } }
-    if (isLive) for (let j = 0; j < def.guards; j++) { const p = guardAt(def, j, G.time); disc(p[0], p[1], 6, def.wall); disc(p[0], p[1], 2.5, def.floor); }
-    else for (let j = 0; j < def.guards; j++) { const p = guardAt(def, j, 0); disc(p[0], p[1], 6, def.wall); }
-    if (isLive) { if (G.mode === 'serve') drawLauncher(def.wall, def.acc); drawFlippers('#f1f0ec'); }
+  },
+  // how well you can see a spot (BLACKOUT only): the ball's own light, the targets you lit, the lamp
+  vis(st, x, y) {
+    let v = st.flash > 0 ? Math.min(1, st.flash / .8) : 0;
+    for (const b of balls) v = Math.max(v, 1 - Math.hypot(x - b.x, y - b.y) / 92);
+    st.locks.forEach((p, i) => { if (st.lit[i]) v = Math.max(v, .9 - Math.hypot(x - p.x, y - p.y) / 64); });
+    return clamp(v, 0, 1);
+  },
+  // one whole table, drawn at any size. rec: how many tables-inside-tables to draw in its cores
+  drawLevel(st, rec, isLive) {
+    const P = st.P, dark = st.biome === 'BLACKOUT', V = dark ? (isLive ? (x, y) => GAME.vis(st, x, y) : () => .3) : null, A = (x, y, lo = 0) => V ? Math.max(lo, V(x, y)) : 1;
+    poly(IB.floor, P.floor);
+    if (dark && isLive) {   // pools of light on the floor
+      const pool = (x, y, r, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `hsla(${st.B.hue},40%,60%,${a})`); gr.addColorStop(1, `hsla(${st.B.hue},40%,60%,0)`); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill(); };
+      g.save(); g.beginPath(); g.moveTo(IB.floor[0][0], IB.floor[0][1]); for (const p of IB.floor) g.lineTo(p[0], p[1]); g.closePath(); g.clip();
+      for (const b of balls) pool(b.x, b.y, 92, .16); st.locks.forEach((p, i) => { if (st.lit[i]) pool(p.x, p.y, 60, .13); });
+      if (st.flash > 0) { g.globalAlpha = Math.min(1, st.flash / .8) * .12; g.fillStyle = P.acc; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+      g.restore();
+    }
+    if (st.biome === 'FLUME') {   // the current: a band of water, and streaks that run the way it runs
+      const y0 = st.B.band[0], y1 = st.B.band[1]; g.globalAlpha = .13; g.fillStyle = P.acc; g.fillRect(IB.x0, y0, IB.x1 - IB.x0, y1 - y0); g.globalAlpha = 1;
+      const span = IB.x1 - IB.x0 - 30, tt = isLive ? st.t : 0;
+      for (let k = 0; k < 22; k++) { const yy = y0 + 4 + (k * 37 % 22) / 22 * (y1 - y0 - 8), sp = 90 + (k * 53 % 60), x = IB.x0 + 6 + ((((k * 97.3 + st.dir * tt * sp) % span) + span) % span); g.globalAlpha = .25 + (k % 3) * .12; line([[x, yy], [x + 16 * st.dir, yy]], 1.4, P.acc); }
+      g.globalAlpha = 1;
+    }
+    g.globalAlpha = .07; txt(String(st.d), CX, 196, 120, P.acc, 'center', FONT); g.globalAlpha = 1;
+    for (const l of st.leaks) {   // a crack spreads for a few seconds, then it is a hole
+      const k = l.open ? 1 : clamp((st.t - (l.at - CRACK_T)) / CRACK_T, 0, 1); if (k <= 0) continue;
+      g.globalAlpha = A(l.x, l.y, .3);
+      for (let j = 0; j < 5; j++) { const a = l.a + j * 1.2566 + Math.sin(j * 7.3) * .3, r1 = (l.open ? LEAK_R + 5 : 3) + k * (7 + (j * 37 % 5)), mid = r1 * .55, a2 = a + (j % 2 ? .35 : -.35); line([[l.x, l.y], [l.x + Math.cos(a2) * mid, l.y + Math.sin(a2) * mid], [l.x + Math.cos(a) * r1, l.y + Math.sin(a) * r1]], 1.3, l.open ? '#050507' : '#e5746a'); }
+      if (l.open) { disc(l.x, l.y, LEAK_R, '#050507'); ring(l.x, l.y, LEAK_R - .6, 1.5, '#e5746a'); }
+      g.globalAlpha = 1;
+    }
+    if (V) { for (const pl of IB.lines) for (let i = 0; i + 1 < pl.length; i++) { const a = pl[i], b = pl[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 22)); for (let k = 0; k < n; k++) { const p0 = [lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n)], p1 = [lerp(a[0], b[0], (k + 1) / n), lerp(a[1], b[1], (k + 1) / n)]; g.globalAlpha = A((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, .1); line([p0, p1], 6, P.wall); } } g.globalAlpha = 1; }
+    else for (const p of IB.lines) line(p, 6, P.wall);
+    st.pops.forEach((p, i) => { const fl = isLive && st.popC && st.popC[i] ? Math.max(0, st.popC[i].flash) / .2 : 0; g.globalAlpha = A(p.x, p.y, dark ? .22 : 0); disc(p.x, p.y, 11 + fl * 2, fl > 0 ? '#ffffff' : P.dim); ring(p.x, p.y, 10, 1.6, P.wall);
+      if (st.biome === 'FLUME') { line([[p.x - 5 * st.dir, p.y - 4], [p.x + 4 * st.dir, p.y], [p.x - 5 * st.dir, p.y + 4]], 1.8, P.acc); }
+      if (dark) disc(p.x, p.y, 3.5, P.acc); });
+    g.globalAlpha = 1;
+    st.locks.forEach((p, i) => {
+      const lit = st.lit[i], fl = isLive && st.lockC && st.lockC[i] ? Math.max(0, st.lockC[i].flash) : 0;
+      if (st.biome === 'HIVE') { if (lit) return; const hx = []; for (let k = 0; k < 6; k++) hx.push([p.x + Math.cos(k * 1.0472) * 9.6, p.y + Math.sin(k * 1.0472) * 9.6]); poly(hx, fl > 0 ? '#ffffff' : st.must[i] ? P.acc : P.dim); line(hx.concat([hx[0]]), 1.5, st.must[i] ? '#ffffff' : P.acc); if (st.hp[i] > 1) disc(p.x, p.y, 3.2, P.acc); return; }
+      if (st.biome === 'NEST') { if (lit) return; disc(p.x, p.y, LOCK_R, '#e9e4d2'); disc(p.x - 2.5, p.y - 3, 2, P.acc); disc(p.x + 3, p.y + 1.5, 1.4, P.acc); disc(p.x - 1, p.y + 4, 1.1, P.acc); return; }
+      g.globalAlpha = A(p.x, p.y, lit ? 1 : 0); disc(p.x, p.y, LOCK_R, lit ? P.acc : P.dim); ring(p.x, p.y, LOCK_R - .8, 1.6, lit ? '#ffffff' : P.acc); g.globalAlpha = 1;
+    });
+    // the cores: each a window onto the table inside it
+    st.cores.forEach((c, i) => {
+      const fl = isLive && st.coreC && st.coreC[i] ? Math.max(0, st.coreC[i].flash) / .25 : 0;
+      g.globalAlpha = A(c.x, c.y, .45); disc(c.x, c.y, CORE_R, '#0b0b0e');
+      if (rec > 0) {
+        const inn = inner(st, i), IP = inn.P;
+        g.save(); g.beginPath(); g.arc(c.x, c.y, CORE_R - 1, 0, 6.2832); g.clip();
+        g.fillStyle = IP.bg; g.fillRect(c.x - CORE_R, c.y - CORE_R, 2 * CORE_R, 2 * CORE_R);
+        g.translate(c.x, c.y); g.scale(MINI, MINI); g.translate(-MID.x, -MID.y);
+        GAME.drawLevel(inn, rec - 1, false); g.restore();
+        g.globalAlpha = A(c.x, c.y, .45); disc(c.x, c.y, CORE_R - 1, `hsla(${inn.B.hue},${inn.B.sat === 0 ? 0 : 70}%,${st.open ? 55 : 22}%,${st.open ? .28 : .6})`);
+        ring(c.x, c.y, CORE_R - .8, st.open ? 2.2 + Math.sin(G.time * 7 + i * 2) * .7 : 1.8, fl > 0 ? '#ffffff' : st.open ? '#ffffff' : IP.acc);
+        if (st.open) ring(c.x, c.y, CORE_R - 4, 1.4, IP.acc);
+        txt(inn.biome, c.x, c.y + (st.biome === 'HIVE' ? 0 : CORE_R + 9), st.biome === 'HIVE' ? 6.5 : 8, st.biome === 'HIVE' ? '#ffffff' : IP.acc, 'center');
+      } else ring(c.x, c.y, CORE_R - .8, 1.8, st.open ? '#ffffff' : P.acc);
+      if (!st.open) { const K = st.need, n = Math.min(K, litN(st)); for (let k = 0; k < K; k++) { const a = -1.5708 + (k - (K - 1) / 2) * .5; disc(c.x + Math.cos(a) * (CORE_R + 6), c.y + Math.sin(a) * (CORE_R + 6), 1.8, k < n ? P.acc : P.dim); } }
+      g.globalAlpha = 1;
+    });
+    if (st.biome === 'VAULT') for (let j = 0; j < st.guards * 2; j++) { const p = guardAt(st, j, isLive ? st.t : 0); disc(p[0], p[1], 6, P.wall); if (isLive) disc(p[0], p[1], 2.5, P.floor); }
+    if (st.biome === 'MAW') {
+      const w = st.maw, out = w.stun > 0 || w.sleep, bite = w.chew > 0 ? .25 + .25 * Math.sin(st.t * 22) : out ? .04 : .5 + .2 * Math.sin(st.t * 6);
+      g.save(); g.translate(w.x, w.y); g.rotate(w.face); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 10, bite, 6.2832 - bite); g.closePath(); g.fillStyle = out ? P.dim : P.acc; g.fill(); g.lineWidth = 1.5; g.strokeStyle = out ? P.wall : '#ffffff'; g.stroke();
+      disc(2, -5, 1.6, out ? P.wall : '#16161a'); g.restore();
+      if (w.stun > 0 && !w.sleep && isLive) { g.beginPath(); g.arc(w.x, w.y, 13.5, -1.5708, -1.5708 + 6.2832 * Math.min(1, w.stun / 7)); g.lineWidth = 1.2; g.strokeStyle = P.wall; g.stroke(); }
+    }
+    if (isLive) drawFlippers('#f1f0ec');
     else { const keep = FLIP.map(f => f.a); FLIP.forEach(f => { f.a = f.rest; }); drawFlippers('#f1f0ec'); FLIP.forEach((f, i) => { f.a = keep[i]; }); }
   },
   draw() {
     const a = D.anim;
-    if (!a) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = cur.def.bg; g.fillRect(0, 0, devW, devH); g.restore(); this.drawLevel(cur, 1, true); for (const b of balls) drawBall(b); }
+    if (!a) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = cur.P.bg; g.fillRect(0, 0, devW, devH); g.restore(); this.drawLevel(cur, 1, true); for (const b of balls) drawBall(b); }
     else {
       // the dive: the camera falls into the core until the table inside it fills the screen (a kick-out is the same, backwards)
       let e = clamp(a.t / a.dur, 0, 1); e = e * e * (3 - 2 * e); if (G.mode === 'rise') e = 1 - e;
-      const co = a.outer.def.core, ci = MID, s = Math.pow(MINI, 1 - e), k = s / MINI, ax = lerp(co.x, ci.x, e), ay = lerp(co.y, ci.y, e);
-      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = a.outer.def.bg; g.fillRect(0, 0, devW, devH); g.restore();
-      const openWas = a.outer.open; a.outer.open = true;
+      const co = a.outer.cores[a.ci], ci = MID, s = Math.pow(MINI, 1 - e), k = s / MINI, ax = lerp(co.x, ci.x, e), ay = lerp(co.y, ci.y, e);
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = a.outer.P.bg; g.fillRect(0, 0, devW, devH); g.restore();
       g.save(); g.translate(ax, ay); g.scale(k, k); g.translate(-co.x, -co.y); this.drawLevel(a.outer, 0, false); g.restore();
-      a.outer.open = openWas;
-      g.save(); g.beginPath(); g.arc(ax, ay, (CORE_R - 1) * k * (1 + 2.5 * e * e * e), 0, 6.2832); g.clip();
-      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = a.inner.def.bg; g.fillRect(0, 0, devW, devH); g.restore();
-      g.translate(ax, ay); g.scale(s, s); g.translate(-ci.x, -ci.y); this.drawLevel(a.inner, 1, false); g.restore();
-      ring(ax, ay, (CORE_R - 1) * k * (1 + 2.5 * e * e * e), 2, '#ffffff');
+      const rr = (CORE_R - 1) * k * (1 + 2.5 * e * e * e);
+      g.save(); g.beginPath(); g.arc(ax, ay, rr, 0, 6.2832); g.clip();
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = a.inner.P.bg; g.fillRect(0, 0, devW, devH); g.restore();
+      g.translate(ax, ay); g.scale(s, s); g.translate(-ci.x, -ci.y); this.drawLevel(a.inner, 0, false); g.restore();
+      ring(ax, ay, rr, 2, '#ffffff');
     }
     if (!live()) return;
-    const def = cur.def;
+    const P = cur.P;
+    if (D.kicks) txt('FALLS ' + D.kicks, 52, 10, 7, '#8d8c97');
     txt('SCORE', 52, H - 40, 7, '#8d8c97'); txt(G.score.toLocaleString('en-US'), 52, H - 22, 20, '#f1f0ec', 'left', FONT);
-    txt(D.depth === 0 ? 'THE SURFACE' : 'LEVEL ' + D.depth + ' IN', W - 52, H - 40, 7, '#8d8c97', 'right');
-    // one ring for every level you are inside
-    for (let i = 0; i <= Math.min(D.depth, 9); i++) ring(W - 64, H - 20, 2 + i * 1.6, .9, i === D.depth ? def.acc : '#5a5a66');
-    txt('×' + mult(), W - 86, H - 20, 16, '#f1f0ec', 'right', FONT);
-    if (D.depth === 0 && G.mode === 'play') txt('no way out from here: a drain ends the run', CX, 10, 8, '#b9b8c2', 'center');
-    drawServeHint();
+    txt(D.depth === 0 ? 'THE SURFACE' : 'LEVEL ' + D.depth + ' · ' + cur.biome, W - 52, H - 40, 7, '#8d8c97', 'right');
+    txt('×' + mult(), W - 52, H - 22, 20, '#f1f0ec', 'right', FONT);
+    // the way down so far: one mark for every table you are inside of, filled if you cleared it (each filled one is +1 on the multiplier)
+    const n = path.length, x0 = CX - (n - 1) * 7;
+    path.forEach((s, i) => { const x = x0 + i * 14, y = 10; if (i) line([[x - 10, y], [x - 4, y]], 1, '#5a5a66'); if (s.cleared) disc(x, y, 4, s.P.acc); else ring(x, y, 3.4, 1.4, s.P.acc); if (i === n - 1) ring(x, y, 6.2, .9, '#f1f0ec'); });
   },
-  stats() { return { depth: D.depth, max: D.max, dives: D.dives, open: cur.open, lit: cur.lit.filter(Boolean).length + '/' + cur.lit.length }; },
+  stats() { return { depth: D.depth, max: D.max, dives: D.dives, kicks: D.kicks, clears: D.clears, mult: mult(), biome: cur.biome, seen: Object.assign({}, D.seen), open: cur.open, lit: litN(cur) + '/' + cur.lit.length, seed: D.seed }; },
+  // for the bots (tools/lab2-inside-sim.js): what there is to aim at right now
+  botInfo() { const st = cur; return { biome: st.biome, depth: D.depth, open: st.open, cleared: st.cleared, cool: D.coolT > 0, cores: st.cores.map(c => ({ x: c.x, y: c.y, biome: c.biome })), targets: st.locks.filter((p, i) => !st.lit[i]), maw: st.maw && !st.maw.sleep && st.maw.stun <= 0 ? { x: st.maw.x, y: st.maw.y } : null, log: D.log, ev: G.evN }; },
 };
+function pair(a, b) {
+  const io = RS.io; io[0] = a.x; io[1] = a.y; io[2] = a.vx; io[3] = a.vy; io[4] = a.r; io[5] = b.x; io[6] = b.y; io[7] = b.vx; io[8] = b.vy; io[9] = b.r;
+  const vn = RS.ex.bb_pair(); if (vn === 0) return;
+  a.x = io[0]; a.y = io[1]; a.vx = io[2]; a.vy = io[3]; b.x = io[5]; b.y = io[6]; b.vx = io[7]; b.vy = io[8];
+  if (vn < -250) tone(900, 700, .03, 'triangle', .06 * Math.min(1, -vn / 900));
+}
 
 /* ================= LAB CHASSIS, part two: input, the core, the loop, the menus ================= */
 G.best = +(lsGet(GAME.bestKey) || 0) || 0;
@@ -480,10 +669,10 @@ function stepBall(b, dt) {
   const E = RS.ev;
   for (let k = 0; k < n; k++) {
     const o = k * 8, type = E[o], i = E[o + 1], vn = E[o + 2];
-    if (type === EV_FLIP) { if (vn < -420 && Math.abs(FLIP[i].w) > 1) { const v = Math.min(1, -vn / 1200); SFX.thock(v); vibrate(6 + 14 * v); burst(E[o + 5], E[o + 6], 4, GAME.sparks || ['#ffffff'], 60, .25); } }
+    if (type === EV_FLIP) { if (vn < -420 && Math.abs(FLIP[i].w) > 1) { G.evN++; const v = Math.min(1, -vn / 1200); SFX.thock(v); vibrate(6 + 14 * v); burst(E[o + 5], E[o + 6], 4, GAME.sparks || ['#ffffff'], 60, .25); } }
     else if (type === EV_SEG) { if (!segs[i]) continue; if (vn < -260 && G.time - wallT > .05) { wallT = G.time; SFX.wall(Math.min(1, -vn / 900)); } if (GAME.onSeg) GAME.onSeg(b, segs[i], vn, E[o + 3], E[o + 4]); }
-    else if (type === EV_CIRC) { if (circs[i] && GAME.onCirc) GAME.onCirc(b, circs[i], vn, E[o + 3], E[o + 4]); }
-    else if (type === EV_MOVER) { if (movers[i] && GAME.onMover) GAME.onMover(b, movers[i], vn, E[o + 3], E[o + 4]); }
+    else if (type === EV_CIRC) { if (vn < -40) G.evN++; if (circs[i] && GAME.onCirc) GAME.onCirc(b, circs[i], vn, E[o + 3], E[o + 4]); }
+    else if (type === EV_MOVER) { if (vn < -40) G.evN++; if (movers[i] && GAME.onMover) GAME.onMover(b, movers[i], vn, E[o + 3], E[o + 4]); }
   }
 }
 let wallT = -9;
@@ -496,7 +685,7 @@ function launch(p) {
   if (GAME.launched) GAME.launched(b, p);
 }
 function startGame() {
-  G.score = 0; G.time = 0; G.steps = 0; G.paused = false; G.hint = 1; parts.length = floats.length = caps.length = 0; acc = 0; fxSeed = 1;
+  G.score = 0; G.time = 0; G.steps = 0; G.evN = 0; G.paused = false; G.hint = 1; parts.length = floats.length = caps.length = 0; acc = 0; fxSeed = 1;
   for (const f of FLIP) { f.a = f.rest; f.w = 0; } prevL = prevR = prevP = false; ptrs.clear(); keys.L = keys.R = keys.P = false;
   show(null); GAME.start();
 }
@@ -562,7 +751,7 @@ function togglePause() {
   G.paused = !G.paused; ptrs.clear(); keys.L = keys.R = keys.P = false;
   show(G.paused ? 'pause' : null); if (G.paused) $('#resumeBtn').focus();
 }
-function toTitle() { G.paused = false; G.mode = 'title'; balls = []; $('#bestTitle').textContent = G.best.toLocaleString('en-US'); show('title'); }
+function toTitle() { G.paused = false; G.mode = 'title'; balls = []; D.anim = null; GAME.build(); $('#bestTitle').textContent = G.best.toLocaleString('en-US'); show('title'); }
 $('#playBtn').addEventListener('click', () => { audioOn(); startGame(); });
 $('#againBtn').addEventListener('click', () => { audioOn(); startGame(); });
 $('#resumeBtn').addEventListener('click', () => togglePause());
@@ -617,5 +806,5 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 /* test hook for the headless smoke test (tools/lab-smoke.js) */
-window.__LAB = { G, GAME, get balls() { return balls; }, FLIP, keys, update, render, startGame, toTitle, STEP, W, H, NZ, segs, circs, resize, launch, mkBall };
+window.__LAB = { G, GAME, D, TUNE, BIOMES, POOL, get path() { return path; }, get cur() { return cur; }, makeLevel, lay, setLevel(st) { st.via = 0; path = [path[0], st]; cur = st; D.depth = 1; D.anim = null; lay(); G.mode = 'play'; balls = []; }, get balls() { return balls; }, FLIP, keys, update, render, startGame, toTitle, STEP, W, H, NZ, segs, circs, resize, launch, mkBall };
 </script>
