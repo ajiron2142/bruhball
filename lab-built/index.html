@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bruhball">
+<meta name="theme-color" content="#15151a">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>Bruhball Lab: BUILT AGAINST YOU</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap">
+<style>
+/* LAB PROTOTYPE: BUILT AGAINST YOU. Not pinball. Arena survival: you shoot by yourself, drag to walk, tap an enemy to
+   swap bodies with it. It gets your old body, upgrades and all, and hunts you with them. Self-contained: one page, own
+   code. Card styles are the core table's (via lab-inside). Plays in any box: the field is cut to the screen's shape when
+   a run starts, and turned or scaled if the box changes. */
+:root{
+  --ink:#15151a; --panel:#2a2a31; --line:#4a4a55; --text:#f1f0ec; --muted:#b9b8c2; --toy:#6fb7ff; --hot:#e0b84a;
+  --display:'Anton', Impact, 'Arial Black', sans-serif; --ui:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:hidden}
+#stage{position:fixed;inset:0;background:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#cv{display:block;width:100%;height:100%}
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  padding-block:calc(env(safe-area-inset-top,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 16px);
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));
+  font-family:var(--ui);touch-action:manipulation;overflow-y:auto;box-sizing:border-box;background:rgba(16,16,20,.78)}
+.brand{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--toy);font-weight:600}
+.brand h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(44px,11vw,84px);line-height:.95;letter-spacing:.02em;color:var(--text)}
+.brand p{margin:0;font-size:15px;color:var(--muted);max-width:34ch;text-wrap:balance;line-height:1.4}
+.card{width:100%;max-width:420px;box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-family:var(--display);font-weight:400;font-size:30px;letter-spacing:.02em;text-wrap:balance}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1 1 auto;font-family:var(--ui);font-weight:600;font-size:16px;color:#16161a;background:var(--text);border:0;border-radius:8px;min-height:46px;padding:8px 14px;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.btn:active{transform:translateY(1px)}
+.btn.dim{background:#3a3a44;color:var(--text);font-weight:400;font-size:15px;min-height:42px}
+.btn:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.help{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.35;color:var(--muted)}
+.help b{color:var(--text);font-weight:600}
+.stat{display:flex;justify-content:space-between;font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat span:last-child{color:var(--text);font-weight:600}
+.note{font-size:13px;color:var(--muted);margin:0;text-wrap:pretty}
+.keys{font-size:12px;color:#8d8c97}
+@media (hover:none){ .keys{display:none} }
+@media (orientation:landscape) and (max-height:520px){
+  .overlay{flex-direction:row;gap:24px;align-items:center}
+  .brand{flex:1 1 0;max-width:300px}
+  .brand h1{font-size:clamp(36px,11vh,58px)}
+  .card{max-height:calc(100dvh - 24px);overflow-y:auto;padding:12px;gap:9px;max-width:400px}
+  .help li.more{display:none}
+  .btn{min-height:40px;font-size:15px;padding:6px 12px}
+  .card h2{font-size:24px}
+}
+[hidden]{display:none!important}
+.btn.alt{background:var(--toy);color:#16161a}
+.sect{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin:2px 0 -4px}
+a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.grid .btn{min-width:0;font-size:15px;min-height:40px;padding:6px 4px}
+@media (orientation:landscape) and (max-height:520px){
+  .card{gap:7px;padding:10px 12px}
+  .help{font-size:13px;gap:3px}
+  .stat{font-size:15px}
+  .card .btn{min-height:38px;font-size:17px;padding:4px 10px}
+  .grid .btn,.card a.btn{min-height:32px;font-size:13px;padding:3px 4px}
+  .sect{font-size:11px;margin:0 0 -3px}
+  .card .note{font-size:11px;line-height:1.25;margin:0}
+  .keys{display:none}
+}
+@media (max-height:340px){ .brand p{display:none} .card{gap:5px;padding:8px 10px} .stat{font-size:13px} .card h2{font-size:20px} }
+#pauseBtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:rgba(42,42,49,.72);color:var(--text);font:600 18px var(--ui);cursor:pointer;touch-action:manipulation}
+#probe{position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);visibility:hidden}
+</style>
+
+<div id="stage"><canvas id="cv" aria-label="Bruhball lab prototype: Built Against You"></canvas></div>
+<button id="pauseBtn" type="button" aria-label="Pause" hidden>II</button>
+<div id="probe"></div>
+
+<div class="overlay" id="title">
+  <div class="brand">
+    <div class="eyebrow">Lab · new game</div>
+    <h1>BUILT AGAINST YOU</h1>
+    <p>Tap an enemy to swap bodies. It keeps yours, upgrades and all.</p>
+  </div>
+  <div class="card">
+    <ul class="help">
+      <li><b>Drag anywhere:</b> walk. You shoot by yourself.</li>
+      <li><b>Tap an enemy:</b> take its fresh body. Health never comes back any other way.</li>
+      <li class="more"><b>Kill your old body</b> to get its upgrades back.</li>
+    </ul>
+    <div class="stat"><span>Best</span><span id="bestTitle">0</span></div>
+    <div class="row"><button class="btn" id="playBtn" type="button">Play</button>
+    <button class="btn alt fsBtn" id="fsTitle" type="button">Fullscreen</button></div>
+    <p class="note fsnote" hidden></p>
+    <div class="row"><a class="btn dim" href="../index.html">All tables</a></div>
+    <div class="keys">Mouse: drag to walk, click an enemy to swap. Keys: WASD or arrows walk, Space swaps with the loneliest enemy, P pauses, F fullscreen.</div>
+  </div>
+</div>
+
+<div class="overlay" id="pause" hidden>
+  <div class="card">
+    <h2>Paused</h2>
+    <div class="row"><button class="btn" id="resumeBtn" type="button">Resume</button>
+    <button class="btn alt fsBtn" id="fsPause" type="button">Fullscreen</button></div>
+    <p class="note fsnote" hidden></p>
+    <div class="sect">Settings</div>
+    <div class="grid"><button class="btn dim" id="soundBtn" type="button">Sound on</button></div>
+    <div class="row"><button class="btn dim" id="quitBtn" type="button">Quit to menu</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="over" hidden>
+  <div class="card">
+    <h2 id="overHead">WORN OUT</h2>
+    <div class="stat"><span>Score</span><span id="finalScore">0</span></div>
+    <div class="stat"><span>Lasted</span><span id="finalTime">0 s</span></div>
+    <div class="stat"><span>Kills</span><span id="finalKills">0</span></div>
+    <div class="stat"><span>Old yous put down</span><span id="finalExes">0</span></div>
+    <div class="stat"><span>Best</span><span id="finalBest">0</span></div>
+    <div class="row"><button class="btn" id="againBtn" type="button">Run it back</button>
+    <button class="btn dim" id="menuBtn" type="button">Menu</button></div>
+  </div>
+</div>
+
+<script id="sim">
+/* ---------- the game itself: no screen, no sound, no clock. tools/lab-built-bots.js runs this same block ---------- */
+const TUNE = {
+  area: 760000,               // field size in world units squared; its shape follows the screen when a run starts
+  chargeT: 9,                 // the swap recharges by itself in this many seconds...
+  chargeKill: .07, chargeBrute: .2,   // ...and much faster from kills: a strong build earns its next swap quickly, a fresh weak body doesn't
+  swapGrace: .7,              // seconds you can't be hurt after a swap
+  swapShove: 110,             // enemies this close to the body you land in get pushed off it
+  daze: 1.0,                  // seconds your old body stands dazed after you leave it
+  iframe: .55, knock: 300,    // after a hit: seconds you can't be hit again, and how hard you're pushed
+  fireT: .4, shotSp: 640, range: 470, shotR: 5, spread: .08,
+  exFire: 1.7, exShotSp: 290, exShotR: 7, exKeep: 240, exSp: .8,   // your old body fires 1.7x slower, its shots are slow, it walks at 0.8x
+  spawn0: 1.05, spawnMin: .22, spawnRamp: .0042, calmT: 25,
+  toughRun: 90, toughBrute: 40,   // every this many seconds runners get +1 health, brutes +1
+  ringEvery: 21, ringN0: 5,
+  runSp0: 86, runSpMax: 156, runRamp: .42,
+  bruteAt: 28, maxEn: 72,
+  gemLife: 16, magnet: 105,
+  chipLife: 7, chipR: 30, chipDist: 112,
+};
+const UP = ['GUN', 'SPIKES', 'BULK', 'LEGS', 'SHIELD'], UPCAP = 4;
+const KIND = [   // hp/sp/r: as a plain enemy (kind 0 is the body you start in); mhp/msp: what it gives you when you take it
+  { hp: 10, sp: 180, r: 19, dmg: 1, xp: 0, mhp: 10, msp: 180 },
+  { hp: 2, sp: 90, r: 14, dmg: 1, xp: 1, mhp: 6, msp: 192 },     // runner: quick, fragile
+  { hp: 8, sp: 56, r: 25, dmg: 2, xp: 4, mhp: 15, msp: 138 },    // brute: slow, lots of health
+];
+const NAMES = ['EX-YOU', 'YOU, PROBABLY', 'OLD YOU', 'YOU (WORSE)', 'FORMER YOU', 'YOU AGAIN', 'ALSO YOU', 'PAST YOU', 'YOU, LATELY'];
+function srand(S) { let a = (S.rs = (S.rs + 0x6D2B79F5) >>> 0); a = Math.imul(a ^ (a >>> 15), a | 1); a ^= a + Math.imul(a ^ (a >>> 7), a | 61); return ((a ^ (a >>> 14)) >>> 0) / 4294967296; }
+function makeSim(seed, aspect) {
+  const asp = Math.max(.45, Math.min(2.3, aspect || 2));
+  const W = Math.round(Math.sqrt(TUNE.area * asp)), H = Math.round(TUNE.area / W);
+  const S = { W, H, t: 0, rs: (seed >>> 0) || 1, b: [], me: null, sh: [], pool: [], gm: [], ch: [], ev: [], in: { x: 0, y: 0 },
+    xp: 0, lv: 1, need: 4, lvq: 0, kills: 0, swaps: 0, reclaims: 0, score: 0, bonus: 0, over: false, charge: 1,
+    nextSpawn: .9, nextRing: 18, id: 1, nameN: 0, peak: 0, lowT: 0, firstBrute: false };
+  S.me = addBody(S, 0, W / 2, H / 2, 'me'); S.me.inside = true;
+  for (let i = 0; i < 3; i++) { const e = spawn(S, 1, srand(S)); e.x += (S.me.x - e.x) * .42; e.y += (S.me.y - e.y) * .42; e.inside = true; }   // the first three are already on their way in
+  S.ev.length = 0; return S;
+}
+function addBody(S, kind, x, y, mind) {
+  const K = KIND[kind];
+  const b = { id: S.id++, kind, mind, x, y, vx: 0, vy: 0, mx: 0, my: 0, a: 0, up: [0, 0, 0, 0, 0], base: K.hp, hp: K.hp, maxHp: K.hp, r0: K.r, r: K.r, sp0: K.sp, sp: K.sp,
+    fireT: .4, inv: 0, daze: 0, flash: 0, spk: 0, orbHit: 0, orb: 0, aim: 0, name: '', alive: true, inside: false, k: .88 + srand(S) * .24 };
+  S.b.push(b); return b;
+}
+function refit(b) { const u = b.up; b.r = b.r0 * (1 + .13 * u[2]); b.maxHp = b.base + 4 * u[2]; b.sp = b.sp0 * (1 + .13 * u[3]); if (b.hp > b.maxHp) b.hp = b.maxHp; }
+function build(b) { return b.up[0] + b.up[1] + b.up[2] + b.up[3] + b.up[4]; }
+function inField(S, b) { return b.x > 6 && b.y > 6 && b.x < S.W - 6 && b.y < S.H - 6; }
+function edgePoint(S, u) {
+  const W = S.W, H = S.H, per = 2 * (W + H); let d = ((u % 1) + 1) % 1 * per, m = 30;
+  if (d < W) return [d, -m]; d -= W; if (d < H) return [W + m, d]; d -= H; if (d < W) return [W - d, H + m]; d -= W; return [-m, H - d];
+}
+function spawn(S, kind, u) {
+  const [x, y] = edgePoint(S, u), b = addBody(S, kind, x, y, 'mob'); b.a = Math.atan2(S.me.y - y, S.me.x - x);
+  b.hp = b.maxHp = KIND[kind].hp + Math.floor(S.t / (kind === 2 ? TUNE.toughBrute : TUNE.toughRun));   // later arrivals are tougher
+  if (kind === 2 && !S.firstBrute) { S.firstBrute = true; S.ev.push({ k: 'newKind', kind, x, y }); }
+  return b;
+}
+function enemyCount(S) { let n = 0; for (const b of S.b) if (b.alive && b.mind === 'mob') n++; return n; }
+function shot(S, x, y, a, sp, r, mine, life) {
+  const s = S.pool.pop() || {}; s.x = x; s.y = y; s.vx = Math.cos(a) * sp; s.vy = Math.sin(a) * sp; s.r = r; s.mine = mine; s.life = life; s.dmg = 1; S.sh.push(s); return s;
+}
+function hit(S, b, dmg, kx, ky) {
+  if (!b.alive) return; b.hp -= dmg; b.flash = .1; b.vx += kx; b.vy += ky;
+  if (b.hp <= 0) killBody(S, b); else S.ev.push({ k: 'hit', x: b.x, y: b.y, ex: b.mind === 'ex' });
+}
+function dropGems(S, x, y, n) { for (let i = 0; i < n && S.gm.length < 160; i++) { const a = srand(S) * 6.283, d = n > 1 ? 6 + srand(S) * (10 + n * 2.5) : 0; S.gm.push({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, life: TUNE.gemLife, pull: false }); } }
+function killBody(S, b) {
+  if (!b.alive) return; b.alive = false; S.kills++;
+  if (b.mind === 'ex') {   // your old body: its upgrades come home
+    const me = S.me, got = [0, 0, 0, 0, 0]; let over = 0;
+    for (let i = 0; i < 5; i++) { const room = UPCAP - me.up[i], n = Math.min(room, b.up[i]); got[i] = n; over += b.up[i] - n; me.up[i] += n; if (i === 2) me.hp += 4 * n; }
+    refit(me); S.reclaims++; S.bonus += over * 50;
+    dropGems(S, b.x, b.y, 3 + build(b) * 2);
+    S.ev.push({ k: 'reclaim', x: b.x, y: b.y, got, name: b.name, n: build(b) });
+    S.charge = 1;
+  } else { dropGems(S, b.x, b.y, KIND[b.kind].xp); S.charge = Math.min(1, S.charge + (b.kind === 2 ? TUNE.chargeBrute : TUNE.chargeKill)); }
+  S.ev.push({ k: 'kill', x: b.x, y: b.y, kind: b.kind, ex: b.mind === 'ex' });
+}
+function hurt(S, dmg, x, y, by) {
+  const me = S.me; if (me.inv > 0 || S.over) return;
+  me.hp -= dmg; me.inv = TUNE.iframe; me.flash = .16;
+  const dx = me.x - x, dy = me.y - y, d = Math.hypot(dx, dy) || 1; me.vx += dx / d * TUNE.knock; me.vy += dy / d * TUNE.knock;
+  S.ev.push({ k: 'hurt', x: me.x, y: me.y, dmg, hp: me.hp, by });
+  if (me.hp <= 0) { me.hp = 0; S.over = true; S.ev.push({ k: 'die', x: me.x, y: me.y, by }); }
+}
+function giveUp(S, b, i) { b.up[i] = Math.min(UPCAP, b.up[i] + 1); if (i === 2) b.hp += 4; refit(b); }
+// who a tap at (x, y) means: the nearest plain enemy on the field whose edge is within R. Your old bodies can't be taken back this way.
+function pickTarget(S, x, y, R) {
+  let best = null, bd = R;
+  for (const b of S.b) { if (!b.alive || b.mind !== 'mob' || !inField(S, b)) continue; const d = Math.hypot(b.x - x, b.y - y) - b.r; if (d < bd) { bd = d; best = b; } }
+  return best;
+}
+function doSwap(S, e) {
+  const old = S.me, T = TUNE;
+  old.mind = 'ex'; old.name = NAMES[S.nameN++ % NAMES.length]; old.daze = T.daze; old.fireT = T.fireT * T.exFire; old.inv = 0; old.vx = old.vy = 0;
+  e.mind = 'me'; const K = KIND[e.kind]; e.base = K.mhp; e.sp0 = K.msp; e.up = [0, 0, 0, 0, 0]; refit(e); e.hp = e.maxHp; e.inv = T.swapGrace; e.daze = 0; e.vx = e.vy = 0; e.fireT = .15; e.inside = true;
+  S.me = e; S.charge = 0; S.swaps++;
+  for (const b of S.b) { if (!b.alive || b === e || b.mind !== 'mob') continue; const dx = b.x - e.x, dy = b.y - e.y, d = Math.hypot(dx, dy); if (d < T.swapShove + b.r) { b.vx += dx / (d || 1) * 420; b.vy += dy / (d || 1) * 420; b.daze = Math.max(b.daze, .35); } }
+  S.ev.push({ k: 'swap', x0: old.x, y0: old.y, x1: e.x, y1: e.y, kind: e.kind, name: old.name, build: build(old), hpLeft: old.hp, hp: e.hp, id: old.id });
+}
+// a tap at (x, y) with reach R (world units). Returns true if it swapped.
+function swap(S, x, y, R) {
+  if (S.over) return false;
+  const e = pickTarget(S, x, y, R || 60);
+  if (!e) { S.ev.push({ k: 'miss', x, y }); return false; }
+  if (S.charge < 1) { S.ev.push({ k: 'cd', x, y }); return false; }
+  doSwap(S, e); return true;
+}
+// what your gun picks: the nearest thing in range, but your old body counts as 170 closer than it is (your gun wants it back)
+function nearestFoe(S, x, y, R) { let best = null, bd = R; for (const b of S.b) { if (!b.alive || b.mind === 'me' || !inField(S, b)) continue; const d = Math.hypot(b.x - x, b.y - y) - b.r; if (d > R) continue; const s = d - (b.mind === 'ex' ? 170 : 0); if (s < bd) { bd = s; best = b; } } return best; }
+function chipSet(S) {
+  const me = S.me, opts = []; for (let i = 0; i < 5; i++) if (me.up[i] < UPCAP) opts.push(i);
+  if (!opts.length) { S.bonus += 100; S.lvq--; return; }
+  for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(srand(S) * (i + 1)); const t = opts[i]; opts[i] = opts[j]; opts[j] = t; }
+  const n = Math.min(3, opts.length), a0 = srand(S) * 6.283, D = TUNE.chipDist + me.r;
+  for (let i = 0; i < n; i++) { const a = a0 + i * 6.283 / n; let x = me.x + Math.cos(a) * D, y = me.y + Math.sin(a) * D; x = Math.max(46, Math.min(S.W - 46, x)); y = Math.max(46, Math.min(S.H - 46, y)); S.ch.push({ x, y, type: opts[i], life: TUNE.chipLife, born: S.t }); }
+  S.lvq--; S.ev.push({ k: 'chips', n });
+}
+function takeChip(S, c) { giveUp(S, S.me, c.type); S.ev.push({ k: 'up', type: c.type, lv: S.me.up[c.type], x: c.x, y: c.y }); S.ch.length = 0; }
+function step(S, dt) {
+  if (S.over) return;
+  const T = TUNE, t = (S.t += dt), me = S.me;
+  if (S.charge < 1) S.charge = Math.min(1, S.charge + dt / T.chargeT);
+  // arrivals: a steady trickle, and every so often a ring from all sides
+  const calm = Math.min(1, t / T.calmT), nEn = enemyCount(S);
+  if ((S.nextSpawn -= dt) <= 0) {
+    if (nEn < T.maxEn) { let kind = 1; if (t >= T.bruteAt) { if (!S.firstBrute) kind = 2; else if (srand(S) < Math.min(.24, .1 + (t - T.bruteAt) * .002)) kind = 2; } spawn(S, kind, srand(S)); }
+    S.nextSpawn = Math.max(T.spawnMin, T.spawn0 - t * T.spawnRamp) * (.7 + srand(S) * .6) * (1 + .8 * (1 - calm));
+  }
+  if ((S.nextRing -= dt) <= 0) { const n = Math.min(14, T.ringN0 + Math.floor(t / 24)), u0 = srand(S); for (let i = 0; i < n && enemyCount(S) < T.maxEn + 10; i++) spawn(S, t > 60 && i % 4 === 0 ? 2 : 1, u0 + i / n); S.nextRing = T.ringEvery; S.ev.push({ k: 'ring', n }); }
+  // you walk where the stick says
+  let ix = S.in.x, iy = S.in.y; const im = Math.hypot(ix, iy); if (im > 1) { ix /= im; iy /= im; }
+  const ox = me.x, oy = me.y, dec = Math.exp(-8 * dt);
+  me.x += (ix * me.sp + me.vx) * dt; me.y += (iy * me.sp + me.vy) * dt; me.vx *= dec; me.vy *= dec;
+  me.x = Math.max(me.r, Math.min(S.W - me.r, me.x)); me.y = Math.max(me.r, Math.min(S.H - me.r, me.y));
+  me.mx = (me.x - ox) / dt; me.my = (me.y - oy) / dt;
+  if (me.inv > 0) me.inv -= dt; if (me.flash > 0) me.flash -= dt; me.orb += 3.3 * dt;
+  // you shoot by yourself at the nearest thing
+  if ((me.fireT -= dt) <= 0) {
+    const f = nearestFoe(S, me.x, me.y, T.range);
+    if (f) { const a = Math.atan2(f.y - me.y, f.x - me.x), n = 1 + me.up[0]; me.aim = a;
+      for (let i = 0; i < n; i++) { const aa = a + (i - (n - 1) / 2) * T.spread; shot(S, me.x + Math.cos(aa) * me.r, me.y + Math.sin(aa) * me.r, aa, T.shotSp, T.shotR, true, T.range / T.shotSp); }
+      me.fireT = T.fireT; S.ev.push({ k: 'fire', n }); }
+    else me.fireT = .05;
+  }
+  // everyone else
+  const rs = Math.min(T.runSpMax, T.runSp0 + t * T.runRamp) * (.55 + .45 * calm);
+  for (const b of S.b) {
+    if (!b.alive || b === me) continue;
+    if (b.flash > 0) b.flash -= dt; if (b.spk > 0) b.spk -= dt; if (b.orbHit > 0) b.orbHit -= dt;
+    b.orb += 3.3 * dt;
+    const bx = b.x, by = b.y, kd = Math.exp(-7 * dt);
+    b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= kd; b.vy *= kd;
+    if (b.daze > 0) { b.daze -= dt; }
+    else {
+      const dx = me.x - b.x, dy = me.y - b.y, d = Math.hypot(dx, dy) || 1, want = Math.atan2(dy, dx);
+      if (b.mind === 'mob') {
+        let da = want - b.a; da = Math.atan2(Math.sin(da), Math.cos(da));
+        const mt = (b.kind === 2 ? 2 : 3.2) * dt; b.a += Math.max(-mt, Math.min(mt, da));
+        const sp = (b.kind === 1 ? rs * b.k : b.sp * b.k) * (.45 + .55 * Math.max(0, Math.cos(da)));
+        b.x += Math.cos(b.a) * sp * dt; b.y += Math.sin(b.a) * sp * dt;
+      } else {   // your old body hunts you with your build: guns keep their distance, spikes come straight in
+        const sp = b.sp * T.exSp, melee = b.up[1] > b.up[0];
+        let mvx = dx / d, mvy = dy / d;
+        if (!melee) { const keep = T.exKeep; if (d < keep - 50) { mvx = -mvx; mvy = -mvy; } else if (d < keep + 50) { const s = (b.id & 1) ? 1 : -1; const tx = -mvy * s, ty = mvx * s; mvx = tx; mvy = ty; } }
+        b.x += mvx * sp * dt; b.y += mvy * sp * dt; b.a = want;
+        if ((b.fireT -= dt) <= 0 && d < T.range * .95 && inField(S, b)) {
+          const n = 1 + b.up[0]; for (let i = 0; i < n; i++) { const aa = want + (i - (n - 1) / 2) * T.spread; shot(S, b.x + Math.cos(aa) * b.r, b.y + Math.sin(aa) * b.r, aa, T.exShotSp, T.exShotR, false, T.range * 1.2 / T.exShotSp); }
+          b.fireT = T.fireT * T.exFire; S.ev.push({ k: 'exFire', n, x: b.x, y: b.y });
+        }
+      }
+    }
+    if (!b.inside && inField(S, b)) b.inside = true;
+    if (b.inside) { b.x = Math.max(b.r, Math.min(S.W - b.r, b.x)); b.y = Math.max(b.r, Math.min(S.H - b.r, b.y)); }
+    b.mx = (b.x - bx) / dt; b.my = (b.y - by) / dt;
+  }
+  // bodies don't stack on each other
+  const B = S.b, nb = B.length;
+  for (let i = 0; i < nb; i++) { const a = B[i]; if (!a.alive || a === me) continue;
+    for (let j = i + 1; j < nb; j++) { const c = B[j]; if (!c.alive || c === me) continue;
+      const dx = c.x - a.x, dy = c.y - a.y, rr = (a.r + c.r) * .95, d2 = dx * dx + dy * dy; if (d2 >= rr * rr || d2 < 1e-6) continue;
+      const d = Math.sqrt(d2), push = (rr - d) * .5, ux = dx / d, uy = dy / d, wa = a.r * a.r, wc = c.r * c.r, fa = wc / (wa + wc), fc = wa / (wa + wc);
+      a.x -= ux * push * 2 * fa; a.y -= uy * push * 2 * fa; c.x += ux * push * 2 * fc; c.y += uy * push * 2 * fc; } }
+  // shots
+  const sh = S.sh; let w = 0;
+  for (let i = 0; i < sh.length; i++) { const s = sh[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; let gone = s.life <= 0 || s.x < -20 || s.y < -20 || s.x > S.W + 20 || s.y > S.H + 20;
+    if (!gone && s.mine) { for (const b of B) { if (!b.alive || b === me || !inField(S, b)) continue; const dx = b.x - s.x, dy = b.y - s.y, rr = b.r + s.r; if (dx * dx + dy * dy < rr * rr) { hit(S, b, s.dmg, s.vx * .1, s.vy * .1); gone = true; break; } } }
+    else if (!gone) {
+      const n = me.up[4]; for (let k = 0; k < n && !gone; k++) { const a = me.orb + k * 6.283 / n, R = me.r + 26, ox2 = me.x + Math.cos(a) * R, oy2 = me.y + Math.sin(a) * R; if (Math.hypot(ox2 - s.x, oy2 - s.y) < 10 + s.r) { gone = true; S.ev.push({ k: 'block', x: s.x, y: s.y }); } }
+      if (!gone && Math.hypot(me.x - s.x, me.y - s.y) < me.r + s.r) { gone = true; hurt(S, 1, s.x - s.vx, s.y - s.vy, 'shot'); }
+    }
+    if (gone) S.pool.push(s); else sh[w++] = s; }
+  sh.length = w;
+  if (S.over) return;
+  // touching you
+  for (const b of B) { if (!b.alive || b === me) continue; const dx = b.x - me.x, dy = b.y - me.y, rr = (b.r + me.r) * .9, d2 = dx * dx + dy * dy; if (d2 >= rr * rr) continue;
+    const d = Math.sqrt(d2) || 1, ux = dx / d, uy = dy / d;
+    if (me.up[1] > 0 && b.spk <= 0) { b.spk = .32; hit(S, b, 2 * me.up[1], ux * 380, uy * 380); }   // your spikes bite first
+    if (b.alive && b.daze <= 0) hurt(S, b.mind === 'ex' ? 1 + b.up[1] : KIND[b.kind].dmg, b.x, b.y, b.mind === 'ex' ? 'ex' : 'touch');
+    if (S.over) return;
+    const push = rr - d; if (push > 0) { b.x += ux * push * .7; b.y += uy * push * .7; me.x -= ux * push * .3; me.y -= uy * push * .3; } }
+  // shields: your orbs bite enemies, theirs bite you
+  for (const b of B) { if (!b.alive) continue; const n = b.up[4]; if (!n) continue; const R = b.r + 26;
+    for (let k = 0; k < n; k++) { const a = b.orb + k * 6.283 / n, ox2 = b.x + Math.cos(a) * R, oy2 = b.y + Math.sin(a) * R;
+      if (b === me) { for (const o of B) { if (!o.alive || o === me || o.orbHit > 0) continue; if (Math.hypot(o.x - ox2, o.y - oy2) < o.r + 10) { o.orbHit = .4; hit(S, o, 1, (o.x - me.x) * 2, (o.y - me.y) * 2); } } }
+      else if (b.daze <= 0 && Math.hypot(me.x - ox2, me.y - oy2) < me.r + 10) hurt(S, 1, ox2, oy2, 'orb');
+      if (S.over) return; } }
+  // gems fly to you
+  const gm = S.gm; w = 0;
+  for (let i = 0; i < gm.length; i++) { const g = gm[i]; g.life -= dt; const dx = me.x - g.x, dy = me.y - g.y, d = Math.hypot(dx, dy) || 1;
+    if (d < T.magnet + me.r) g.pull = true;
+    if (g.pull) { const v = Math.min(d / dt, 460); g.x += dx / d * v * dt; g.y += dy / d * v * dt; }
+    if (d < me.r + 6) { S.xp++; S.ev.push({ k: 'gem' }); while (S.xp >= S.need) { S.xp -= S.need; S.lv++; S.need = Math.round(4 + S.lv * 2.4); S.lvq++; S.ev.push({ k: 'level', lv: S.lv }); } continue; }
+    if (g.life > 0) gm[w++] = g; }
+  gm.length = w;
+  // upgrade chips: walk into one; if you don't, the nearest one comes to you when they run out
+  if (!S.ch.length && S.lvq > 0) chipSet(S);
+  if (S.ch.length) { let take = null, near = null, nd = 1e9;
+    for (const c of S.ch) { c.life -= dt; const d = Math.hypot(c.x - me.x, c.y - me.y); if (d < me.r + T.chipR) take = c; if (d < nd) { nd = d; near = c; } }
+    if (!take && S.ch[0].life <= 0) take = near; if (take) takeChip(S, take); }
+  // the dead leave
+  let anyDead = false; for (const b of B) if (!b.alive) { anyDead = true; break; } if (anyDead) S.b = B.filter(b => b.alive);
+  const bl = build(me); if (bl > S.peak) S.peak = bl;
+  if (me.hp <= me.maxHp * .3) S.lowT += dt;
+  S.score = S.kills * 10 + S.reclaims * 150 + Math.floor(S.t) * 5 + S.bonus;
+}
+// a simple player, used behind the title card so the menu shows the game playing itself
+function autopilot(S, mem) {
+  const me = S.me; let fx = 0, fy = 0;
+  for (const b of S.b) { if (!b.alive || b === me) continue; const dx = me.x - b.x, dy = me.y - b.y, d2 = dx * dx + dy * dy + 400; const k = (b.mind === 'ex' ? 3 : 1) * 9000 / d2; fx += dx / Math.sqrt(d2) * k; fy += dy / Math.sqrt(d2) * k; }
+  fx += (S.W / 2 - me.x) * .004; fy += (S.H / 2 - me.y) * .004;
+  if (S.ch.length) { const c = S.ch[0]; const dx = c.x - me.x, dy = c.y - me.y, d = Math.hypot(dx, dy) || 1; fx += dx / d * 1.2; fy += dy / d * 1.2; }
+  const m = Math.hypot(fx, fy); S.in.x = m > .05 ? fx / Math.max(m, 1) : 0; S.in.y = m > .05 ? fy / Math.max(m, 1) : 0;
+  if (S.charge >= 1 && me.hp <= me.maxHp * .35) { let best = null, bs = -1e9; for (const b of S.b) { if (!b.alive || b.mind !== 'mob' || !inField(S, b)) continue; let crowd = 0; for (const o of S.b) if (o !== b && o.alive && o.mind !== 'me') { const d = Math.hypot(o.x - b.x, o.y - b.y); if (d < 200) crowd += 200 - d; } const s = -crowd + Math.min(400, Math.hypot(b.x - me.x, b.y - me.y)) + (b.kind === 2 ? 150 : 0); if (s > bs) { bs = s; best = b; } } if (best) swap(S, best.x, best.y, 10); }
+}
+</script>
+<script id="draw">
+/* ---------- drawing and effects: needs only a 2D context, so the bot tool can save frames with it ---------- */
+const COL = { ink: '#15151a', floor: '#1a1a20', dot: '#26262e', line: '#33333c', you: '#ffd978', youDim: '#a8915a', ex: '#ff7d6e', run: '#6fb7ff', brute: '#d9d7d0', gem: '#8ee6a0', hp: '#8ee6a0', text: '#f1f0ec', muted: '#8d8c97' };
+const UPCOL = ['#ffd978', '#ff9f6e', '#8ee6a0', '#6fb7ff', '#c9a7ff'];
+const DISPLAY = "'Anton', Impact, 'Arial Black', sans-serif", UIF = "'Inter', system-ui, sans-serif";
+// the field fills the box under a thin band kept for the score and health; if the box turns mid-run the field is drawn turned too
+function makeView(S, cw, ch, dpr, safeTop) {
+  const band = Math.min(ch * .15, ((safeTop || 0) + 48) * dpr), ah = ch - band;
+  const rot = (S.W > S.H * 1.15 && ah > cw * 1.15) || (S.H > S.W * 1.15 && cw > ah * 1.15);
+  const sc = rot ? Math.min(cw / S.H, ah / S.W) : Math.min(cw / S.W, ah / S.H);
+  return { cw, ch, dpr, rot, sc, safeTop: safeTop || 0, cx: cw / 2, cy: band + ah / 2 };
+}
+function toWorld(V, S, sx, sy) { const dx = (sx - V.cx) / V.sc, dy = (sy - V.cy) / V.sc; return V.rot ? [S.W / 2 - dy, S.H / 2 + dx] : [S.W / 2 + dx, S.H / 2 + dy]; }
+function toScreen(V, S, wx, wy) { const dx = (wx - S.W / 2) * V.sc, dy = (wy - S.H / 2) * V.sc; return V.rot ? [V.cx + dy, V.cy - dx] : [V.cx + dx, V.cy + dy]; }
+function makeFx() { return { parts: [], floats: [], rings: [], trails: [], shake: 0, seed: 7, dead: 0, heal: 0, hurt: 0, swapT: 0 }; }
+function fxRand(fx) { return (fx.seed = (fx.seed * 16807) % 2147483647) / 2147483647; }
+function fxBurst(fx, x, y, n, col, sp) { for (let i = 0; i < n && fx.parts.length < 220; i++) { const a = fxRand(fx) * 6.283, s = sp * (.35 + fxRand(fx)); fx.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: .3 + fxRand(fx) * .35, c: col }); } }
+function fxFloat(fx, x, y, s, size, c, life) { fx.floats.push({ x, y, s, size, c, t: life || 1 }); if (fx.floats.length > 12) fx.floats.shift(); }
+function fxFeed(fx, evs, S) {
+  for (const e of evs) {
+    if (e.k === 'swap') { fx.trails.push({ x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1, t: 1 }); fx.rings.push({ x: e.x1, y: e.y1, t: 1, c: COL.hp, R: 90 }); fx.rings.push({ x: e.x0, y: e.y0, t: 1, c: COL.ex, R: 60 });
+      fx.heal = 1; fx.swapT = 1; fxBurst(fx, e.x1, e.y1, 14, COL.hp, 260); fxFloat(fx, e.x1, e.y1 - 40, 'FULL HEALTH', 30, COL.hp, 1.2); if (e.build > 0) fxFloat(fx, e.x0, e.y0 - 44, e.name, 30, COL.ex, 1.4); fx.shake = Math.max(fx.shake, 5); }
+    else if (e.k === 'kill') { fxBurst(fx, e.x, e.y, e.ex ? 30 : 8, e.ex ? COL.ex : e.kind === 2 ? COL.brute : COL.run, e.ex ? 420 : 220); fx.shake = Math.min(14, fx.shake + (e.ex ? 12 : 1.5)); }
+    else if (e.k === 'reclaim') { fx.rings.push({ x: e.x, y: e.y, t: 1, c: COL.you, R: 160 }); let s = []; for (let i = 0; i < 5; i++) if (e.got[i]) s.push(UP[i] + (e.got[i] > 1 ? ' x' + e.got[i] : '')); fxFloat(fx, e.x, e.y - 40, s.length ? 'BACK: ' + s.join(' ') : 'GOT YOU', 30, COL.you, 1.8); fx.trails.push({ x0: e.x, y0: e.y, x1: S.me.x, y1: S.me.y, t: 1, gold: true }); }
+    else if (e.k === 'hurt') { fx.hurt = 1; fx.shake = Math.min(16, fx.shake + 6); fxBurst(fx, e.x, e.y, 8, COL.ex, 260); }
+    else if (e.k === 'up') { fx.rings.push({ x: e.x, y: e.y, t: 1, c: UPCOL[e.type], R: 70 }); fxFloat(fx, S.me.x, S.me.y - 44, UP[e.type] + (e.lv > 1 ? ' ' + e.lv : ''), 28, UPCOL[e.type], 1.1); fxBurst(fx, S.me.x, S.me.y, 12, UPCOL[e.type], 200); }
+    else if (e.k === 'level') fx.rings.push({ x: S.me.x, y: S.me.y, t: 1, c: COL.you, R: 120 });
+    else if (e.k === 'miss') fx.rings.push({ x: e.x, y: e.y, t: .6, c: COL.line, R: 30 });
+    else if (e.k === 'cd') { fx.rings.push({ x: e.x, y: e.y, t: .7, c: COL.muted, R: 34 }); fx.cdT = .6; }
+    else if (e.k === 'block') fxBurst(fx, e.x, e.y, 4, UPCOL[4], 160);
+    else if (e.k === 'newKind') fxFloat(fx, Math.max(80, Math.min(S.W - 80, e.x)), Math.max(60, Math.min(S.H - 60, e.y)), 'BRUTE: TAKE IT FOR 15 HEALTH', 24, COL.brute, 2);
+    else if (e.k === 'die') { fx.dead = 1e-6; fx.shake = 18; fxBurst(fx, e.x, e.y, 34, COL.you, 380); fx.rings.push({ x: e.x, y: e.y, t: 1, c: COL.ex, R: 150 }); }
+  }
+}
+function fxStep(fx, dt) {
+  let w = 0; for (const p of fx.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - 3 * dt; p.vy *= 1 - 3 * dt; if (p.t > 0) fx.parts[w++] = p; } fx.parts.length = w;
+  for (const f of fx.floats) { f.t -= dt * .9; f.y -= 30 * dt; } if (fx.floats.length && fx.floats[0].t <= 0) fx.floats = fx.floats.filter(f => f.t > 0);
+  for (const t of fx.trails) t.t -= dt * 2.6; if (fx.trails.length) fx.trails = fx.trails.filter(t => t.t > 0);
+  for (const r of fx.rings) r.t -= dt * 2.4; if (fx.rings.length) fx.rings = fx.rings.filter(r => r.t > 0);
+  fx.shake *= Math.max(0, 1 - 9 * dt); if (fx.dead > 0) fx.dead += dt; if (fx.heal > 0) fx.heal -= dt * 1.4; if (fx.hurt > 0) fx.hurt -= dt * 3; if (fx.swapT > 0) fx.swapT -= dt * 2; if (fx.cdT > 0) fx.cdT -= dt;
+}
+function drawBody(g, S, b, now, TAU) {
+  const me = S.me, isMe = b === me, ex = b.mind === 'ex', u = b.up, r = b.r;
+  const col = isMe ? COL.you : ex ? COL.ex : b.kind === 2 ? COL.brute : COL.run;
+  const tx = isMe ? b.x + Math.cos(b.aim) * 100 : me.x, ty = isMe ? b.y + Math.sin(b.aim) * 100 : me.y, la = Math.atan2(ty - b.y, tx - b.x);
+  // legs: a trail
+  if (u[3] > 0) { const v = Math.hypot(b.mx, b.my); if (v > 30) { const ux = b.mx / v, uy = b.my / v; g.fillStyle = UPCOL[3]; for (let i = 1; i <= 2 + u[3]; i++) { g.globalAlpha = .28 / i + .04; g.beginPath(); g.arc(b.x - ux * i * r * .7, b.y - uy * i * r * .7, r * (1 - i * .12), 0, TAU); g.fill(); } g.globalAlpha = 1; } }
+  // spikes
+  if (u[1] > 0) { const n = 6 + u[1] * 2, L = 6 + u[1] * 3.5, spin = now * (isMe ? 1.6 : 1); g.fillStyle = isMe ? UPCOL[1] : col; g.beginPath();
+    for (let i = 0; i < n; i++) { const a = spin + i * TAU / n, a1 = a - .22, a2 = a + .22; g.moveTo(b.x + Math.cos(a1) * r * .92, b.y + Math.sin(a1) * r * .92); g.lineTo(b.x + Math.cos(a) * (r + L), b.y + Math.sin(a) * (r + L)); g.lineTo(b.x + Math.cos(a2) * r * .92, b.y + Math.sin(a2) * r * .92); } g.fill(); }
+  // guns: one barrel each, fanned toward the target
+  if (isMe || ex) { const n = 1 + u[0]; g.fillStyle = isMe ? '#c9a95a' : '#b85a4e'; for (let i = 0; i < n; i++) { const a = la + (i - (n - 1) / 2) * .38; g.save(); g.translate(b.x, b.y); g.rotate(a); g.beginPath(); g.roundRect(r * .3, -4.5, r * .8 + 9, 9, 3); g.fill(); g.restore(); } }
+  // the body
+  g.fillStyle = b.flash > 0 ? '#ffffff' : (isMe && b.inv > 0 && Math.sin(now * 40) > 0 ? '#fff0c4' : col);
+  g.beginPath(); if (b.kind === 2) g.roundRect(b.x - r * .9, b.y - r * .9, r * 1.8, r * 1.8, r * .35); else g.arc(b.x, b.y, r, 0, TAU); g.fill();
+  if (ex) { g.strokeStyle = '#ffd978'; g.lineWidth = 3; g.globalAlpha = .55; g.beginPath(); if (b.kind === 2) g.roundRect(b.x - r * .9, b.y - r * .9, r * 1.8, r * 1.8, r * .35); else g.arc(b.x, b.y, r, 0, TAU); g.stroke(); g.globalAlpha = 1; }
+  // eyes look at their target (you); yours look where you shoot
+  const dz = b.daze > 0, er = Math.max(4, r * .36), ex0 = b.x + (dz ? 0 : Math.cos(la) * r * .32), ey0 = b.y + (dz ? 0 : Math.sin(la) * r * .32);
+  g.fillStyle = '#f6f8fb'; g.beginPath(); g.arc(ex0, ey0, er, 0, TAU); g.fill();
+  g.fillStyle = ex ? '#7a1a12' : COL.ink; g.beginPath(); g.arc(ex0 + (dz ? Math.cos(now * 12) * er * .4 : Math.cos(la) * er * .42), ey0 + (dz ? Math.sin(now * 12) * er * .4 : Math.sin(la) * er * .42), er * .5, 0, TAU); g.fill();
+  // shield orbs
+  if (u[4] > 0) { const R = r + 26; g.fillStyle = isMe ? UPCOL[4] : col; for (let k = 0; k < u[4]; k++) { const a = b.orb + k * TAU / u[4]; g.beginPath(); g.arc(b.x + Math.cos(a) * R, b.y + Math.sin(a) * R, 9, 0, TAU); g.fill(); } }
+}
+function draw(g, S, V, fx, now) {
+  const W = S.W, H = S.H, me = S.me, TAU = 6.2832, dpr = V.dpr;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = COL.ink; g.fillRect(0, 0, V.cw, V.ch);
+  g.translate(V.cx + (fxRand(fx) - .5) * fx.shake * dpr, V.cy + (fxRand(fx) - .5) * fx.shake * dpr); if (V.rot) g.rotate(-Math.PI / 2); g.scale(V.sc, V.sc); g.translate(-W / 2, -H / 2);
+  g.fillStyle = COL.floor; g.beginPath(); g.roundRect(0, 0, W, H, 24); g.fill();
+  g.fillStyle = COL.dot; const st = 90, ox = (W % st) / 2 + st / 2, oy = (H % st) / 2 + st / 2; for (let x = ox; x < W; x += st) for (let y = oy; y < H; y += st) g.fillRect(x - 2, y - 2, 4, 4);
+  // gems
+  g.fillStyle = COL.gem; for (let pass = 0; pass < 2; pass++) { g.globalAlpha = pass ? (Math.sin(now * 20) > 0 ? .9 : .3) : 1; g.beginPath(); for (const m of S.gm) { if ((m.life < 2) !== !!pass) continue; g.moveTo(m.x, m.y - 5); g.lineTo(m.x + 5, m.y); g.lineTo(m.x, m.y + 5); g.lineTo(m.x - 5, m.y); } g.fill(); } g.globalAlpha = 1;
+  // swap trails: from where you were to where you are
+  for (const t of fx.trails) { g.strokeStyle = t.gold ? 'rgba(255,217,120,' + (t.t * .7).toFixed(3) + ')' : 'rgba(142,230,160,' + (t.t * .6).toFixed(3) + ')'; g.lineWidth = 4 + 18 * t.t; g.lineCap = 'round'; g.beginPath(); g.moveTo(t.x0, t.y0); g.lineTo(t.x1, t.y1); g.stroke(); }
+  // upgrade chips
+  for (const c of S.ch) { const k = Math.min(1, (S.t - c.born) * 5), pulse = 1 + .06 * Math.sin(now * 7), R = TUNE.chipR * k * pulse;
+    g.fillStyle = 'rgba(42,42,49,.92)'; g.strokeStyle = UPCOL[c.type]; g.lineWidth = 4; g.beginPath(); g.roundRect(c.x - R, c.y - R, R * 2, R * 2, 9); g.fill(); g.stroke();
+    g.globalAlpha = .7; g.lineWidth = 3; g.beginPath(); g.arc(c.x, c.y, R + 8, -Math.PI / 2, -Math.PI / 2 + TAU * Math.max(0, c.life / TUNE.chipLife)); g.stroke(); g.globalAlpha = 1;
+    drawIcon(g, c.type, c.x, c.y, R * .62, TAU); }
+  // bodies: enemies, then your old bodies, then you
+  for (const b of S.b) if (b.alive && b.mind === 'mob') drawBody(g, S, b, now, TAU);
+  for (const b of S.b) if (b.alive && b.mind === 'ex') drawBody(g, S, b, now, TAU);
+  // shots
+  g.fillStyle = COL.ex; for (const s of S.sh) if (!s.mine) { g.beginPath(); g.arc(s.x, s.y, s.r, 0, TAU); g.fill(); }
+  g.strokeStyle = COL.you; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); for (const s of S.sh) if (s.mine) { g.moveTo(s.x, s.y); g.lineTo(s.x - s.vx * .018, s.y - s.vy * .018); } g.stroke();
+  if (!S.over) {
+    drawBody(g, S, me, now, TAU);
+    // your health: a ring of pips around your body; the swap wait: a thin arc outside it
+    const n = Math.ceil(me.maxHp), R = me.r + 7, low = me.hp <= me.maxHp * .3;
+    g.lineWidth = 4; g.lineCap = 'butt';
+    for (let i = 0; i < n; i++) { const a0 = -Math.PI / 2 + i * TAU / n + .06, a1 = -Math.PI / 2 + (i + 1) * TAU / n - .06; g.strokeStyle = i < me.hp ? (low ? (Math.sin(now * 14) > 0 ? COL.ex : '#ffb3a8') : COL.hp) : 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(me.x, me.y, R, a0, a1); g.stroke(); }
+    if (S.charge < 1) { g.strokeStyle = 'rgba(241,240,236,.35)'; g.lineWidth = 2.5; g.beginPath(); g.arc(me.x, me.y, R + 7, -Math.PI / 2, -Math.PI / 2 + TAU * S.charge); g.stroke(); }
+    else { g.strokeStyle = 'rgba(142,230,160,' + (.35 + .25 * Math.sin(now * 5)).toFixed(3) + ')'; g.lineWidth = 2.5; g.beginPath(); g.arc(me.x, me.y, R + 7, 0, TAU); g.stroke(); }
+  }
+  for (const r of fx.rings) { const k = 1 - r.t; g.globalAlpha = r.t * .85; g.strokeStyle = r.c; g.lineWidth = 5; g.beginPath(); g.arc(r.x, r.y, 16 + r.R * k, 0, TAU); g.stroke(); } g.globalAlpha = 1;
+  for (const q of fx.parts) { g.globalAlpha = Math.min(1, q.t * 3); g.fillStyle = q.c; g.fillRect(q.x - 3.5, q.y - 3.5, 7, 7); } g.globalAlpha = 1;
+  // ---- screen space: names, words, hud ----
+  g.setTransform(1, 0, 0, 1, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const k = V.sc;
+  for (const b of S.b) { if (!b.alive || b.mind !== 'ex') continue; const [sx, sy] = toScreen(V, S, b.x, b.y), top = sy - (b.r + (b.up[4] ? 34 : 12)) * k - 10 * dpr;
+    const bw = Math.max(30 * dpr, b.maxHp * 4 * dpr); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(sx - bw / 2, top, bw, 5 * dpr); g.fillStyle = COL.ex; g.fillRect(sx - bw / 2, top, bw * Math.max(0, b.hp / b.maxHp), 5 * dpr);
+    g.font = '400 ' + Math.round(14 * dpr) + 'px ' + DISPLAY; g.fillStyle = COL.ex; g.fillText(b.name + (build(b) ? '  +' + build(b) : ''), sx, top - 10 * dpr); }
+  for (const f of fx.floats) { const [fx0, fy0] = toScreen(V, S, f.x, f.y); g.globalAlpha = Math.min(1, f.t * 2.2); g.fillStyle = f.c; g.font = '400 ' + Math.round(f.size * Math.max(.7, Math.min(1.1, k / dpr)) * dpr) + 'px ' + DISPLAY; const hw = g.measureText(f.s).width / 2 + 8 * dpr; g.fillText(f.s, Math.max(hw, Math.min(V.cw - hw, fx0)), fy0); } g.globalAlpha = 1;
+  // hurt flash, heal flash, low-health edge
+  if (fx.hurt > 0) { g.fillStyle = 'rgba(255,90,70,' + (fx.hurt * .18).toFixed(3) + ')'; g.fillRect(0, 0, V.cw, V.ch); }
+  if (fx.heal > 0) { g.fillStyle = 'rgba(142,230,160,' + (fx.heal * .12).toFixed(3) + ')'; g.fillRect(0, 0, V.cw, V.ch); }
+  if (!S.over && me.hp <= me.maxHp * .3) { const a = .22 + .12 * Math.sin(now * 7), gr = g.createRadialGradient(V.cw / 2, V.ch / 2, Math.min(V.cw, V.ch) * .35, V.cw / 2, V.ch / 2, Math.max(V.cw, V.ch) * .72); gr.addColorStop(0, 'rgba(255,60,50,0)'); gr.addColorStop(1, 'rgba(255,60,50,' + a.toFixed(3) + ')'); g.fillStyle = gr; g.fillRect(0, 0, V.cw, V.ch); }
+  const top = (V.safeTop + 8) * dpr, pad = 12 * dpr;
+  // xp bar across the top, score under it, health pips and time on the left
+  g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, 0, V.cw, 4 * dpr); g.fillStyle = COL.gem; g.fillRect(0, 0, V.cw * Math.min(1, S.xp / S.need), 4 * dpr);
+  g.textBaseline = 'top'; g.fillStyle = COL.text; g.font = '400 ' + Math.round(28 * dpr) + 'px ' + DISPLAY; g.fillText(S.score.toLocaleString('en-US'), V.cw / 2, top);
+  g.textAlign = 'left'; g.font = '600 ' + Math.round(13 * dpr) + 'px ' + UIF; g.fillStyle = COL.muted; g.fillText(Math.floor(S.t) + ' s · ' + S.kills + ' kills · lv ' + S.lv, pad, top + 24 * dpr);
+  if (!S.over) { const n = Math.ceil(me.maxHp), pw = Math.min(14 * dpr, (V.cw * .3) / n - 3 * dpr); for (let i = 0; i < n; i++) { g.fillStyle = i < me.hp ? (me.hp <= me.maxHp * .3 ? COL.ex : COL.hp) : 'rgba(255,255,255,.12)'; g.fillRect(pad + i * (pw + 3 * dpr), top + 4 * dpr, pw, 12 * dpr); } }
+}
+function drawIcon(g, type, x, y, s, TAU) {
+  g.fillStyle = UPCOL[type]; g.strokeStyle = UPCOL[type]; g.lineWidth = s * .22; g.lineCap = 'round';
+  if (type === 0) { g.beginPath(); g.arc(x - s * .35, y, s * .45, 0, TAU); g.fill(); g.fillRect(x - s * .2, y - s * .2, s * 1.1, s * .4); g.fillRect(x - s * .2, y - s * .65, s * .9, s * .3); }
+  else if (type === 1) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * TAU / 8; g.moveTo(x + Math.cos(a - .3) * s * .45, y + Math.sin(a - .3) * s * .45); g.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s); g.lineTo(x + Math.cos(a + .3) * s * .45, y + Math.sin(a + .3) * s * .45); } g.fill(); }
+  else if (type === 2) { g.beginPath(); g.arc(x, y, s * .85, 0, TAU); g.fill(); g.fillStyle = '#2a2a31'; g.fillRect(x - s * .5, y - s * .12, s, s * .24); g.fillRect(x - s * .12, y - s * .5, s * .24, s); }
+  else if (type === 3) { for (let i = 0; i < 2; i++) { const ox = x - s * .45 + i * s * .55; g.beginPath(); g.moveTo(ox, y - s * .6); g.lineTo(ox + s * .45, y); g.lineTo(ox, y + s * .6); g.stroke(); } }
+  else { g.beginPath(); g.arc(x, y, s * .3, 0, TAU); g.fill(); for (let i = 0; i < 3; i++) { const a = i * TAU / 3; g.beginPath(); g.arc(x + Math.cos(a) * s * .8, y + Math.sin(a) * s * .8, s * .22, 0, TAU); g.fill(); } }
+}
+</script>
+<script id="ui">
+/* ---------- the page: input, sound, cards, main loop ---------- */
+const $ = q => document.querySelector(q);
+function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+const BEST = 'bruhball-lab-built-best';
+const G = { mode: 'title', paused: false, best: +(lsGet(BEST) || 0) || 0, slow: 0, overT: 0, runs: 0, beat: 0, fireSnd: 0 };
+let S = makeSim(1, fieldAspect()), fx = makeFx(), V = null;
+function fieldAspect() { let top = 0; try { top = parseFloat(getComputedStyle($('#probe')).paddingTop) || 0; } catch (_) {} return innerWidth / Math.max(1, innerHeight - Math.min(innerHeight * .15, top + 48)); }   // the box under the score band
+
+/* sound: plain synth, started from a tap, through a limiter */
+let AC = null, master = null, noiseBuf = null, muted = lsGet('bruhball-muted') === '1';
+function audioOn() {
+  if (!AC) { try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = .45;
+    const limit = AC.createDynamicsCompressor(); limit.threshold.value = -8; limit.ratio.value = 12; limit.attack.value = .002; limit.release.value = .1;
+    master.connect(limit); limit.connect(AC.destination);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const ch = noiseBuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+  } catch (_) { AC = null; } }
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+function tone(f0, f1, dur, type, vol, delay = 0) {
+  if (!AC || muted) return; try { const t = AC.currentTime + delay;
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02); } catch (_) { }
+}
+function noise(dur, vol, type, f0, f1 = f0, q = 1) {
+  if (!AC || muted) return; try { const t = AC.currentTime;
+  const s = AC.createBufferSource(); s.buffer = noiseBuf; const f = AC.createBiquadFilter(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+  const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .02); } catch (_) { }
+}
+function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (_) {} }
+const PENT = [0, 2, 4, 7, 9, 12, 14, 16];
+function sfx(evs) {
+  let kills = 0, hits = 0;
+  for (const e of evs) {
+    if (e.k === 'fire') { if (G.fireSnd <= 0) { tone(900, 500, .03, 'square', .025); G.fireSnd = .07; } }
+    else if (e.k === 'hit') { if (hits++ < 2) noise(.03, .06, 'highpass', 2500); }
+    else if (e.k === 'kill') { if (kills++ < 3) { if (e.ex) { tone(160, 60, .5, 'sawtooth', .16); noise(.4, .25, 'lowpass', 2000, 150); } else { tone(520 + Math.random() * 80, 260, .08, 'triangle', .12); noise(.05, .08, 'lowpass', 1200, 300); } } }
+    else if (e.k === 'gem') { tone(1200, 1500, .04, 'sine', .04); }
+    else if (e.k === 'hurt') { tone(180, 70, .18, 'square', .16); noise(.12, .2, 'lowpass', 900, 120); buzz(30); }
+    else if (e.k === 'swap') { tone(300, 900, .14, 'triangle', .2); noise(.18, .12, 'bandpass', 600, 3200, 2); [0, 4, 7, 12].forEach((s, i) => tone(523 * Math.pow(2, s / 12), 523 * Math.pow(2, s / 12), .16, 'sine', .1, .06 + i * .05)); buzz(18); G.slow = .14; }
+    else if (e.k === 'reclaim') { [0, 4, 7, 12, 16].forEach((s, i) => tone(392 * Math.pow(2, s / 12), 392 * Math.pow(2, s / 12), .22, 'triangle', .13, i * .07)); buzz(60); G.slow = .22; }
+    else if (e.k === 'up') { tone(660, 1320, .12, 'triangle', .14); tone(990, 990, .14, 'sine', .08, .07); }
+    else if (e.k === 'level') tone(784, 784, .09, 'sine', .08);
+    else if (e.k === 'chips') { tone(523, 523, .08, 'sine', .08); tone(659, 659, .08, 'sine', .08, .07); tone(784, 784, .1, 'sine', .08, .14); }
+    else if (e.k === 'exFire') tone(260, 180, .07, 'square', .04);
+    else if (e.k === 'block') tone(1600, 1200, .03, 'sine', .05);
+    else if (e.k === 'miss') tone(150, 110, .07, 'sine', .12);
+    else if (e.k === 'cd') { tone(120, 100, .1, 'square', .08); }
+    else if (e.k === 'ring') noise(.5, .08, 'bandpass', 300, 900, 1.5);
+    else if (e.k === 'die') { tone(440, 60, .7, 'sawtooth', .12); noise(.6, .25, 'lowpass', 1500, 120); buzz(90); }
+  }
+}
+
+/* canvas & sizing */
+const cv = $('#cv'), g = cv.getContext('2d', { alpha: false });
+let dpr = 1;
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.max(1, Math.round(innerWidth * dpr)); cv.height = Math.max(1, Math.round(innerHeight * dpr));
+  let top = 0; try { top = parseFloat(getComputedStyle($('#probe')).paddingTop) || 0; } catch (_) {}
+  if (G.mode === 'title') { S = makeSim(1, fieldAspect()); demo.mem = {}; }   // nothing at stake yet: recut the field to the new shape
+  V = makeView(S, cv.width, cv.height, dpr, top);
+  for (const p of ptrs.values()) { p.ax = p.cx; p.ay = p.cy; }   // the box moved under the finger: restart the drag where it is
+}
+addEventListener('resize', () => resize()); addEventListener('orientationchange', () => resize());
+
+/* input. Drag anywhere to walk: the body goes the way your finger moved from where it went down (an invisible stick that
+   follows the finger if it wanders far). A short touch that barely moves is a tap: it takes the enemy nearest to it.
+   Taps are kept until the next step uses them, so the shortest tap still counts. */
+const TAP_MS = 260, TAP_MOVE = 16, REACH = 46, STICK = 38, DEAD = 5;   // css px / ms
+const taps = [], ptrs = new Map(), keys = {};
+let steerId = null;
+$('#stage').addEventListener('pointerdown', e => {
+  audioOn(); if (G.mode !== 'play' || G.paused) return; e.preventDefault();
+  ptrs.set(e.pointerId, { ax: e.clientX, ay: e.clientY, cx: e.clientX, cy: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now(), moved: 0 });
+  if (steerId === null) steerId = e.pointerId;
+  try { $('#stage').setPointerCapture(e.pointerId); } catch (_) {}
+});
+function ptrMove(e) {
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  p.cx = e.clientX; p.cy = e.clientY; p.moved = Math.max(p.moved, Math.hypot(p.cx - p.x0, p.cy - p.y0));
+  const dx = p.cx - p.ax, dy = p.cy - p.ay, d = Math.hypot(dx, dy), lim = STICK * 2; if (d > lim) { p.ax = p.cx - dx / d * lim; p.ay = p.cy - dy / d * lim; }
+}
+function ptrUp(e) {
+  const p = ptrs.get(e.pointerId); if (!p) return; ptrs.delete(e.pointerId);
+  if (steerId === e.pointerId) { steerId = null; for (const k of ptrs.keys()) { steerId = k; break; } }
+  if (e.type === 'pointerup' && G.mode === 'play' && !G.paused && performance.now() - p.t0 < TAP_MS && p.moved < TAP_MOVE) {
+    const w = toWorld(V, S, p.x0 * dpr, p.y0 * dpr); taps.push([w[0], w[1], REACH * dpr / V.sc]);
+  }
+}
+addEventListener('pointermove', ptrMove); addEventListener('pointerup', ptrUp); addEventListener('pointercancel', ptrUp);
+function readStick() {   // screen drag -> world direction, 0..1
+  let sx = 0, sy = 0; const p = steerId !== null ? ptrs.get(steerId) : null;
+  if (p && (p.moved >= TAP_MOVE * .6 || performance.now() - p.t0 > TAP_MS * .6)) { const dx = p.cx - p.ax, dy = p.cy - p.ay, d = Math.hypot(dx, dy); if (d > DEAD) { const m = Math.min(1, (d - DEAD) / (STICK - DEAD)); sx = dx / d * m; sy = dy / d * m; } }
+  if (!p) { sx = (keys.R ? 1 : 0) - (keys.L ? 1 : 0); sy = (keys.D ? 1 : 0) - (keys.U ? 1 : 0); const m = Math.hypot(sx, sy); if (m > 1) { sx /= m; sy /= m; } }
+  if (V && V.rot) { S.in.x = -sy; S.in.y = sx; } else { S.in.x = sx; S.in.y = sy; }
+}
+function lonely() {   // keyboard swap: the enemy with the most room around it
+  let best = null, bs = -1e9; for (const b of S.b) { if (!b.alive || b.mind !== 'mob' || !inField(S, b)) continue; let crowd = 0; for (const o of S.b) if (o !== b && o.alive && o !== S.me) { const d = Math.hypot(o.x - b.x, o.y - b.y); if (d < 220) crowd += 220 - d; } const s = -crowd + (b.kind === 2 ? 120 : 0); if (s > bs) { bs = s; best = b; } }
+  if (best) taps.push([best.x, best.y, 10]);
+}
+const KEYMAP = { ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R', ArrowUp: 'U', KeyW: 'U', ArrowDown: 'D', KeyS: 'D' };
+addEventListener('keydown', e => {
+  if (e.code === 'KeyF') { goFullscreen(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (G.mode === 'play') togglePause(); return; }
+  if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; if (G.mode === 'play') e.preventDefault(); }
+  if (e.repeat) return;
+  if (G.mode !== 'play') { if ((e.code === 'Enter' || e.code === 'Space') && (G.mode === 'title' || (G.mode === 'over' && G.overT > .4))) { e.preventDefault(); startGame(); } return; }
+  if (G.paused) return;
+  if (e.code === 'Space') { lonely(); e.preventDefault(); }
+});
+addEventListener('keyup', e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; ptrs.clear(); steerId = null; });
+document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play' && !G.paused) togglePause(); });
+
+/* cards */
+const fmt = n => Math.round(n).toLocaleString('en-US');
+function show(id) { for (const k of ['title', 'pause', 'over']) $('#' + k).hidden = k !== id; $('#pauseBtn').hidden = !(G.mode === 'play' && !G.paused); }
+function startGame() {
+  audioOn(); G.runs++; S = makeSim((Date.now() ^ (G.runs * 2654435761)) >>> 0, fieldAspect()); fx = makeFx(); taps.length = 0; ptrs.clear(); steerId = null;
+  G.mode = 'play'; G.paused = false; G.slow = 0; G.overT = 0; resize(); show(null);
+}
+function togglePause() { if (G.mode !== 'play') return; G.paused = !G.paused; ptrs.clear(); steerId = null; show(G.paused ? 'pause' : null); if (!G.paused) last = performance.now(); }
+function toTitle() { G.mode = 'title'; G.paused = false; $('#bestTitle').textContent = fmt(G.best); resize(); fx = makeFx(); show('title'); }
+function gameOver() {
+  G.mode = 'over'; const isBest = S.score > G.best; if (isBest) { G.best = S.score; lsSet(BEST, String(G.best)); }
+  $('#overHead').textContent = isBest && S.score > 0 ? 'NEW BEST' : 'WORN OUT';
+  $('#finalScore').textContent = fmt(S.score); $('#finalTime').textContent = Math.round(S.t) + ' s'; $('#finalKills').textContent = S.kills; $('#finalExes').textContent = S.reclaims; $('#finalBest').textContent = fmt(G.best);
+  show('over'); try { $('#againBtn').focus(); } catch (_) {}
+}
+function updateBtns() { $('#soundBtn').textContent = muted ? 'Sound off' : 'Sound on'; }
+$('#playBtn').addEventListener('click', startGame); $('#againBtn').addEventListener('click', startGame);
+$('#resumeBtn').addEventListener('click', togglePause); $('#pauseBtn').addEventListener('click', togglePause);
+$('#quitBtn').addEventListener('click', toTitle); $('#menuBtn').addEventListener('click', toTitle);
+$('#soundBtn').addEventListener('click', () => { muted = !muted; lsSet('bruhball-muted', muted ? '1' : '0'); updateBtns(); });
+updateBtns();
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const iOSDev = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const homeApp = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+function fsNote(msg) { for (const p of document.querySelectorAll('.fsnote')) { p.textContent = msg; p.hidden = !msg; } }
+function refreshFs() { for (const b of document.querySelectorAll('.fsBtn')) b.textContent = fsEl() ? 'Exit fullscreen' : 'Fullscreen'; }
+async function goFullscreen() {
+  audioOn();
+  try {
+    if (fsEl()) { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    if (iOSDev) return;
+    const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) throw new Error('none');
+    await req.call(el, { navigationUI: 'hide' }); fsNote('');
+  } catch (_) { fsNote('This viewer won’t go fullscreen. Open the page in your browser for that.'); }
+}
+for (const b of document.querySelectorAll('.fsBtn')) b.addEventListener('click', goFullscreen);
+document.addEventListener('fullscreenchange', () => { refreshFs(); resize(); });
+document.addEventListener('webkitfullscreenchange', () => { refreshFs(); resize(); });
+if (iOSDev) { for (const b of document.querySelectorAll('.fsBtn')) b.hidden = true;
+  let framed = true; try { framed = window.self !== window.top; } catch (_) {}
+  if (!framed && !homeApp) fsNote('For full screen on iPad or iPhone: tap Share, then Add to Home Screen, and play from that icon.'); }
+else if (!fsOK) for (const b of document.querySelectorAll('.fsBtn')) b.hidden = true;
+refreshFs();
+for (const id of ['title', 'pause', 'over']) $('#' + id).addEventListener('pointerdown', e => e.stopPropagation());
+$('#bestTitle').textContent = fmt(G.best);
+
+/* main loop: the game in whole 1/120 s steps whatever the screen's rate; a swap or a reclaim runs slow for a blink */
+const STEP = 1 / 120, demo = { mem: {} };
+let acc = 0, last = performance.now(), clock = 0;
+function tick(dt) {   // one step of everything; also what the smoke test drives
+  if (G.fireSnd > 0) G.fireSnd -= dt;
+  if (G.mode === 'play' && !G.paused) {
+    readStick(); for (const t of taps) swap(S, t[0], t[1], t[2]); taps.length = 0;
+    step(S, dt); const evs = S.ev.splice(0); fxFeed(fx, evs, S); sfx(evs); fxStep(fx, dt);
+    if (!S.over && S.me.hp <= S.me.maxHp * .3) { if ((G.beat -= dt) <= 0) { G.beat = .75; tone(70, 50, .12, 'sine', .22); tone(70, 50, .1, 'sine', .16, .16); } } else G.beat = 0;
+    if (S.over) { G.overT += dt; if (G.overT > .9) gameOver(); }
+  } else if (G.mode === 'title') {   // behind the title card the game plays itself
+    autopilot(S, demo.mem); step(S, dt); const evs = S.ev.splice(0); fxFeed(fx, evs, S); fxStep(fx, dt);
+    if (S.over || S.t > 60) { S = makeSim((S.rs % 1000) + 2, fieldAspect()); fx = makeFx(); V = makeView(S, cv.width, cv.height, dpr, V.safeTop); }
+  } else if (G.mode === 'over') { G.overT += dt; fxStep(fx, dt); }
+}
+function frame(now) {
+  let dt = Math.min(.1, (now - last) / 1000); last = now; clock += dt;
+  if (G.slow > 0) { G.slow -= dt; dt *= .35; }
+  if (!G.paused) { acc += dt; let n = 0; while (acc >= STEP && n++ < 12) { tick(STEP); acc -= STEP; } if (n >= 12) acc = 0; }
+  draw(g, S, V, fx, clock);
+  requestAnimationFrame(frame);
+}
+resize(); show('title');
+window.__LAB = { G, get S() { return S; }, get fx() { return fx; }, get V() { return V; }, taps, ptrs, tick, startGame, togglePause, toTitle, render() { draw(g, S, V, fx, clock); }, cv, STEP };
+requestAnimationFrame(frame);
+</script>
