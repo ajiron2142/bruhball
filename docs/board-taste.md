@@ -48,4 +48,7 @@ Playable, in the main menu's Lab row. Turf and Par were cut (Turf pays out on lu
 - Freeze (from Architect): press both sides while the ball is in the air and it becomes a bumper; nearby bumpers link into chains.
 - Inside (new): open the core and dive into the table inside it; a drain kicks you back out one level.
 - Cut after a look: Let It Ride (pot doubles on bumpers, catch to bank): too close to a bank-and-multiplier, scores swung wildly.
-- Rebel's reactions: pending.
+- Rebel's reactions (2026-12-24): all three have potential but need fleshing out.
+  - Inside has the most promise as pinball: roguelike that doesn't send you back to level 0 (liked). Core play still plain, not fun yet. Wonders if each level could be its own biome or theme, without the first ones getting old fast; open to swapping things out.
+  - Freeze: loves the linking mechanic, but doubts pinball is the right game for it. Wants a small non-pinball prototype built around linking.
+  - Looper: the music angle is interesting; not sure pinball fits. Wants a game where you play and it makes an actual song, with rules or a template keeping it on beat and sounding good, plus some randomness. Don't over-invest if the other two are better.
