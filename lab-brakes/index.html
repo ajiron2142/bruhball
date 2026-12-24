@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bruhball">
+<meta name="theme-color" content="#15151a">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>Bruhball Lab: NO BRAKES</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap">
+<style>
+/* LAB PROTOTYPE: NO BRAKES. Not pinball. Self-contained: one page, own code, nothing read from core. Card styles match the other Lab pages. */
+:root{
+  --ink:#15151a; --panel:#2a2a31; --line:#4a4a55; --text:#f1f0ec; --muted:#b9b8c2; --toy:#6fb7ff; --hot:#e0b84a;
+  --display:'Anton', Impact, 'Arial Black', sans-serif; --ui:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:hidden}
+#stage{position:fixed;inset:0;background:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#cv{display:block;width:100%;height:100%}
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  padding-block:calc(env(safe-area-inset-top,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 16px);
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));
+  font-family:var(--ui);touch-action:manipulation;overflow-y:auto;box-sizing:border-box;background:rgba(16,16,20,.78)}
+.brand{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--toy);font-weight:600}
+.brand h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(48px,12vw,92px);line-height:.95;letter-spacing:.02em;color:var(--text)}
+.brand p{margin:0;font-size:15px;color:var(--muted);max-width:34ch;text-wrap:balance;line-height:1.4}
+.card{width:100%;max-width:420px;box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-family:var(--display);font-weight:400;font-size:30px;letter-spacing:.02em;text-wrap:balance}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1 1 auto;font-family:var(--ui);font-weight:600;font-size:16px;color:#16161a;background:var(--text);border:0;border-radius:8px;min-height:46px;padding:8px 14px;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.btn:active{transform:translateY(1px)}
+.btn.dim{background:#3a3a44;color:var(--text);font-weight:400;font-size:15px;min-height:42px}
+.btn:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.help{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.35;color:var(--muted)}
+.help b{color:var(--text);font-weight:600}
+.stat{display:flex;justify-content:space-between;font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat span:last-child{color:var(--text);font-weight:600}
+.note{font-size:13px;color:var(--muted);margin:0;text-wrap:pretty}
+.keys{font-size:12px;color:#8d8c97}
+@media (hover:none){ .keys{display:none} }
+@media (orientation:landscape) and (max-height:520px){
+  .overlay{flex-direction:row;gap:24px;align-items:center}
+  .brand{flex:1 1 0;max-width:300px}
+  .brand h1{font-size:clamp(40px,12vh,64px)}
+  .card{max-height:calc(100dvh - 24px);overflow-y:auto;padding:12px;gap:9px;max-width:400px}
+  .help li.more{display:none}
+  .btn{min-height:40px;font-size:15px;padding:6px 12px}
+  .card h2{font-size:24px}
+}
+[hidden]{display:none!important}
+.btn.alt{background:var(--toy);color:#16161a}
+.sect{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin:2px 0 -4px}
+a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.grid .btn{min-width:0;font-size:15px;min-height:40px;padding:6px 4px}
+@media (orientation:landscape) and (max-height:520px){
+  .card{gap:7px;padding:10px 12px}
+  .help{font-size:13px;gap:3px}
+  .stat{font-size:15px}
+  .card .btn{min-height:38px;font-size:17px;padding:4px 10px}
+  .grid .btn,.card a.btn{min-height:32px;font-size:13px;padding:3px 4px}
+  .sect{font-size:11px;margin:0 0 -3px}
+  .card .note{font-size:11px;line-height:1.25;margin:0}
+  .keys{display:none}
+}
+#pauseBtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:rgba(42,42,49,.72);color:var(--text);font:600 18px var(--ui);cursor:pointer;touch-action:manipulation}
+#probe{position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);visibility:hidden}
+.overlay.tapgo{cursor:pointer}
+.big{font-family:var(--display);font-size:44px;line-height:1;text-align:center;letter-spacing:.02em}
+.sub{font-size:14px;color:var(--muted);text-align:center;margin-top:-4px}
+.tapnote{font-size:13px;color:var(--muted);text-align:center;margin:0}
+@media (orientation:landscape) and (max-height:520px){ .big{font-size:34px} }
+</style>
+<div id="app"></div>
+<script id="sim">
+/* ---------- the game itself: no screen, no sound, no clock. tools/lab-brakes-bots.js runs this same block ----------
+   World units, y grows downward, x runs right forever over hills. A gremlin rides one of three things, and a tap makes him
+   hop onto another without losing any speed. The ride only changes how the hills treat you:
+     ROCK   falls and rolls hard: the most speed going down, awful going up
+     BALL   light on the way up, and a landing throws it back into the air
+     BIRD   turns a fall into a glide, but tires out in a few seconds; no good on the ground
+   Down heavy and up light is how you gain speed. Hop at the very moment it helps and you get a push as well.
+   Too slow for too long and the gremlin falls asleep. That's the only way to lose, and he gets harder to impress. */
+const SIM = (() => {
+'use strict';
+const ROCK = 0, BALL = 1, BIRD = 2, R = [62, 58, 50], DX = 20, X0 = -1600;
+const T = {
+  g: 1500, down: [2.3, 1, 1], up: [1.9, .68, .95], fly: [2.3, 1.05, .6],   // how hard gravity pulls: rolling down, rolling up, in the air
+  roll: [45, 30, 240], drag: .00017, airDrag: .00006, top: 1650,                     // what rolling costs; air costs more the faster you go
+  bounce: .62, kick: .3, bounceMin: 170,                                  // ball: share of a landing thrown back up, and on forward
+  lift: 3.4, glide: .62, carry: 2.6, lie: .5,                             // bird: how quickly a fall becomes speed, its share, seconds before he gives out
+  run: 310, push: 60, pushK: .05, chain: .1, cd: .16,                             // a perfect hop: +55 and 4.5%, more for each one in a row
+  drift: 215, leave: -330, wait: [.1, .7], back: .35,                   // rides travel along with you and slowly fall behind
+  vs0: 260, vsUp: 8.5, vsMax: 1900, nod: .3, nodK: .85, wake: 1.6,          // the speed that keeps him awake
+};
+function rnd(S) { let a = (S.gr = (S.gr + 0x6D2B79F5) >>> 0); a = Math.imul(a ^ (a >>> 15), a | 1); a ^= a + Math.imul(a ^ (a >>> 7), a | 61); return ((a ^ (a >>> 14)) >>> 0) / 4294967296; }
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const endX = S => X0 + (S.gy.length - 1) * DX;
+function gyAt(S, x) { let f = (x - X0) / DX, i = Math.floor(f); if (i < 0) return S.gy[0]; if (i >= S.gy.length - 1) return S.gy[S.gy.length - 1]; f -= i; return S.gy[i] * (1 - f) + S.gy[i + 1] * f; }
+const slopeAt = (S, x) => (gyAt(S, x + 20) - gyAt(S, x - 20)) / 40;
+const speed = p => Math.hypot(p.vx, p.vy), metres = S => Math.max(0, Math.round(S.maxX / 50));
+const ease = u => u * u * (3 - 2 * u);
+/* hills: down, then up not quite as far. They grow for the first half minute */
+function hill(S) {
+  const big = clamp(.45 + endX(S) / 30000, 0, 1), H = (230 + rnd(S) * 180) * big, a = 950 + rnd(S) * 500, b = 800 + rnd(S) * 450, up = H * (.55 + .29 * clamp(endX(S) / 22000, 0, 1) + rnd(S) * .14), lip = rnd(S) < .72;   // most hills end in a lip that throws you, the rest are round
+  const put = (len, f) => { const n = Math.round(len / DX), y0 = S.gy[S.gy.length - 1]; for (let i = 1; i <= n; i++) S.gy.push(y0 + f(i / n)); };
+  put(a, u => H * ease(u)); put(lip ? b * .85 : b, lip ? u => -up * Math.pow(u, 1.55) : u => -up * ease(u));
+}
+function make(seed) {
+  const S = { t: 0, gr: (Math.imul((seed >>> 0) || 1, 2654435761) >>> 0) || 7, gy: [], ev: [], over: false, maxX: 0, top: 0, vs: T.vs0, bored: 0, chain: 0, best: 0, hops: 0, perfect: 0, q: null, cd: 0, view: 1000,
+    p: { x: 0, y: 0, vx: 760, vy: 0, k: BALL, r: R[BALL], gnd: true, air: 0, tired: 0, dead: false, since: 9 }, rides: [] };
+  for (let x = X0; x <= 300; x += DX) S.gy.push(0);
+  while (endX(S) < 6000) hill(S);
+  S.p.y = -R[BALL]; S.rides = [0, 1, 2].map(k => ({ k, on: false, dx: 0, y: 0, wait: 0, ph: k * 2 })); enter(S, ROCK, 620); enter(S, BIRD, 950); return S;
+}
+/* the two rides you aren't on travel ahead of you: the rock high up, the bird above you, the ball bounding over the ground */
+function enter(S, k, dx) { const w = S.rides[k]; w.on = true; w.dx = dx; w.t = 0; w.y = homeY(S, w); }
+function homeY(S, w) { const x = S.p.x + w.dx, gy = gyAt(S, x); return w.k === BALL ? gy - R[BALL] - Math.abs(Math.sin(S.t * 4.2)) * 130 : Math.min(gy - 170, (gy * .4 + S.p.y * .6) - (w.k === ROCK ? 290 : 160)) + Math.sin(S.t * 2.2 + w.ph) * 14; }
+function ridesStep(S, dt) {
+  for (const w of S.rides) { if (w.k === S.p.k) { w.on = false; continue; }
+    if (!w.on) { w.wait -= dt; if (w.wait <= 0) enter(S, w.k, S.view + 90); continue; }
+    w.dx -= T.drift * dt; w.t += dt; w.y += (homeY(S, w) - w.y) * (1 - Math.exp(-dt * (w.k === BALL ? 30 : 5))); if (w.dx < T.leave) { w.on = false; w.wait = T.wait[0] + rnd(S) * (T.wait[1] - T.wait[0]); } }
+}
+/* seconds until he lands if nothing changes */
+function toGround(S) { const p = S.p; if (p.gnd) return 0; let x = p.x, y = p.y, vy = p.vy; for (let t = 0; t < 1.5; t += .02) { vy += T.g * T.fly[p.k] * .02; y += vy * .02; x += p.vx * .02; if (y + p.r >= gyAt(S, x)) return t; } return 1.5; }
+/* the slope he'd land on if he dropped as a rock now; 0 if he's too low for it to matter */
+function dive(S) { const p = S.p; let x = p.x, y = p.y, vy = p.vy; if (gyAt(S, x) - y < 150) return 0; for (let t = 0; t < 1.5; t += .02) { vy += T.g * T.fly[ROCK] * .02; y += vy * .02; x += p.vx * .02; if (y + R[ROCK] >= gyAt(S, x)) return slopeAt(S, x); } return 0; }
+/* is this the moment for ride k? rock: just as you start down, or in the air when he'd come down on the back of a hill. ball: just before you hit, or as the ground turns up. bird: just as you take off */
+function perfect(S, k) {
+  const p = S.p, s = d => slopeAt(S, p.x + p.vx * d);
+  if (k === ROCK) return p.gnd ? s(.12) > .06 && s(-.16) < .06 : dive(S) > .1;
+  if (k === BALL) return p.gnd ? s(.12) < -.05 && s(-.16) > -.05 : p.vy > 40 && toGround(S) < .26;
+  return !p.gnd && p.air < .3 && p.vy < -90;
+}
+const has = (S, k) => k !== S.p.k && S.rides[k].on && S.rides[k].dx < S.view;   // on screen, so it can be tapped
+function hop(S, k) {   // a tap on ride k. During the short wait after a hop it's kept, and used when the wait ends
+  if (S.over || !has(S, k)) return false; if (S.cd > 0) { S.q = { k, t: .25 }; return false; }
+  const p = S.p, w = S.rides[k], good = perfect(S, k), old = p.k, feet = p.y + p.r, x1 = p.x + w.dx, y1 = w.y;
+  p.k = k; p.r = R[k]; p.y = feet - p.r; p.tired = 0; p.dead = false; S.hops++; S.cd = T.cd; S.q = null; w.on = false; S.rides[old].wait = T.back;
+  if (good) { S.chain++; S.perfect++; S.best = Math.max(S.best, S.chain); const v = Math.max(80, speed(p)), add = (T.push + T.pushK * v) * (1 + T.chain * Math.min(8, S.chain - 1)); p.vx *= 1 + add / v; p.vy *= 1 + add / v; } else S.chain = 0;
+  if (p.vx < T.run) { const m = p.gnd ? slopeAt(S, p.x) : 0; p.vx = T.run; if (p.gnd) p.vy = T.run * m; }   // the ride he lands on is already moving: enough to save a slow start, not a slow minute
+  if (k === BIRD && p.gnd) { const v = speed(p), a = Math.atan2(p.vy, p.vx) - .34; p.vx = v * Math.cos(a); p.vy = v * Math.sin(a); p.gnd = false; p.y -= 4; p.air = .31; }   // off the ground he can only flutter up
+  S.ball = k === BALL && good && !p.gnd; S.ev.push({ k: 'hop', to: k, old, good, chain: S.chain, x: p.x, y: p.y, x1, y1 }); return true;
+}
+function step(S, dt) {
+  if (S.over) return; const p = S.p; while (endX(S) < p.x + 5200) hill(S); S.t += dt; if (S.cd > 0) S.cd -= dt; if (S.q && S.cd <= 0) { const q = S.q; S.q = null; hop(S, q.k); }
+  const v = speed(p);
+  if (p.gnd) {
+    const s = slopeAt(S, p.x), n = Math.sqrt(1 + s * s), sn = s / n; let u = p.vx * (1 / n) + p.vy * sn; u += (T.g * (sn > 0 ? T.down : T.up)[p.k] * sn - Math.sign(u) * T.roll[p.k] - T.drag * u * Math.abs(u) - Math.max(0, u - T.top) * 1.2) * dt; if (u < 0 && u > -30 && Math.abs(sn) < .1) u = 0;
+    p.vx = u / n; p.vy = u * sn; const x = p.x + p.vx * dt, y = p.y + p.vy * dt + .5 * T.g * T.fly[p.k] * dt * dt, gy = gyAt(S, x) - p.r; p.x = x;
+    if (y < gy - .02 * T.g * dt && u > 250) { p.y = y; p.gnd = false; p.air = 0; p.vy += T.g * T.fly[p.k] * dt; } else { p.y = gy; const s2 = slopeAt(S, x), m = Math.sqrt(1 + s2 * s2); p.vx = u / m; p.vy = u * s2 / m; }
+  } else {
+    p.air += dt; let g = T.fly[p.k]; if (p.k === BIRD) { p.tired += dt / T.carry; if (p.tired >= 1 && !p.dead) { p.dead = true; S.chain = 0; S.ev.push({ k: 'out', x: p.x, y: p.y }); } if (p.dead) g = 1.9; else if (p.vy > 0) { const c = T.lift * p.vy * dt * (1 - .5 * p.tired * p.tired); p.vy -= c; p.vx += c * T.glide; } }
+    p.vy += T.g * g * dt; const d = 1 - (T.airDrag * v + Math.max(0, p.vx - T.top) * .0006) * dt; p.vx *= d; p.x += p.vx * dt; p.y += p.vy * dt; const gy = gyAt(S, p.x) - p.r; if (p.y >= gy) land(S, gy);
+  }
+  ridesStep(S, dt); if (p.x > S.maxX) S.maxX = p.x; S.top = Math.max(S.top, v);
+  S.vs = Math.min(T.vsMax, T.vs0 + T.vsUp * S.t); if (v < S.vs) S.bored += dt * (T.nod + T.nodK * (1 - v / S.vs)); else S.bored -= dt * T.wake; S.bored = Math.max(0, S.bored);
+  if (S.bored >= 1) { S.over = true; S.ev.push({ k: 'die', x: p.x, y: p.y }); }
+}
+function land(S, gy) {
+  const p = S.p, s = slopeAt(S, p.x), n = Math.sqrt(1 + s * s), tx = 1 / n, ty = s / n; let u = p.vx * tx + p.vy * ty; const hit = -(p.vx * ty - p.vy * tx);   // along the ground, and into it
+  p.y = gy; let up = 0; if (p.k === BALL && hit > T.bounceMin) { up = Math.min(S.ball ? 900 : 700, hit * (S.ball ? .9 : T.bounce)); u += Math.min(hit, 1200) * (S.ball ? .3 : T.kick * .4); } S.ball = false;
+  if (p.k === BIRD) u *= .92; p.vx = u * tx + up * ty; p.vy = u * ty - up * tx; p.gnd = up <= 0; if (up > 0) { p.y -= 2; p.air = 0; } if (p.k === BIRD) p.dead = true; S.ev.push({ k: up > 0 ? 'bounce' : 'land', v: hit, x: p.x, y: gy + p.r });
+}
+/* what a sensible player wants to be on right now: heavy going down, light going up, the bird in the air */
+function sense(S, ahead) {
+  const p = S.p, s = slopeAt(S, p.x + p.vx * ahead);
+  if (p.gnd) return s > .05 ? ROCK : s < -.05 ? BALL : p.k;
+  if (p.k === BIRD && !p.dead && p.tired < .8) return dive(S) > .1 && p.vy > 60 ? ROCK : BIRD; if (p.vy < -60 && p.air < .5) return BIRD; return dive(S) > .1 ? ROCK : p.k === BALL ? BALL : toGround(S) < .4 ? BALL : p.k;
+}
+/* a player. lag: seconds from seeing to tapping, ahead: how far down the road it looks, slips: share of taps on the wrong ride,
+   sharp: waits for the perfect moment when it's about to come, only: the rides it knows */
+function autopilot(o = {}) {
+  const rand = o.rand || (() => .5), lag = o.lag || 0, ahead = o.ahead === undefined ? .15 : o.ahead, slips = o.slips || 0, only = o.only || [0, 1, 2]; let plan = null, rest = .5, held = 0;
+  return (S, dt) => {
+    const p = S.p, can = k => has(S, k) && only.includes(k); if (plan) { if ((plan.t -= dt) > 0) return -1; const k = plan.k; plan = null; rest = .15; return can(k) ? k : -1; } if ((rest -= dt) > 0) return -1;
+    if (o.sharp) for (const k of only) if (can(k) && perfect(S, k)) { plan = { k, t: lag * (.6 + .8 * rand()) }; held = 0; return -1; }
+    let k = sense(S, ahead); if (!can(k)) { held = 0; return -1; } if (o.sharp && (held += dt) < .12) return -1; held = 0; if (rand() < slips) { k = 3 - k - p.k; if (!can(k)) return -1; } plan = { k, t: lag * (.6 + .8 * rand()) }; return -1; };
+}
+return { T, R, ROCK, BALL, BIRD, X0, DX, clamp, rnd, gyAt, slopeAt, speed, metres, has, make, step, hop, perfect, toGround, autopilot };
+})();
+</script>
+<script id="view">
+/* ---------- look: everything drawn on one canvas, then sound, then the page (cards, input, loop) ---------- */
+const VIEW = (() => {
+'use strict';
+const { ROCK, BALL, BIRD, R, clamp, gyAt, slopeAt, speed, metres } = SIM, TAU = Math.PI * 2, INK = '#17131f', CREAM = '#fff6df';
+const DISPLAY = "'Anton', Impact, 'Arial Black', sans-serif";
+let BIG = 1.22;   // rides are drawn a little larger than they are, and larger still upright, so they read on a phone
+/* a new sky every 600 m: afternoon, sunset, night, dawn */
+const SKIES = [['#5ec4e8', '#ffe9b8', '#fff3c4', '#8fcf9a', '#4fae6b', '#3c8f5a', '#2c6f4a', '#1f5239'], ['#e2607a', '#ffc27a', '#ffe9a0', '#c9688a', '#a8456f', '#863560', '#64284f', '#451c3b'],
+  ['#1d1b4b', '#5c4a9e', '#f3f0ff', '#3d3a86', '#4a5cc4', '#3848a0', '#29367c', '#1b2456'], ['#f29bb2', '#fff0c9', '#ffffff', '#a9b7dd', '#f0a35e', '#d58247', '#b06437', '#7f4529']];
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, u) => { const x = rgb(a), y = rgb(b); return 'rgb(' + x.map((v, i) => Math.round(v + (y[i] - v) * u)).join(',') + ')'; };
+function palette(S) { const f = S.p.x / 30000, i = Math.max(0, Math.floor(f)), u = clamp((f - i - .85) / .15, 0, 1), a = SKIES[i % 4], b = SKIES[(i + 1) % 4]; return a.map((c, j) => mix(c, b[j], u)); }
+
+/* ---- camera: never shakes, keeps the road ahead in view, pulls out a little with speed ---- */
+const makeView = (cw, ch, dpr, top) => ({ cw, ch, dpr, top: top || 0, tall: ch > cw * 1.05, hud: true, best: 0 });
+const makeCam = () => ({ x: 0, y: 0, z: 1, sc: 1, init: false });
+function camStep(C, S, V, dt) {
+  const p = S.p, high = Math.max(0, gyAt(S, p.x) - p.y - (V.tall ? 700 : 260)), zt = 1 + clamp((speed(p) - 900) / 1300, 0, 1) * .32 + clamp(high / 850, 0, .8), e = C.init ? 1 - Math.exp(-dt * 2.4) : 1; C.z += (zt - C.z) * e;
+  C.sc = V.tall ? V.cw / (1080 * C.z) : Math.min(V.cw / (1500 * C.z), V.ch / (930 * C.z)); if (!V.tall) C.sc = Math.max(C.sc, V.cw / (2500 * C.z));
+  const vw = V.cw / C.sc, vh = V.ch / C.sc, at = V.tall ? .2 : .24; C.x = p.x + vw * (.5 - at); S.view = vw * (1 - at) - 40;
+  const want = p.y * .55 + gyAt(S, p.x + vw * .3) * .45 + vh * (V.tall ? -.1 : -.06); C.y += (want - C.y) * (C.init ? 1 - Math.exp(-dt * 5) : 1);
+  const lo = p.y + 190 - vh * .5, hi = p.y - (V.tall ? 420 : 300) + vh * .5; if (lo < hi) C.y = clamp(C.y, lo, hi); else C.y = (lo + hi) / 2; C.init = true;
+}
+/* ---- effects ---- */
+const makeFx = () => ({ parts: [], words: [], rings: [], junk: [], seed: 7, hop: 1, from: null, ang: 0, squash: 0, slow: 0, dust: 0, zz: 0, flash: 0 });
+const fr = fx => (fx.seed = (fx.seed * 16807) % 2147483647) / 2147483647;
+function burst(fx, x, y, n, col, sp, o = {}) { for (let i = 0; i < n && fx.parts.length < 170; i++) { const a = o.up ? -Math.PI * (.12 + .76 * fr(fx)) : fr(fx) * TAU, s = sp * (.35 + fr(fx)); fx.parts.push({ x, y, vx: Math.cos(a) * s + (o.vx || 0), vy: Math.sin(a) * s, t: (o.life || .5) * (.6 + .6 * fr(fx)), r: (o.r || 10) * (.6 + fr(fx) * .8), c: col, sq: !!o.sq, a: fr(fx) * 6, g: o.g === undefined ? 1300 : o.g }); } }
+function word(fx, s, size, c) { fx.words.push({ s, size, c, t: 1 }); if (fx.words.length > 3) fx.words.shift(); }
+const TINT = ['#c9c2d6', '#ff8a4c', '#fffdf6'];
+function events(fx, S, evs) {
+  const p = S.p;
+  for (const e of evs) {
+    if (e.k === 'hop') {   // he leaps out, the new ride rushes in under him, the old one tumbles off behind
+      fx.hop = 0; fx.from = { dx: e.x1 - p.x, dy: e.y1 - p.y }; fx.squash = -.35; fx.junk.push({ k: e.old, x: e.x - 20, y: e.y, vx: p.vx * .4, vy: Math.min(-160, p.vy * .4 - 260), a: fx.ang, t: .9 }); if (fx.junk.length > 4) fx.junk.shift();
+      if (e.to === ROCK) burst(fx, e.x1, e.y1 - 150, 9, '#ff5a5f', 340, { vx: p.vx * .8, r: 12 });   // his balloon pops
+      if (e.good) { fx.slow = .2; fx.flash = 1; fx.rings.push({ x: p.x, y: p.y, t: 1, R: 150 + e.chain * 12, c: CREAM }); burst(fx, p.x, p.y, 12 + Math.min(14, e.chain * 2), '#ffe27a', 520, { vx: p.vx * .9, r: 12, g: 300 }); if (e.chain > 1) word(fx, 'x' + e.chain, Math.min(42, 24 + e.chain * 2), '#ffe27a'); }
+      else burst(fx, p.x, p.y, 5, TINT[e.to], 240, { vx: p.vx * .8, r: 9 });
+    } else if (e.k === 'land' || e.k === 'bounce') { fx.squash = clamp(e.v / 1300, .1, .6); burst(fx, e.x, e.y, clamp(e.v / 70, 3, 18) | 0, e.k === 'bounce' ? '#ffd9a8' : '#efe6d2', 180 + e.v * .35, { up: true, vx: p.vx * .5, r: 13 }); if (e.v > 900) fx.rings.push({ x: e.x, y: e.y, t: .8, R: 170, c: CREAM }); }
+    else if (e.k === 'out') burst(fx, e.x, e.y - 100, 14, '#fffdf6', 330, { vx: p.vx * .7, r: 12, life: 1.1, g: 200 });
+  }
+}
+function fxStep(fx, S, dt) {
+  const p = S.p; for (const q of fx.parts) { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += q.g * dt; q.a += dt * 7; } fx.parts = fx.parts.filter(q => q.t > 0);
+  for (const j of fx.junk) { j.t -= dt; j.x += j.vx * dt; j.y += j.vy * dt; j.vy += 1500 * dt; j.a += dt * 7; const gy = gyAt(S, j.x) - R[j.k]; if (j.y > gy) { j.y = gy; j.vy *= -.5; j.vx *= .85; } } fx.junk = fx.junk.filter(j => j.t > 0);
+  for (const w of fx.words) w.t -= dt * 1.25; fx.words = fx.words.filter(w => w.t > 0); for (const r of fx.rings) { r.t -= dt * 2.8; r.x += p.vx * dt; } fx.rings = fx.rings.filter(r => r.t > 0);
+  fx.hop = Math.min(1, fx.hop + dt / .15); fx.squash *= Math.exp(-dt * 9); fx.flash = Math.max(0, fx.flash - dt * 4); if (!S.over) fx.ang += p.vx / R[p.k] * dt;
+  if (!S.over && p.gnd && p.vx > 300) { fx.dust += p.vx * dt; if (fx.dust > (p.k === ROCK ? 60 : 120)) { fx.dust = 0; burst(fx, p.x - 30, p.y + p.r, p.k === ROCK ? 2 : 1, '#efe6d2', 90 + p.vx * .12, { up: true, vx: p.vx * .35, r: p.k === ROCK ? 14 : 9, life: .5 }); } }
+  if (S.bored > .3 || S.over) { fx.zz += dt; if (fx.zz > .45) { fx.zz = 0; fx.parts.push({ x: p.x + 40, y: p.y - 130, vx: 70 + p.vx, vy: -150, t: 1, r: 30, z: true, c: CREAM, a: 0, g: 0 }); } }
+}
+/* ---- characters ---- */
+/* the gremlin. o: c colour, mood 0 (grin) to 1 (panic), sleepy 0..1 how far his eyelids have dropped, tilt, t */
+function gremlin(g, x, y, r, o) {
+  const c = o.c || '#86d64e', d = o.d || '#4f9a2c', m = o.jack || 0, mood = o.mood || 0, t = o.t || 0; g.save(); g.translate(x, y); g.rotate(o.tilt || 0); g.scale(1 + (o.squash || 0) * .5, 1 - (o.squash || 0) * .6);
+  g.lineJoin = 'round'; g.lineCap = 'round'; const line = r * .09, run = o.run ? Math.sin(t * 22) : 0;
+  const blob = (px, py, rx, ry, col, a = 0) => { g.fillStyle = col; g.strokeStyle = INK; g.lineWidth = line; g.beginPath(); g.ellipse(px, py, rx, ry, a, 0, TAU); g.stroke(); g.fill(); };
+  const sh = r * (.42 + .55 * m), arm = r * (.15 + .3 * m);
+  blob(-r * .28 + run * r * .3, r * .82, r * .24, r * .2, d); blob(r * .28 - run * r * .3, r * .82, r * .24, r * .2, d);                            // feet
+  blob(-sh - arm * .5, r * .12, arm * 1.05, arm * 1.25, d, .5);                                                                                      // back arm
+  g.fillStyle = c; g.strokeStyle = INK; g.lineWidth = line; g.beginPath(); g.moveTo(-r * .34, r * .8); g.quadraticCurveTo(-r * .5, r * .3, -sh, -r * .05); g.quadraticCurveTo(0, -r * .4 - m * r * .15, sh, -r * .05); g.quadraticCurveTo(r * .5, r * .3, r * .34, r * .8); g.closePath(); g.stroke(); g.fill();
+  if (m > .3) { g.strokeStyle = d; g.lineWidth = line * .8; g.beginPath(); g.moveTo(0, r * .08); g.lineTo(0, r * .55); g.moveTo(-sh * .55, r * .22); g.quadraticCurveTo(-sh * .2, r * .34, 0, r * .2); g.quadraticCurveTo(sh * .2, r * .34, sh * .55, r * .22); g.stroke(); }
+  blob(sh + arm * .4, r * .12, arm * 1.05, arm * 1.25, c, -.5); blob(sh + arm * .9 + r * .06, -r * (.02 + .3 * m) + (mood > .5 ? -r * .45 : 0), arm * .75, arm * .75, c);   // front arm and fist
+  const hy = -r * (.42 + .12 * m), hr = r * .56, flop = Math.sin(t * 9) * .08 + (o.flap || 0);
+  for (const s of [-1, 1]) { g.save(); g.translate(s * hr * .7, hy - hr * .1); g.rotate(s * (-.25 + flop) - (o.flap || 0) * .4); g.fillStyle = s < 0 ? d : c; g.strokeStyle = INK; g.lineWidth = line; g.beginPath(); g.moveTo(0, -hr * .4); g.quadraticCurveTo(s * hr * .9, -hr * .85, s * hr * 1.5, -hr * .45); g.quadraticCurveTo(s * hr * .8, hr * .3, 0, hr * .35); g.closePath(); g.stroke(); g.fill(); g.restore(); }
+  blob(0, hy, hr * 1.04, hr * .9, c);
+  const ew = hr * (.3 + mood * .08); for (const s of [-1, 1]) { const ex = hr * .16 + s * hr * .36; g.fillStyle = '#fffbe8'; g.strokeStyle = INK; g.lineWidth = line * .7; g.beginPath(); g.arc(ex, hy - hr * .14, ew * (s < 0 ? 1.12 : .95), 0, TAU); g.fill(); g.stroke(); g.fillStyle = INK; g.beginPath(); g.arc(ex + ew * (.34 - mood * .3), hy - hr * .14 + mood * ew * .3, ew * (.45 - mood * .18), 0, TAU); g.fill();
+    if (o.sleepy > 0) { const lid = Math.min(1, o.sleepy); g.save(); g.beginPath(); g.arc(ex, hy - hr * .14, ew * 1.14, 0, TAU); g.clip(); g.fillStyle = d; g.fillRect(ex - ew * 1.3, hy - hr * .14 - ew * 1.3, ew * 2.6, ew * 2.6 * lid); g.restore(); g.lineWidth = line * .7; const ly = hy - hr * .14 - ew * 1.3 + ew * 2.6 * lid; if (Math.abs(ly - (hy - hr * .14)) < ew) { const hx = Math.sqrt(ew * ew - (ly - (hy - hr * .14)) ** 2); g.beginPath(); g.moveTo(ex - hx, ly); g.lineTo(ex + hx, ly); g.stroke(); } } }
+  g.strokeStyle = INK; g.lineWidth = line; if (mood < .5) { g.beginPath(); g.moveTo(-hr * .5 + hr * .2, hy - hr * .5); g.lineTo(hr * .02, hy - hr * .38); g.moveTo(hr * .82, hy - hr * .55); g.lineTo(hr * .4, hy - hr * .38); g.stroke(); }  // brows
+  if (mood > .5) { g.fillStyle = '#5a1f2a'; g.beginPath(); g.ellipse(hr * .16, hy + hr * .5, hr * .22, hr * .28, 0, 0, TAU); g.fill(); g.stroke(); }
+  else { g.fillStyle = '#5a1f2a'; g.beginPath(); g.moveTo(-hr * .4, hy + hr * .3); g.quadraticCurveTo(hr * .2, hy + hr * .5, hr * .75, hy + hr * .22); g.quadraticCurveTo(hr * .3, hy + hr * .95, -hr * .4, hy + hr * .3); g.fill(); g.stroke();
+    g.fillStyle = '#fffbe8'; for (const k of [-.12, .2, .48]) { g.beginPath(); g.moveTo(hr * (k - .09), hy + hr * .41); g.lineTo(hr * (k + .09), hy + hr * .4); g.lineTo(hr * k, hy + hr * .58); g.fill(); } }
+  g.restore(); g.globalAlpha = 1;
+}
+function bird(g, x, y, r, o) { const u = o.tired || 0, fl = Math.sin(o.t * (9 + u * 20)), ln = r * .09, P = f => { g.beginPath(); f(); g.closePath(); g.stroke(); g.fill(); }; g.save(); g.translate(x, y); g.rotate(-.06 + u * .12); g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = ln;   // a pelican
+  g.fillStyle = '#c3cede'; P(() => { g.moveTo(-r * .5, -r * .1); g.quadraticCurveTo(-r * .5, -r * 1.5 * fl - r * .3, r * .1, -r * 1.65 * fl - r * .3); g.lineTo(r * .5, -r * .1); });
+  g.fillStyle = '#fffdf6'; P(() => { g.moveTo(-r * 1.4, -r * .15); g.quadraticCurveTo(-r * .4, -r * .6, r * .6, -r * .3); g.quadraticCurveTo(r * .95, -r * .95, r * 1.35, -r * .75); g.quadraticCurveTo(r * 1.65, -r * .4, r * 1.2, r * .05); g.quadraticCurveTo(r * .3, r * .7, -r * .6, r * .35); });
+  g.fillStyle = '#ff9f2e'; P(() => { g.moveTo(r * 1.45, -r * .72); g.lineTo(r * 2.6, -r * .3 + (u > .5 ? r * .1 : 0)); g.quadraticCurveTo(r * 1.9, r * (.1 + u * .2), r * 1.38, -r * .3); }); const ex = r * 1.2, ey = -r * .58; if (o.out || u > .9) { g.lineWidth = ln * 1.2; g.beginPath(); for (const s of [-1, 1]) { g.moveTo(ex - r * .15, ey - s * r * .15); g.lineTo(ex + r * .15, ey + s * r * .15); } g.stroke(); g.lineWidth = ln; } else { g.fillStyle = '#fff'; g.lineWidth = ln * .7; g.beginPath(); g.arc(ex, ey, r * (.15 + u * .09), 0, TAU); g.fill(); g.stroke(); g.lineWidth = ln; g.fillStyle = INK; g.beginPath(); g.arc(ex + r * .04, ey + u * r * .05, r * (.085 - u * .03), 0, TAU); g.fill(); if (u > .45) { g.fillStyle = '#7fd6ff'; for (const q of [0, .5]) { const d = (o.t * 1.6 + q) % 1; g.beginPath(); g.arc(ex - r * (.45 + d * .7), ey - r * (.35 + Math.sin(d * 3) * .3), r * .1 * (1 - d * .5), 0, TAU); g.fill(); } } } 
+  g.fillStyle = '#e6ecf5'; P(() => { g.moveTo(-r * .55, -r * .12); g.quadraticCurveTo(-r * .7, -r * 1.35 * fl, -r * .05, -r * 1.55 * fl); g.lineTo(r * .4, -r * .05); g.quadraticCurveTo(0, r * .22, -r * .55, -r * .12); }); g.restore(); }
+function rock(g, x, y, r, ang, awake) {
+  g.save(); g.translate(x, y); g.rotate(ang); g.lineJoin = 'round'; g.lineWidth = r * .1; g.strokeStyle = INK; const pt = [1, .92, 1.03, .9, 1, .94, 1.04, .91, .98], path = k => { g.beginPath(); pt.forEach((q, i) => { const a = i / pt.length * TAU; g.lineTo(Math.cos(a) * r * q * k, Math.sin(a) * r * q * k); }); g.closePath(); };
+  path(1); g.fillStyle = '#6f6884'; g.fill(); g.stroke(); g.save(); path(.95); g.clip(); g.fillStyle = '#8d86a3'; g.beginPath(); g.arc(-r * .25, -r * .3, r * .85, 0, TAU); g.fill(); g.fillStyle = '#5a5470'; for (const [a, b, c] of [[.4, .35, .17], [-.35, .45, .12], [.35, -.5, .1]]) { g.beginPath(); g.arc(r * a, r * b, r * c, 0, TAU); g.fill(); } g.restore(); g.restore();
+  if (awake) { g.lineWidth = r * .07; g.strokeStyle = INK; for (const s of [-1, 1]) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x + s * r * .28, y, r * .19, 0, TAU); g.fill(); g.stroke(); g.fillStyle = INK; g.beginPath(); g.arc(x + s * r * .28 - r * .05, y + r * .05, r * .08, 0, TAU); g.fill(); } g.lineWidth = r * .11; g.beginPath(); g.moveTo(x - r * .5, y - r * .32); g.lineTo(x - r * .1, y - r * .18); g.moveTo(x + r * .5, y - r * .32); g.lineTo(x + r * .1, y - r * .18); g.moveTo(x - r * .22, y + r * .42); g.lineTo(x + r * .22, y + r * .42); g.stroke(); }
+}
+function balloon(g, x, y, r, t) {   // what keeps a rock in the air
+  const bx = x + Math.sin(t * 2) * r * .12, by = y - r * 2.55; g.strokeStyle = INK; g.lineWidth = r * .07; g.beginPath(); g.moveTo(x, y - r * .9); g.quadraticCurveTo(x + r * .15, y - r * 1.4, bx, by + r * .95); g.stroke(); g.fillStyle = '#ff5a5f'; g.lineWidth = r * .1; g.beginPath(); g.ellipse(bx, by, r * .82, r * .96, 0, 0, TAU); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(bx - r * .3, by - r * .38, r * .15, r * .27, .5, 0, TAU); g.fill();
+}
+function ball(g, x, y, r, sq, tilt, awake) {   // a space hopper
+  g.save(); g.translate(x, y + r); g.rotate(tilt); g.scale(1 + sq * .45, 1 - sq * .5); g.translate(0, -r); g.lineJoin = 'round'; g.lineWidth = r * .1; g.strokeStyle = INK; g.fillStyle = '#ff7a3c'; for (const s of [-1, 1]) { g.save(); g.translate(s * r * .5, -r * .82); g.rotate(s * .35); g.beginPath(); g.ellipse(0, -r * .16, r * .16, r * .36, 0, 0, TAU); g.fill(); g.stroke(); g.restore(); }
+  g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(-r * .4, -r * .42, r * .2, r * .32, .7, 0, TAU); g.fill(); if (awake !== false) { g.fillStyle = INK; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(r * .12 + s * r * .28, -r * .02, r * .09, r * .15, 0, 0, TAU); g.fill(); } g.lineWidth = r * .09; g.beginPath(); g.arc(r * .12, r * .16, r * .36, .25, Math.PI - .25); g.stroke(); } g.restore();
+}
+function offered(g, S, w, now) {   // a ride you can tap
+  const x = S.p.x + w.dx, r = R[w.k] * BIG; if (w.k === ROCK) { balloon(g, x, w.y, r, now); rock(g, x, w.y, r, Math.sin(now * 2) * .08, true); } else if (w.k === BALL) { const near = clamp(1 - (gyAt(S, x) - R[BALL] - w.y) / 40, 0, 1); ball(g, x, w.y - (r - R[BALL]), r, near * .35, 0); } else { legs(g, x, w.y, r * 1.1, now, 0, null); bird(g, x, w.y, r * 1.1, { t: now }); }
+}
+function legs(g, x, y, r, t, u, hold) { g.lineCap = 'round'; const kick = Math.sin(t * (7 + u * 16)) * 10; const leg = (x0, x1, y1) => { for (const [c, w] of [[INK, r * .28], ['#ff9f2e', r * .15]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y + r * .3); g.lineTo(x1, y1); g.stroke(); } }; leg(x + r * .3, x + r * .5 + kick, y + r * .95); leg(x - r * .1, hold ? hold.x : x - r * .1 - kick * .5, hold ? hold.y : y + r * .95); }
+function you(g, S, fx, now) {
+  const p = S.p, k = p.k, r = R[k] * BIG, s = p.gnd ? slopeAt(S, p.x) : 0, lean = p.gnd ? Math.atan(s) * .6 : clamp(p.vy / 3500, -.3, .35), h = fx.hop, e = 1 - Math.pow(1 - h, 3), ox = fx.from && h < 1 ? fx.from.dx * (1 - e) : 0, oy = fx.from && h < 1 ? fx.from.dy * (1 - e) : 0, leap = h < 1 ? Math.sin(h * Math.PI) * 70 : 0, spin = h < 1 ? (1 - h) * -TAU : 0;
+  const x = p.x, foot = p.y + p.r, gr = 48 * BIG, sleepy = S.over ? 1 : clamp(S.bored * 1.25, 0, 1), mood = S.over || sleepy > .2 ? 0 : (k === BIRD && p.tired > .6) || (!p.gnd && p.vy > 900 && k !== ROCK) ? 1 : 0, o = { t: now, mood, sleepy, tilt: lean + spin, squash: fx.squash * .5 };
+  if (h < 1 && fx.from) { g.strokeStyle = 'rgba(255,246,223,' + (.55 * (1 - h)).toFixed(3) + ')'; g.lineCap = 'round'; g.lineWidth = 26 * (1 - h) + 2; g.beginPath(); g.moveTo(x + fx.from.dx, foot - r + fx.from.dy); g.lineTo(x + ox, foot - r + oy); g.stroke(); }
+  if (k === ROCK) { rock(g, x + ox, foot - r + oy, r, fx.ang, false); gremlin(g, x, foot - r * 1.9 - gr * .72 - leap, gr, { ...o, run: p.gnd && !S.over && p.vx > 60, flap: p.gnd ? 0 : .5 }); }
+  else if (k === BALL) { ball(g, x + ox, foot - r + oy, r, fx.squash, lean, true); gremlin(g, x - 6, foot - r * (1.95 - clamp(fx.squash, 0, 1) * .8) - gr * .55 - leap, gr, { ...o, flap: p.gnd ? .1 : .4 }); }
+  else { const u = p.tired, by = foot - gr * 2.05 - r * 1.05 + (p.gnd ? 14 : Math.sin(now * (8 + u * 22)) * 7 * u), bx = x - 2; const sw = p.gnd ? 0 : Math.sin(now * (3.5 + u * 5)) * (.12 + u * .16), hx = x - 12 + Math.sin(sw) * -8, hy = foot - gr * 1.72;
+    if (h >= 1) legs(g, bx, by, r * 1.1, now, u, { x: hx, y: hy }); g.save(); g.translate(bx, by); g.rotate(sw * .8); g.translate(-bx, -by); gremlin(g, x, foot - gr * .95 - leap * .4, gr, { ...o, run: p.gnd && !S.over && p.vx > 60 }); g.restore(); if (h >= 1) { g.fillStyle = '#86d64e'; g.strokeStyle = INK; g.lineWidth = 5; g.beginPath(); g.arc(hx, hy + 6, 12, 0, TAU); g.fill(); g.stroke(); } bird(g, bx + ox, by + oy, r * 1.1, { t: p.dead ? 0 : now, tired: u > 1 ? 1 : u, out: p.dead }); }
+}
+/* ---- the world ---- */
+function text(g, s, x, y, size, col, edge, base) { g.font = '400 ' + Math.max(1, Math.round(size)) + 'px ' + DISPLAY; g.textAlign = 'center'; g.textBaseline = base || 'middle'; if (edge) { g.lineJoin = 'round'; g.lineWidth = size * .2; g.strokeStyle = edge; g.strokeText(s, x, y); } g.fillStyle = col; g.fillText(s, x, y); }
+function render(g, S, V, C, fx, now) {
+  BIG = V.tall ? 1.4 : 1.22; const P = palette(S), p = S.p, d = V.dpr, sc = C.sc; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
+  const sky = g.createLinearGradient(0, 0, 0, V.ch * .8); sky.addColorStop(0, P[0]); sky.addColorStop(1, P[1]); g.fillStyle = sky; g.fillRect(0, 0, V.cw, V.ch); g.fillStyle = P[2]; g.beginPath(); g.arc(V.cw * .74, V.ch * (V.tall ? .24 : .27), Math.min(V.cw, V.ch) * .1, 0, TAU); g.fill();
+  const hor = V.ch * (V.tall ? .52 : .6); g.fillStyle = P[3]; for (const [k, a, hh] of [[.05, .45, .13], [.12, .75, .08]]) { g.globalAlpha = a; g.beginPath(); g.moveTo(0, V.ch); for (let x = 0; x <= V.cw + 16; x += 16) { const q = (x / sc + C.x * k) / 420; g.lineTo(x, hor + (k > .1 ? V.ch * .05 : 0) - (Math.sin(q) + Math.sin(q * 2.3 + 1) * .45) * V.ch * hh * .5 - C.y * 0); } g.lineTo(V.cw, V.ch); g.fill(); } g.globalAlpha = 1;
+  g.setTransform(sc, 0, 0, sc, V.cw / 2 - C.x * sc, V.ch / 2 - C.y * sc); const hw = V.cw / sc / 2 + 60, x0 = C.x - hw, x1 = C.x + hw, y1 = C.y + V.ch / sc / 2 + 60, a0 = Math.floor(x0 / 40) * 40;
+  const band = (off, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(a0, y1); for (let x = a0; x <= x1 + 40; x += 40) g.lineTo(x, Math.min(y1, gyAt(S, x) + off * (1 + Math.sin(x / 700 + off) * .12))); g.lineTo(x1 + 40, y1); g.fill(); };
+  band(0, P[4]); g.fillStyle = 'rgba(255,255,255,.2)'; for (let x = Math.floor(x0 / 240) * 240; x < x1; x += 240) { g.beginPath(); g.moveTo(x, gyAt(S, x)); for (let i = 1; i <= 3; i++) g.lineTo(x + i * 40, gyAt(S, x + i * 40)); for (let i = 3; i >= 0; i--) g.lineTo(x + i * 40 - 30, gyAt(S, x + i * 40 - 30) + 58); g.fill(); }   // stripes, so speed shows on the ground
+  band(58, P[5]); band(210, P[6]); band(470, P[7]); g.strokeStyle = INK; g.lineWidth = 7; g.lineJoin = 'round'; g.beginPath(); for (let x = a0; x <= x1 + 40; x += 20) g.lineTo(x, gyAt(S, x)); g.stroke();
+  if (V.best > 0) { const bx = V.best * 50; if (bx > x0 && bx < x1) { const by = gyAt(S, bx); g.lineWidth = 9; g.strokeStyle = CREAM; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx, by - 260); g.stroke(); g.fillStyle = CREAM; g.beginPath(); g.moveTo(bx, by - 260); g.lineTo(bx + 105, by - 228); g.lineTo(bx, by - 196); g.fill(); } }
+  for (const j of fx.junk) { g.globalAlpha = clamp(j.t * 1.6, 0, 1); const r = R[j.k] * BIG * .95; if (j.k === ROCK) rock(g, j.x, j.y, r, j.a, false); else if (j.k === BALL) ball(g, j.x, j.y, r, 0, 0); else { g.save(); g.translate(j.x, j.y); g.rotate(j.a * .5); bird(g, 0, 0, r, { t: 0, tired: 1, out: true }); g.restore(); } } g.globalAlpha = 1;
+  const v = speed(p); if (v > 1000 && !S.over) { const k = clamp((v - 1000) / 900, 0, 1); g.globalAlpha = .3 * k; g.strokeStyle = CREAM; g.lineCap = 'round'; for (let i = 0; i < 4; i++) { g.lineWidth = 11 - i * 2; const yy = p.y - 110 + i * 48; g.beginPath(); g.moveTo(p.x - 80, yy); g.lineTo(p.x - 80 - p.vx * .22 * k * (1 - i * .15), yy - p.vy * .22 * k * (1 - i * .15)); g.stroke(); } g.globalAlpha = 1; }
+  if (S.bored > 0 || S.over) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(16,14,34,' + (S.over ? .62 : clamp(S.bored, 0, 1) * .62).toFixed(3) + ')'; g.fillRect(0, 0, V.cw, V.ch); g.setTransform(sc, 0, 0, sc, V.cw / 2 - C.x * sc, V.ch / 2 - C.y * sc); }   // the lights go down as he nods off
+  if (!S.over) for (const w of S.rides) if (w.on && w.k !== p.k) offered(g, S, w, now); you(g, S, fx, now);
+  for (const r of fx.rings) { g.globalAlpha = clamp(r.t, 0, 1); g.strokeStyle = r.c; g.lineWidth = 13 * r.t + 1; g.beginPath(); g.arc(r.x, r.y, 40 + r.R * (1 - r.t), 0, TAU); g.stroke(); }
+  for (const q of fx.parts) { g.globalAlpha = clamp(q.t * 4, 0, 1); g.fillStyle = q.c; if (q.z) text(g, 'Z', q.x, q.y, 34 + (1 - q.t) * 34, q.c, INK); else { g.beginPath(); g.arc(q.x, q.y, q.r * clamp(q.t * 3, 0, 1), 0, TAU); g.fill(); } } g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0);
+  if (v > 1050 && !S.over) { const k = clamp((v - 1050) / 1000, 0, 1); g.strokeStyle = 'rgba(255,246,223,' + (.08 + .2 * k).toFixed(3) + ')'; g.lineWidth = 2 * d; g.beginPath(); for (let i = 0; i < 4 + 10 * k; i++) { const h = (i * .618) % 1, y = ((i * .377 + .08) % .66) * V.ch, w = V.cw * 1.4, x = w - ((now * (1.4 + h) * V.cw * (1 + k)) + h * w) % w; g.moveTo(x, y); g.lineTo(x + (50 + 130 * k) * d * (.5 + h), y); } g.stroke(); }
+  const px = V.cw / 2 + (p.x - C.x) * sc, py = V.ch / 2 + (p.y - C.y) * sc; fx.words.forEach((w, i) => { g.globalAlpha = clamp(w.t * 2.5, 0, 1); text(g, w.s, Math.max(px, 40 * d), Math.max((V.top + 90) * d, py - 215 * BIG * sc - ((fx.words.length - 1 - i) * 40 + (1 - w.t) * 40) * d), w.size * d, w.c, INK); }); g.globalAlpha = 1;
+  if (V.hud) text(g, metres(S).toLocaleString('en-US') + ' m', V.cw / 2, (V.top + 12) * d, 46 * clamp(Math.min(V.cw, V.ch) / d / 390, .75, 1.25) * d, CREAM, INK, 'top');
+}
+/* which ride a tap means: the nearest one on screen, however far off the tap was */
+function pick(S, V, C, px, py) { let k = -1, bd = 1e12; for (const w of S.rides) { if (!SIM.has(S, w.k)) continue; const x = V.cw / 2 + (S.p.x + w.dx - C.x) * C.sc, y = V.ch / 2 + (w.y - C.y) * C.sc, q = Math.hypot(x - px, y - py); if (q < bd) { bd = q; k = w.k; } } return k; }
+
+/* ---------- sound: plain synth, started from a tap, through a limiter. The wind rises with your speed ---------- */
+let AC = null, master = null, noiseBuf = null, wind = null, windF = null, muted = false;
+function audioOn() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .5; const lim = AC.createDynamicsCompressor(); lim.threshold.value = -8; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .1; master.connect(lim); lim.connect(AC.destination);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const c = noiseBuf.getChannelData(0); for (let i = 0; i < c.length; i++) c[i] = Math.random() * 2 - 1;
+    const s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true; windF = AC.createBiquadFilter(); windF.type = 'bandpass'; windF.frequency.value = 300; wind = AC.createGain(); wind.gain.value = 0; s.connect(windF); windF.connect(wind); wind.connect(master); s.start(); } catch (_) { AC = null; } }
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+function windSet(v, heavy) { if (!AC || !wind) return; try { const t = AC.currentTime; wind.gain.setTargetAtTime(v > 0 && !muted ? clamp((v - 250) / 2000, 0, 1) * .34 + (heavy ? .16 : 0) : 0, t, .06); windF.frequency.setTargetAtTime(heavy ? 130 + v * .12 : 260 + Math.min(2600, v), t, .06); } catch (_) {} }
+function tone(f0, f1, dur, type, vol, delay = 0) { if (!AC || muted) return; try { const t = AC.currentTime + delay, o = AC.createOscillator(), a = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.0008, t + dur); o.connect(a); a.connect(master); o.start(t); o.stop(t + dur + .02); } catch (_) {} }
+function noise(dur, vol, type, f0, f1 = f0) { if (!AC || muted) return; try { const t = AC.currentTime, s = AC.createBufferSource(); s.buffer = noiseBuf; const f = AC.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur); const a = AC.createGain(); a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(.0008, t + dur); s.connect(f); f.connect(a); a.connect(master); s.start(t); s.stop(t + dur + .02); } catch (_) {} }
+const buzz = q => { try { navigator.vibrate && navigator.vibrate(q); } catch (_) {} }, climb = n => 392 * Math.pow(2, ([0, 2, 4, 7, 9][n % 5] + 12 * Math.min(2, Math.floor(n / 5))) / 12);
+let snore = 0;
+function sound(evs, S) {
+  for (const e of evs) {
+    if (e.k === 'hop') { if (e.to === ROCK) { noise(.05, .3, 'highpass', 2500); tone(170, 60, .2, 'sine', .4); } else if (e.to === BALL) tone(190, 520, .16, 'sine', .3); else { tone(900, 520, .1, 'sawtooth', .07); tone(760, 420, .12, 'sawtooth', .06, .1); } if (e.good) { const n = Math.min(14, e.chain - 1); tone(climb(n), climb(n), .2, 'triangle', .17); tone(climb(n) * 1.5, climb(n) * 1.5, .28, 'triangle', .11, .05); buzz(22); } else buzz(9); }
+    else if (e.k === 'land') { tone(130, 45, .16, 'sine', clamp(e.v / 2400, .05, .4)); noise(.14, clamp(e.v / 5000, .02, .2), 'lowpass', 800, 150); if (e.v > 600) buzz(16); } else if (e.k === 'bounce') { tone(150, 480, .2, 'sine', clamp(e.v / 2200, .12, .32)); buzz(10); }
+    else if (e.k === 'out') { tone(700, 120, .6, 'sawtooth', .09); buzz([30, 30, 50]); } else if (e.k === 'die') { tone(140, 60, .7, 'sawtooth', .1); tone(90, 130, .5, 'sawtooth', .06, .75); buzz(90); }
+  }
+  if (S.bored > .3 && !S.over && (snore -= 1 / 120) <= 0) { snore = .8; tone(95, 70, .4, 'sawtooth', .07); buzz(12); }
+}
+/* ---------- page: cards, input, main loop ---------- */
+function page() {
+  const $ = q => document.querySelector(q), get = k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} }, KEY = 'bruhball-lab-brakes-best', fmt = n => n.toLocaleString('en-US') + ' m'; muted = get('bruhball-muted') === '1';
+  $('#app').innerHTML = `
+<div id="stage"><canvas id="cv" aria-label="Bruhball lab prototype: NO BRAKES"></canvas></div>
+<button id="pauseBtn" type="button" aria-label="Pause" hidden>II</button><div id="probe"></div>
+<div class="overlay" id="title"><div class="brand"><div class="eyebrow">Lab · new game</div><h1>NO BRAKES</h1><p>Tap a ride to hop on. You keep your speed. Go too slow and he falls asleep.</p></div>
+  <div class="card"><ul class="help"><li><b>Rock</b> for going down.</li><li><b>Ball</b> for going up, and for landing.</li><li><b>Bird</b> for the air, until he tires.</li></ul><div class="stat"><span>Best</span><span id="bestTitle"></span></div>
+  <div class="row"><button class="btn" id="playBtn" type="button">Play</button><button class="btn alt fsBtn" type="button">Fullscreen</button></div><p class="note fsnote" hidden></p>
+  <div class="row"><a class="btn dim" href="../index.html">All tables</a></div><div class="keys">Keys: Down is the rock, Right the ball, Up the bird. P pauses, F goes fullscreen.</div></div></div>
+<div class="overlay" id="pause" hidden><div class="card"><h2>Paused</h2><div class="row"><button class="btn" id="resumeBtn" type="button">Resume</button><button class="btn alt fsBtn" type="button">Fullscreen</button></div><p class="note fsnote" hidden></p>
+  <div class="sect">Settings</div><div class="grid"><button class="btn dim" id="soundBtn" type="button"></button></div><div class="row"><button class="btn dim" id="quitBtn" type="button">Quit to menu</button></div></div></div>
+<div class="overlay tapgo" id="over" hidden><div class="card"><h2 id="overHead"></h2><div class="big" id="final"></div><div class="sub" id="finalBest"></div>
+  <div class="stat"><span>Perfect hops</span><span id="finalPerfect"></span></div><div class="stat"><span>Most in a row</span><span id="finalRow"></span></div>
+  <div class="row"><button class="btn" id="againBtn" type="button">Run it back</button><button class="btn dim" id="menuBtn" type="button">Menu</button></div><p class="tapnote">Tap anywhere to run again</p></div></div>`;
+  const st = { mode: 'title', paused: false, best: +(get(KEY) || 0) || 0, overT: 0, runs: 0, passed: false }, demo = () => SIM.autopilot({ lag: .06, sharp: true }), cv = $('#cv'), g = cv.getContext('2d', { alpha: false }), taps = [];
+  let S = SIM.make(3), C = makeCam(), fx = makeFx(), V = null, dpr = 1, bot = demo();
+  function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.max(1, Math.round(innerWidth * dpr)); cv.height = Math.max(1, Math.round(innerHeight * dpr)); let top = 0; try { top = parseFloat(getComputedStyle($('#probe')).paddingTop) || 0; } catch (_) {} V = makeView(cv.width, cv.height, dpr, top); V.hud = st.mode !== 'title'; V.best = st.mode === 'title' ? 0 : st.best; camStep(C, S, V, 0); }
+  function show(id) { for (const k of ['title', 'pause', 'over']) $('#' + k).hidden = k !== id; $('#pauseBtn').hidden = !(st.mode === 'play' && !st.paused); }
+  function fresh(seed) { S = SIM.make(seed); C = makeCam(); fx = makeFx(); taps.length = 0; }
+  function start() { audioOn(); st.runs++; fresh((Date.now() ^ (st.runs * 2654435761)) >>> 0); Object.assign(st, { mode: 'play', paused: false, overT: 0, passed: false }); resize(); show(null); }
+  function pause() { if (st.mode !== 'play' || S.over) return; st.paused = !st.paused; show(st.paused ? 'pause' : null); windSet(0); last = performance.now(); }
+  function toTitle() { st.mode = 'title'; st.paused = false; $('#bestTitle').textContent = fmt(st.best); fresh(3); bot = demo(); resize(); show('title'); windSet(0); }
+  function gameOver() { st.mode = 'over'; st.overT = 0; const n = metres(S), prev = st.best, isBest = n > prev; if (isBest) { st.best = n; set(KEY, String(n)); } $('#overHead').textContent = isBest && prev > 0 ? 'NEW BEST' : 'HE FELL ASLEEP'; $('#final').textContent = fmt(n); $('#finalBest').textContent = isBest ? (prev > 0 ? '+' + fmt(n - prev) + ' on your best' : 'Your best to beat') : 'Best ' + fmt(st.best); $('#finalPerfect').textContent = S.perfect; $('#finalRow').textContent = S.best; show('over'); windSet(0); }
+  addEventListener('resize', resize); const KEYS = { ArrowDown: ROCK, KeyS: ROCK, ArrowRight: BALL, KeyD: BALL, ArrowUp: BIRD, KeyW: BIRD };
+  $('#stage').addEventListener('pointerdown', e => { audioOn(); if (st.mode !== 'play' || st.paused) return; e.preventDefault(); const k = pick(S, V, C, e.clientX * dpr, e.clientY * dpr); if (k >= 0) taps.push(k); });
+  addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyF') return fullscreen(); if (e.code === 'KeyP' || e.code === 'Escape') return pause(); if (st.mode === 'play') { if (!st.paused && e.code in KEYS) { e.preventDefault(); taps.push(KEYS[e.code]); } return; } if ((e.code === 'Space' || e.code === 'Enter' || e.code in KEYS) && (st.mode === 'title' || st.overT > .4)) { e.preventDefault(); start(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && st.mode === 'play' && !st.paused) pause(); });
+  const stop = e => { if (e && e.stopPropagation) e.stopPropagation(); };
+  $('#playBtn').addEventListener('click', start); $('#againBtn').addEventListener('click', e => { stop(e); start(); }); $('#resumeBtn').addEventListener('click', pause); $('#pauseBtn').addEventListener('click', pause); $('#quitBtn').addEventListener('click', toTitle); $('#menuBtn').addEventListener('click', e => { stop(e); toTitle(); });
+  const snd = () => { $('#soundBtn').textContent = muted ? 'Sound off' : 'Sound on'; }; snd(); $('#soundBtn').addEventListener('click', () => { muted = !muted; set('bruhball-muted', muted ? '1' : '0'); snd(); });
+  $('#over').addEventListener('pointerdown', e => { stop(e); audioOn(); const t = e.target; if (t && t.closest && t.closest('button,a')) return; if (st.mode === 'over' && st.overT > .4) start(); }); for (const id of ['title', 'pause']) $('#' + id).addEventListener('pointerdown', stop);
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement, ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  async function fullscreen() { audioOn(); try { if (fsEl()) return void await (document.exitFullscreen || document.webkitExitFullscreen).call(document); const el = document.documentElement; await (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' }); } catch (_) { for (const p of document.querySelectorAll('.fsnote')) { p.textContent = 'This viewer won’t go fullscreen. Open the page in your browser for that.'; p.hidden = false; } } }
+  for (const b of document.querySelectorAll('.fsBtn')) { b.addEventListener('click', fullscreen); if (ios || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) b.hidden = true; }
+  document.addEventListener('fullscreenchange', () => { for (const b of document.querySelectorAll('.fsBtn')) b.textContent = fsEl() ? 'Exit fullscreen' : 'Fullscreen'; resize(); });
+  function tick(real) {   // one step of everything; the smoke test drives this too
+    if (st.paused) return; const title = st.mode === 'title'; let dt = real; if (fx.slow > 0) { fx.slow -= real; dt = real * (fx.slow > .05 ? .3 : .65); }   // a perfect hop slows the world for a blink
+    if (st.mode === 'over') { st.overT += real; fxStep(fx, S, real); return; }
+    if (S.over) { fxStep(fx, S, real); st.overT += real; if (title) { if (st.overT > 1.6) { st.overT = 0; fresh((S.gr % 1000) + 2); bot = demo(); } } else if (st.overT > 1) gameOver(); return; }
+    if (title) { const k = bot(S, dt); if (k >= 0) SIM.hop(S, k); } else { for (const k of taps) SIM.hop(S, k); taps.length = 0; }
+    SIM.step(S, dt); const evs = S.ev.splice(0); events(fx, S, evs); if (!title) sound(evs, S); camStep(C, S, V, dt); fxStep(fx, S, dt);
+    if (!title && !st.passed && st.best > 0 && metres(S) > st.best) { st.passed = true; word(fx, 'NEW BEST', 34, CREAM); tone(523, 523, .12, 'triangle', .15); tone(784, 784, .2, 'triangle', .15, .1); }
+  }
+  let last = performance.now(), acc = 0, clock = 0; const STEP = 1 / 120;
+  function frame(now) { const dt = clamp((now - last) / 1000, 0, .1); last = now; if (!st.paused) clock += dt; acc += dt; let n = 0; while (acc >= STEP && n++ < 12) { tick(STEP); acc -= STEP; } if (n > 12) acc = 0; windSet(st.mode === 'play' && !st.paused && !S.over ? speed(S.p) : 0, S.p.k === ROCK && S.p.gnd); render(g, S, V, C, fx, clock); requestAnimationFrame(frame); }
+  toTitle(); window.__LAB = { G: st, get S() { return S; }, get V() { return V; }, get C() { return C; }, get fx() { return fx; }, tick, STEP, render: t => render(g, S, V, C, fx, t === undefined ? clock : t) }; requestAnimationFrame(frame);
+}
+return { makeView, makeCam, camStep, makeFx, events, fxStep, render, pick, page };
+})();
+</script>
+<script>VIEW.page();</script>
+</html>

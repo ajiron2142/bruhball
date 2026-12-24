@@ -86,4 +86,9 @@ Playable, in the main menu's Lab row. Turf and Par were cut (Turf pays out on lu
 - Built from the parts Rebel liked. One gremlin, one button, real see-through water: too slow and his feet sink, then he falls in.
 - Rebel's picks: hang from the bird's leg until he tires, gets X eyes and drops you; hold for one more flip; lie on your stomach and skip off the waves, going with their flow; choose when to let go of the bird. The flip is a forward somersault, so it isn't the skiing game's.
 - Not picked: surf waves, near-miss rewards, a boat tow, something chasing from below.
+- Rebel's reactions (2026-12-24): doesn't like it. Wants it redone from scratch, closer to the original: momentum and swapping between things, "since that was more fun". Out of the Lab; its code is in the git history.
+
+## Lab, No Brakes (2026-12-24)
+- Momentum and swapping, written fresh. A gremlin rides one of three things and a tap makes him hop, keeping his speed: rock (heavy: going down), ball (light: going up and landing), bird (glides, tires, X eyes).
+- The only way to lose is going too slow: the lights dim and he falls asleep. No avalanche, water, meters or arrows. A hop at the right moment gives a push, a blink of slow motion and a rising note.
 - Rebel's reactions: pending.
