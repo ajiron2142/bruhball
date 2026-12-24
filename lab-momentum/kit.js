@@ -77,7 +77,7 @@ function camStep(C, S, V, dt) {
   const vw = V.cw / C.sc, vh = V.ch / C.sc, gh = gyAt(S, p.x) * .55 + gyAt(S, p.x + vw * .35) * .45;
   const tx = p.x + vw * (V.tall ? .33 : .25); let ty = gh - vh * (V.tall ? .15 : .2) - up * .5;
   C.x = tx; if (!C.init) C.y = ty; C.y += (ty - C.y) * (1 - Math.exp(-dt * 6));
-  const lo = p.y + p.r * 2 - vh / 2 + 40, hi = p.y - p.r * 2.4 + vh / 2 - 60 / C.sc; if (C.y < lo) C.y = lo; if (C.y > hi) C.y = hi;
+  const lo = p.y + p.r * 2 - vh / 2 + 40, hi = p.y - p.r * 3.4 + vh / 2 - 60 / C.sc; if (C.y < lo) C.y = lo; if (C.y > hi) C.y = hi;
   C.init = true;
 }
 const toWorld = (V, C, sx, sy) => [C.x + (sx - V.cw / 2) / C.sc, C.y + (sy - V.ch / 2) / C.sc];
@@ -153,7 +153,7 @@ function render(g, GAME, S, V, C, fx, now) {
   if (V.best > 0 && GAME.bestIsDistance) { const bx = V.best * 50; if (bx > B.x0 && bx < B.x1) { const by = gyAt(S, bx); g.strokeStyle = CREAM; g.lineWidth = 7; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx, by - 260); g.stroke(); g.fillStyle = CREAM; g.beginPath(); g.moveTo(bx, by - 260); g.lineTo(bx + 100, by - 230); g.lineTo(bx, by - 200); g.fill(); } }
   speedLines(g, S, V, C, now); g.setTransform(1, 0, 0, 1, 0, 0);
   const px = V.cw / 2 + (S.p.x - C.x) * C.sc, py = V.ch / 2 + (S.p.y - C.y) * C.sc;
-  fx.floats.forEach((f, i) => { g.globalAlpha = Math.min(1, f.t * 2.5); g.font = '400 ' + Math.round(f.size * d) + 'px ' + DISPLAY; const w = g.measureText(f.s).width || 0, n = fx.floats.length - 1 - i; text(g, f.s, Math.max(px + 40 * d, w / 2 + 14 * d), py - (95 + f.dy + n * 34 + (1 - f.t) * 30) * d, f.size * d, f.c, { edge: INK }); }); g.globalAlpha = 1;
+  fx.floats.forEach((f, i) => { g.globalAlpha = Math.min(1, f.t * 2.5); g.font = '400 ' + Math.round(f.size * d) + 'px ' + DISPLAY; const w = g.measureText(f.s).width || 0, n = fx.floats.length - 1 - i; text(g, f.s, Math.max(px + 40 * d, w / 2 + 14 * d), Math.max(py - (95 + f.dy + n * 34 + (1 - f.t) * 30) * d, (V.safeTop + 92) * d), f.size * d, f.c, { edge: INK }); }); g.globalAlpha = 1;
   if (!V.hud) return; const hs = clamp(Math.min(V.cw, V.ch) / d / 390, .75, 1.25), y0 = (V.safeTop + 12) * d; text(g, GAME.hud(S), V.cw / 2, y0, 46 * hs * d, CREAM, { b: 'top', edge: INK }); if (GAME.hud2) { const s = GAME.hud2(S); if (s) text(g, s, V.cw / 2, y0 + 55 * hs * d, 19 * hs * d * (1 + fx.pop * .25), GAME.pal.hud || CREAM, { b: 'top', edge: INK }); }
 }
 
