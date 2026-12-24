@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bruhball Lab: BLACKOUT RAT</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bruhball">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#17101f">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@400;900&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#17101f;color:#fff3dc;font:400 22px/1.1 'Londrina Solid',Impact,'Arial Narrow',sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.words{position:fixed;left:0;right:0;top:85%;padding:0 max(16px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none}
+h1{font-weight:900;font-size:58px;line-height:.95;display:none}
+#score{font-weight:900;font-size:72px;line-height:.95}
+#say{font-size:24px;margin-top:6px}
+#best{font-size:20px;color:#ffce33;margin-top:4px}
+#menu{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));padding:12px 14px;font-size:20px;color:#fff3dc;text-shadow:2px 2px 0 #17101f;text-decoration:none;touch-action:manipulation}
+#menu:focus-visible{outline:3px solid #ffce33}
+.play #menu{display:none}
+.title h1{display:block}.title #score{display:none}
+.play #best,.play #say{display:none}
+@media (orientation:landscape){
+  .words{top:max(14px,env(safe-area-inset-top));text-shadow:0 0 0 #17101f,3px 3px 0 #17101f,-2px -2px 0 #17101f,2px -2px 0 #17101f,-2px 2px 0 #17101f}
+}
+</style>
+</head>
+<body class="title">
+<canvas id="city" aria-label="A rat on the power lines above a city at night"></canvas>
+<div class="words"><h1>Blackout Rat</h1><p id="score"></p><p id="say">Hold to bite. Let go to fly.</p><p id="best"></p></div>
+<a id="menu" href="../index.html">All games</a>
+<!-- Change the number here, on every line, whenever a file changes: a phone with an older copy then fetches the new one. -->
+<script type="importmap">{"imports":{"./rules.js":"./rules.js?v=1","./art.js":"./art.js?v=1","./sound.js":"./sound.js?v=1"}}</script>
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>

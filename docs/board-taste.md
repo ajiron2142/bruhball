@@ -98,3 +98,10 @@ Playable, in the main menu's Lab row. Turf and Par were cut (Turf pays out on lu
 - Built `lab-rat/`: one table under a hood, nearly square so it plays upright or sideways. Five wires; each one he eats breaks something (lights, wipers, horn, then the engine). Ten bonks and he moves out. A lost ball costs time, not a life.
 - Lesson: the pulleys first sat in the flippers' lanes and aiming paid nothing. Moving them to the middle, where neither flipper can shoot, and putting the wires in the lanes fixed it.
 - Rebel's reactions: pending.
+
+## Lab, Blackout Rat (2026-12-24)
+- Not pinball. Rebel asked for a brand new game about a rat chewing. You're the rat on the power lines: hold to bite, swing by your teeth on the rope that's left, let go to fly. Where you bite is how long the rope is: longer pays more, but it has to be shorter than the pole is tall.
+- Rebel's reaction to the first version: "That one is fun". Asked for it here with the others, more polished, and higher up so he swings and flies more, "flying or falling with style".
+- Built `lab-blackout/` (rules, art, sound and page in a file each; bots and tests in `tools/lab-blackout/`). Poles are twice as tall. He glides, and holding in the air dives him into his next bite, so his speed carries into the swing. A release at the right moment whips him higher and further, with a somersault. A cut turns off every block back to the last one.
+- Lesson: every swing starts equally strong for its rope, or uneven poles make weak swings that feel like bad luck. Missing wires have to stay rare, since a long flight can come down on one.
+- Rebel's reactions to this version: pending.

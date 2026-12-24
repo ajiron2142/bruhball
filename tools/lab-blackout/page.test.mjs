@@ -1,0 +1,38 @@
+// Plays the real page (lab-blackout/app.js) with a stand-in browser that is stricter than a real one: real presses, every frame drawn, every sound made.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { AudioContext, pen } from './strict.mjs'; import { TUNE } from '../../lab-blackout/rules.js'; import { player } from './players.mjs';
+const html = readFileSync(new URL('../../lab-blackout/index.html', import.meta.url), 'utf8'), on = {}, disk = {}; let now = 0;
+const element = id => ({ id, textContent: '', width: 0, height: 0, className: '', getContext() { return this.pen ??= pen(); } });
+const els = Object.fromEntries([...html.matchAll(/\bid="(\w+)"/g)].map(m => [m[1], element(m[1])])), listen = (k, f) => { (on[k] ??= []).push(f); };
+Object.assign(globalThis, { AudioContext, innerWidth: 390, innerHeight: 780, devicePixelRatio: 3, requestAnimationFrame() {}, addEventListener: listen, localStorage: { getItem: k => disk[k] ?? null, setItem: (k, v) => { disk[k] = String(v); } },
+  document: { getElementById: id => els[id] ?? assert.fail('no #' + id), createElement: element, addEventListener: listen, hidden: false, body: element('body') } });
+performance.now = () => now;
+const app = await import('../../lab-blackout/app.js'), fire = (k, e = {}) => { for (const f of on[k] ?? []) f({ preventDefault() {}, ...e }); }, tick = () => { now += 1000 / 60; app.tick(1 / 60); assert.equal(els.city.pen.depth, 0); };
+let down = false; const thumb = x => { if (x !== down) fire((down = x) ? 'pointerdown' : 'pointerup'); };
+function run(kind, n, most = 120) {
+  thumb(false); for (let i = 0; i < 40; i++) tick(); thumb(true); thumb(false); assert.equal(app.peek().mode, 'play'); const bot = player(kind, n), { S } = app.peek(), seen = new Set(); let frames = 0;
+  while (!S.over && frames < most * 60) { thumb(bot(S)); tick(); seen.add(S.mode); frames++; }
+  if (!S.over) { const lazy = player('idle', 1); while (!S.over && frames < 9e4) { thumb(lazy(S) ); tick(); frames++; } }
+  assert.ok(S.over, 'the run ends'); thumb(false); for (let i = 0; i < 90; i++) { tick(); frames++; } return { S, seen, frames };
+}
+test('title, a run, a loss, a tap to go again', () => {
+  assert.equal(app.peek().mode, 'title'); for (let i = 0; i < 60; i++) tick(); const before = app.peek().S;
+  fire('pointerdown', { target: { closest: () => ({}) } }); assert.equal(app.peek().mode, 'title', 'the menu link does not start a run');
+  fire('pointerdown'); assert.equal(app.peek().mode, 'play'); assert.equal(app.peek().S, before, 'the same rat sets off'); tick(); assert.equal(before.mode, 'run'); assert.ok(!before.chewing, 'the starting tap does not bite'); fire('pointerup');
+  while (!before.over) tick(); assert.equal(before.over, 'zap'); tick(); assert.equal(els.say.textContent, 'Bite before the pole.');
+  fire('pointerdown'); assert.equal(app.peek().mode, 'over', 'a panic tap does not skip the ending'); fire('pointerup'); for (let i = 0; i < 40; i++) tick(); fire('pointerdown'); assert.equal(app.peek().mode, 'play'); fire('pointerup'); while (!app.peek().S.over) tick();
+});
+test('whole runs draw on four phone shapes, and every ending comes up', () => {
+  let s = 11; Math.random = () => (s = s * 16807 % 2147483647) / 2147483647; const ends = {}; let frames = 0, runs = 0;
+  for (const [w, h] of [[390, 780], [412, 915], [844, 390], [1024, 768]]) {
+    globalThis.innerWidth = w; globalThis.innerHeight = h; fire('resize'); const n = +(process.env.RUNS ?? 6);
+    for (let i = 1; i <= n; i++) for (const kind of (process.env.KINDS ?? 'beginner,greedy,flyer,skilled,masher').split(',')) { const r = run(kind, i + w, 60); ends[r.S.over] = (ends[r.S.over] ?? 0) + 1; frames += r.frames; runs++; assert.equal(els.score.textContent, String(r.S.homes), 'the score catches up'); }
+  }
+  console.log(runs, 'runs', frames, 'frames', JSON.stringify(ends)); if (!process.env.KINDS) for (const e of ['zap', 'rope', 'short']) assert.ok(ends[e], 'never saw ' + e);
+});
+test('hanging on until he chews through', () => {
+  for (let i = 0; i < 40; i++) tick(); thumb(true); thumb(false); const { S } = app.peek(); while (S.x < S.poles[1].x - 130) tick(); thumb(true); while (!S.gone) tick(); assert.ok(S.rope.t > TUNE.hang, 'he let go because the rope was eaten'); while (!S.over) tick(); thumb(false); for (let i = 0; i < 90; i++) tick();
+  thumb(true); thumb(false); const B = app.peek().S; while (B.x < B.poles[1].x - 130) tick(); thumb(true); while (!(B.mode === 'swing' && B.vx < -100 && B.x < B.rope.x)) tick(); thumb(false); while (!B.over) tick(); assert.equal(B.over, 'back'); for (let i = 0; i < 90; i++) tick();
+});
+test('the best score is kept, and a hidden page lets go', () => { const best = app.peek().best; assert.ok(best > 0); assert.equal(+disk['blackout-rat-2'], best); thumb(true); document.hidden = true; fire('visibilitychange'); assert.equal(app.peek().down, false); document.hidden = false; });
+test('every file the page loads carries the same version', () => { const v = [...html.matchAll(/\.js\?v=(\w+)/g)].map(m => m[1]); assert.equal(v.length, 4); assert.equal(new Set(v).size, 1); });
