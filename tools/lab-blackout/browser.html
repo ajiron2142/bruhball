@@ -8,7 +8,7 @@
 <script type="module">
 import { peek } from '../../lab-blackout/app.js?v=2';
 import { player } from './players.mjs';
-const kinds = ['flyer', 'beginner', 'greedy', 'regular'], ends = {}, log = document.getElementById('log'), touch = k => dispatchEvent(new PointerEvent(k, { bubbles: true, cancelable: true })); let bot = null, down = false, runs = 0, frames = 0, at = performance.now(), slow = 0, drawn = 0, top = 0, last = null, t0 = at;
+const kinds = ['beginner', 'greedy', 'regular', 'flyer'], ends = {}, log = document.getElementById('log'), touch = k => dispatchEvent(new PointerEvent(k, { bubbles: true, cancelable: true })); let bot = null, down = false, runs = 0, frames = 0, at = performance.now(), slow = 0, drawn = 0, top = 0, last = null, t0 = at;
 function frame(now) {
   requestAnimationFrame(frame); const { S, mode } = peek(); frames++; slow = Math.max(slow, now - at); if (now - at < 1000) drawn += now - at; at = now;
   if (mode === 'play') { if (S !== last) { last = S; bot = player(kinds[runs % kinds.length], runs + 1); } const h = bot(S); if (h !== down) touch((down = h) ? 'pointerdown' : 'pointerup'); }
