@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bruhball">
+<meta name="theme-color" content="#15151a">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>Bruhball Lab: KEEP THE SPEED</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap">
+<style>
+/* LAB PROTOTYPE: KEEP THE SPEED. Not pinball. Side view, the world runs right forever. Tap a body to jump into it:
+   you keep your speed exactly, only the body's physics changes. Self-contained: one page, own code, nothing read from
+   core. Card styles are the core table's (via lab-inside), so the menus match. Plays in any box: the camera fits it. */
+:root{
+  --ink:#15151a; --panel:#2a2a31; --line:#4a4a55; --text:#f1f0ec; --muted:#b9b8c2; --toy:#6fb7ff; --hot:#e0b84a;
+  --display:'Anton', Impact, 'Arial Black', sans-serif; --ui:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:hidden}
+#stage{position:fixed;inset:0;background:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#cv{display:block;width:100%;height:100%}
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  padding-block:calc(env(safe-area-inset-top,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 16px);
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));
+  font-family:var(--ui);touch-action:manipulation;overflow-y:auto;box-sizing:border-box;background:rgba(16,16,20,.78)}
+.brand{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--toy);font-weight:600}
+.brand h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(48px,12vw,92px);line-height:.95;letter-spacing:.02em;color:var(--text)}
+.brand p{margin:0;font-size:15px;color:var(--muted);max-width:34ch;text-wrap:balance;line-height:1.4}
+.card{width:100%;max-width:420px;box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-family:var(--display);font-weight:400;font-size:30px;letter-spacing:.02em;text-wrap:balance}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1 1 auto;font-family:var(--ui);font-weight:600;font-size:16px;color:#16161a;background:var(--text);border:0;border-radius:8px;min-height:46px;padding:8px 14px;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.btn:active{transform:translateY(1px)}
+.btn.dim{background:#3a3a44;color:var(--text);font-weight:400;font-size:15px;min-height:42px}
+.btn:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.help{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.35;color:var(--muted)}
+.help b{color:var(--text);font-weight:600}
+.stat{display:flex;justify-content:space-between;font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat span:last-child{color:var(--text);font-weight:600}
+.note{font-size:13px;color:var(--muted);margin:0;text-wrap:pretty}
+.keys{font-size:12px;color:#8d8c97}
+@media (hover:none){ .keys{display:none} }
+@media (orientation:landscape) and (max-height:520px){
+  .overlay{flex-direction:row;gap:24px;align-items:center}
+  .brand{flex:1 1 0;max-width:300px}
+  .brand h1{font-size:clamp(40px,12vh,64px)}
+  .card{max-height:calc(100dvh - 24px);overflow-y:auto;padding:12px;gap:9px;max-width:400px}
+  .help li.more{display:none}
+  .btn{min-height:40px;font-size:15px;padding:6px 12px}
+  .card h2{font-size:24px}
+}
+[hidden]{display:none!important}
+.btn.alt{background:var(--toy);color:#16161a}
+.sect{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin:2px 0 -4px}
+a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.grid .btn{min-width:0;font-size:15px;min-height:40px;padding:6px 4px}
+@media (orientation:landscape) and (max-height:520px){
+  .card{gap:7px;padding:10px 12px}
+  .help{font-size:13px;gap:3px}
+  .stat{font-size:15px}
+  .card .btn{min-height:38px;font-size:17px;padding:4px 10px}
+  .grid .btn,.card a.btn{min-height:32px;font-size:13px;padding:3px 4px}
+  .sect{font-size:11px;margin:0 0 -3px}
+  .card .note{font-size:11px;line-height:1.25;margin:0}
+  .keys{display:none}
+}
+#pauseBtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:rgba(42,42,49,.72);color:var(--text);font:600 18px var(--ui);cursor:pointer;touch-action:manipulation}
+#probe{position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);visibility:hidden}
+</style>
+
+<div id="stage"><canvas id="cv" aria-label="Bruhball lab prototype: KEEP THE SPEED"></canvas></div>
+<button id="pauseBtn" type="button" aria-label="Pause" hidden>II</button>
+<div id="probe"></div>
+
+<div class="overlay" id="title">
+  <div class="brand">
+    <div class="eyebrow">Lab · new game</div>
+    <h1>KEEP THE SPEED</h1>
+    <p>Tap a body to jump into it. You keep your speed.</p>
+  </div>
+  <div class="card">
+    <ul class="help">
+      <li><b>Fat guy</b> falls hard and smashes crates. <b>Ball</b> bounces. <b>Bird</b> glides. <b>Rocket</b> blasts. <b>Skater</b> lands clean.</li>
+      <li><b>Too slow for a moment</b>, spikes, or a pit, and the run is over.</li>
+      <li class="more">The faster you go, the farther you can reach. Jumps in the air without landing raise your multiplier.</li>
+    </ul>
+    <div class="stat"><span>Best</span><span id="bestTitle">0</span></div>
+    <div class="row"><button class="btn" id="playBtn" type="button">Play</button>
+    <button class="btn alt fsBtn" id="fsTitle" type="button">Fullscreen</button></div>
+    <p class="note fsnote" hidden></p>
+    <div class="row"><a class="btn dim" href="../index.html">All tables</a></div>
+    <div class="keys">Mouse: click a body. Keys: Space jumps to the body ahead, arrows pick a direction, P pauses, F goes fullscreen.</div>
+  </div>
+</div>
+
+<div class="overlay" id="pause" hidden>
+  <div class="card">
+    <h2>Paused</h2>
+    <div class="row"><button class="btn" id="resumeBtn" type="button">Resume</button>
+    <button class="btn alt fsBtn" id="fsPause" type="button">Fullscreen</button></div>
+    <p class="note fsnote" hidden></p>
+    <div class="sect">Settings</div>
+    <div class="grid"><button class="btn dim" id="soundBtn" type="button">Sound on</button></div>
+    <div class="row"><button class="btn dim" id="quitBtn" type="button">Quit to menu</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="over" hidden>
+  <div class="card">
+    <h2 id="overHead">STALLED</h2>
+    <div class="stat"><span>Score</span><span id="finalScore">0</span></div>
+    <div class="stat"><span>Distance</span><span id="finalDist">0 m</span></div>
+    <div class="stat"><span>Top speed</span><span id="finalTop">0 km/h</span></div>
+    <div class="stat"><span>Best combo</span><span id="finalCombo">×1</span></div>
+    <div class="stat"><span>Best</span><span id="finalBest">0</span></div>
+    <div class="row"><button class="btn" id="againBtn" type="button">Run it back</button>
+    <button class="btn dim" id="menuBtn" type="button">Menu</button></div>
+  </div>
+</div>
+<script id="sim">
+/* ---------- the game itself: no screen, no sound, no clock. tools/lab-speed-bots.js runs this same block ----------
+   World units, y grows downward. You are always inside one body. A tap trades your body for another body near you: you
+   stay where you are and keep your velocity exactly; only the rules your body follows change. It gets your old body. */
+const FAT = 0, BALL = 1, BIRD = 2, ROCKET = 3, SKATER = 4;
+const KR = [34, 26, 24, 26, 26];
+const KNAME = ['FAT GUY', 'BALL', 'BIRD', 'ROCKET', 'SKATER'];
+const GROUND = 0, HOLE = 1, SPIKE = 2;
+const DX = 20, X0 = -1200;
+const TUNE = {
+  g: 1500,
+  kg: [2.3, 1, 1, 1, 1],        // gravity per body: the fat guy falls 2.3x as hard, so a fall builds speed fast
+  fric: [330, 45, 750, 420, 22],  // ground friction per body (u/s^2): the bird is hopeless on the ground
+  e: .86, bounceMin: 140,        // ball: bounces keep 86% of the speed into the ground
+  lift: 3, gain: .65, birdG: .5, birdDrag: .45,   // bird: falling speed turns into forward speed
+  burn: .7, thrust: 1000,        // rocket: no gravity and a hard push the way you were going, for a moment
+  skKeep: .93, landMin: 160,     // skater: a landing keeps 93% of all your speed, turned along the ground
+  thudMin: 420,
+  reach0: 260, reachK: .25, reachMax: 520,   // how far you can jump grows with your speed
+  move: true, cd: .4, lockT: .6,
+  stallV: 110, stallT: 1.5, stallT0: 2.6, grace: 3,   // too slow for stallT seconds ends the run (longer, stallT0, on the gentle opening)
+  drag: .05, qdragV: 1900, qdrag: .0004, vmax: 3200,
+  chainGround: .3, multMax: 10,
+  trend: .085,                   // the world's average downhill slope
+  safeX: 20000, hardX: 180000,     // no pits or spikes before safeX; full difficulty at hardX
+};
+function srand(S) { let a = (S.rs = (S.rs + 0x6D2B79F5) >>> 0); a = Math.imul(a ^ (a >>> 15), a | 1); a ^= a + Math.imul(a ^ (a >>> 7), a | 61); return ((a ^ (a >>> 14)) >>> 0) / 4294967296; }
+function grand(S) { let a = (S.gr = (S.gr + 0x6D2B79F5) >>> 0); a = Math.imul(a ^ (a >>> 15), a | 1); a ^= a + Math.imul(a ^ (a >>> 7), a | 61); return ((a ^ (a >>> 14)) >>> 0) / 4294967296; }
+const sm = u => u * u * (3 - 2 * u);
+/* ---- the ground: one height every DX units from X0, plus what kind of ground it is (ground, hole, spikes) ---- */
+function endX(S) { return X0 + (S.gy.length - 1) * DX; }
+function gyAt(S, x) { let f = (x - X0) / DX, i = Math.floor(f); if (i < 0) return S.gy[0]; if (i >= S.gy.length - 1) return S.gy[S.gy.length - 1]; f -= i; return S.gy[i] * (1 - f) + S.gy[i + 1] * f; }
+function typeAt(S, x) { const i = Math.floor((x - X0) / DX); return i < 0 || i >= S.tt.length ? GROUND : S.tt[i]; }
+function fill(S, len, f, type) { const n = Math.max(1, Math.round(len / DX)); for (let i = 1; i <= n; i++) { S.tr += TUNE.trend * DX; S.gy.push(f(i / n) + S.tr); S.tt.push(type || GROUND); } }   // the whole world runs gently downhill
+function diffAt(x) { return Math.min(1, Math.max(0, (x - TUNE.safeX) / (TUNE.hardX - TUNE.safeX))); }
+function genTo(S, x) { while (endX(S) < x) genPiece(S); }
+function genPiece(S) {
+  const xs = endX(S), y0 = S.gy[S.gy.length - 1], d = diffAt(xs), R = () => grand(S), haz = [];
+  S.tr = 0; const dev = y0 - TUNE.trend * xs, up = dev > 300 ? true : dev < -300 ? false : R() < .5;
+  let kind; const r = R();
+  if (xs < TUNE.safeX) kind = r < .45 ? 'roll' : r < .75 ? 'slope' : 'crates';
+  else { const e = .35 + .65 * Math.min(1, (xs - TUNE.safeX) / 40000), pPit = (.13 + .1 * d) * e, pKick = (.09 + .07 * d) * e, pSpike = (.1 + .1 * d) * e, pCrate = .1;   // hazards ease in
+    kind = r < pPit ? 'pit' : r < pPit + pKick ? 'kick' : r < pPit + pKick + pSpike ? 'spikes' : r < pPit + pKick + pSpike + pCrate ? 'crates' : R() < .55 ? 'roll' : 'slope'; }
+  if (kind === 'roll') { const len = 700 + R() * 1100, n = Math.max(1, Math.floor(len / (650 + R() * 300))), amp = Math.min(len / n * .22, 60 + R() * 170) * (xs < TUNE.safeX ? .5 : 1), sg = R() < .5 ? -1 : 1; fill(S, len, u => y0 + sg * amp * Math.pow(Math.sin(Math.PI * n * u), 2)); }
+  else if (kind === 'slope') { const len = 500 + R() * 700, climb = xs < 4000 ? 0 : Math.min(1, .3 + (xs - 4000) / 60000), dy = (120 + R() * 320) * (up && climb ? -climb : 1); fill(S, len, u => y0 + dy * sm(u)); }
+  else if (kind === 'pit') { fill(S, 140, () => y0); const far = y0 + (R() < .5 ? 0 : 70), L = 160 + R() * (180 + 360 * d), a = endX(S); fill(S, L, () => far, HOLE); haz.push([a, endX(S)]); fill(S, 220, () => far); }
+  else if (kind === 'kick') { const h = 130 + R() * 100; fill(S, 300, u => y0 - h * u * u); const far = y0 + 20, L = 220 + R() * (200 + 380 * d), a = endX(S); fill(S, L, () => far, HOLE); haz.push([a, endX(S)]); fill(S, 400, u => far + 120 * sm(u)); }
+  else if (kind === 'spikes') { fill(S, 160, () => y0); const L = 140 + R() * (160 + 300 * d), a = endX(S); fill(S, L, () => y0, SPIKE); haz.push([a, endX(S)]); fill(S, 140, () => y0); }
+  else { const len = 500 + R() * 400; fill(S, len, () => y0); const n = 1 + (R() * (1.6 + 2 * d) | 0); for (let i = 0; i < n; i++) { const cx = xs + len * (.25 + .6 * (i + R() * .6) / n); S.crates.push({ id: S.id++, x: cx, top: y0 - 72, w: 66, h: 72, alive: true }); } }
+  placeBodies(S, endX(S), haz);
+}
+function pickKind(S, d) {
+  if (S.forced.length) return S.forced.shift();
+  const w = [.25, .24, .19, .08 - .03 * d, .2]; let r = grand(S) * (w[0] + w[1] + w[2] + w[3] + w[4]);
+  for (let k = 0; k < 5; k++) { if ((r -= w[k]) < 0) return k; } return SKATER;
+}
+function crateNear(S, x) { for (let i = S.crates.length - 1; i >= 0 && i > S.crates.length - 6; i--) if (Math.abs(S.crates[i].x - x) < 90) return true; return false; }
+function placeBodies(S, xe, haz) {
+  while (S.nbx < xe) {
+    const x = S.nbx, d = diffAt(x), inHaz = haz.some(h => x > h[0] - 80 && x < h[1] + 60), gyv = gyAt(S, x), t = typeAt(S, x), k = pickKind(S, d);
+    let mode, y;
+    if (k === BIRD) { mode = 2; y = gyv - (190 + grand(S) * 380); }
+    else if (inHaz || t !== GROUND || grand(S) < .58 || crateNear(S, x)) { mode = 1; y = gyv - (130 + grand(S) * (inHaz ? 300 : 420)); }
+    else { mode = 0; y = gyv - KR[k]; }
+    S.bodies.push({ id: S.id++, k, x, y, hy: y, r: KR[k], mode, ph: grand(S) * 6.28, vx: 0, vy: 0, lock: 0 });
+    S.nbx += (190 + 150 * d) * (.7 + grand(S) * .6) * (inHaz ? .7 : 1);
+  }
+}
+function makeSim(seed) {
+  const S = { t: 0, rs: (seed >>> 0) || 1, gr: (Math.imul(seed >>> 0, 2654435761) >>> 0) || 7, gy: [], tt: [], tr: 0, bodies: [], crates: [], nbx: 420, id: 1, forced: [BALL, BIRD, SKATER, FAT],
+    p: { x: 120, y: 0, vx: 520, vy: 0, k: FAT, r: KR[FAT], burn: 0, dx: 1, dy: 0, gnd: false, gt: 0 },
+    score: 0, maxX: 120, startX: 120, chain: 0, bestChain: 0, swaps: 0, airSwaps: 0, smashes: 0, topSp: 0, stallT: 0, mark: 120, markT: 0, cd: 0, q: null,
+    over: false, why: '', ev: [], noGen: false };
+  for (let x = X0; x <= 0; x += DX) { S.gy.push(x * .7); S.tt.push(GROUND); }   // behind the start: a wall of hill
+  fill(S, 1000, u => 380 * sm(u)); fill(S, 700, () => 380);
+  placeBodies(S, endX(S), []);
+  genTo(S, 8000);
+  S.p.y = gyAt(S, S.p.x) - 300;
+  S.ev.length = 0; return S;
+}
+/* ---- jumping into a body ---- */
+function speedOf(p) { return Math.hypot(p.vx, p.vy); }
+function reachOf(S) { return Math.min(TUNE.reachMax, TUNE.reach0 + TUNE.reachK * speedOf(S.p)); }
+function canReach(S, b, R) { return b.mode !== 9 && b.lock <= 0 && Math.hypot(b.x - S.p.x, b.y - S.p.y) <= R + b.r; }
+function reachable(S) { const R = reachOf(S), out = []; for (const b of S.bodies) if (canReach(S, b, R)) out.push(b); return out; }
+// who a tap at (x, y) means: of the bodies within tapR of the tap, the nearest one you can reach
+function pickBody(S, x, y, tapR) {
+  const R = reachOf(S); let near = null, nd = 1e9, best = null, bd = 1e9;
+  for (const b of S.bodies) { if (b.mode === 9) continue; const d = Math.hypot(b.x - x, b.y - y) - b.r; if (d > tapR) continue;
+    if (d < nd) { nd = d; near = b; } if (d < bd && canReach(S, b, R)) { bd = d; best = b; } }
+  return best || (near ? { far: near } : null);
+}
+function doSwap(S, b) {   // you trade bodies where you are: you keep your place and your velocity; it gets your old body
+  const p = S.p, ok = p.k, air = !p.gnd, ox = p.x, oy = p.y;
+  p.k = b.k; p.r = KR[b.k];
+  b.k = ok; b.r = KR[ok]; b.lock = TUNE.lockT;
+  if (TUNE.move) { p.x = b.x; p.y = b.y; b.x = ox; b.y = oy; b.mode = 3; b.vx = p.vx * .25; b.vy = Math.min(0, p.vy * .25) - 120; }
+  else if (b.mode === 0) b.y = b.hy = gyAt(S, b.x) - b.r;
+  p.burn = 0;
+  if (p.k === ROCKET) { const sp = speedOf(p), sx = p.vx < -5 ? -1 : 1; let a = sp < 300 ? -.6 : Math.atan2(p.vy, Math.abs(p.vx)); a = Math.max(-1.05, Math.min(.26, a)); p.dx = Math.cos(a) * sx; p.dy = Math.sin(a); p.burn = TUNE.burn; if (sp < 300) { p.vx = p.dx * 300; p.vy = p.dy * 300; } }
+  if (air) { S.chain++; S.airSwaps++; if (S.chain > S.bestChain) S.bestChain = S.chain; }
+  S.swaps++; S.cd = TUNE.cd;
+  S.ev.push({ k: 'swap', kind: p.k, old: ok, x: p.x, y: p.y, bx: b.x, by: b.y, x0: ox, y0: oy, id: b.id, air, chain: S.chain });
+}
+// a tap. During the short wait after a jump it is kept and used the moment the wait ends.
+function swap(S, x, y, tapR) {
+  if (S.over) return false; tapR = tapR || 90;
+  if (S.cd > 0) { S.q = { x, y, r: tapR, t: .25 }; return false; }
+  const b = pickBody(S, x, y, tapR);
+  if (!b) { S.ev.push({ k: 'miss', x, y }); return false; }
+  if (b.far) { S.ev.push({ k: 'far', x: b.far.x, y: b.far.y, id: b.far.id }); return false; }
+  doSwap(S, b); return true;
+}
+function stallLimit(S) { return TUNE.stallT + (TUNE.stallT0 - TUNE.stallT) * (1 - Math.min(1, diffAt(S.p.x) * 4)); }
+function mult(S) { return Math.min(TUNE.multMax, 1 + S.chain); }
+function die(S, why) { if (S.over) return; S.over = true; S.why = why; S.ev.push({ k: 'die', why, x: S.p.x, y: S.p.y }); }
+/* ---- what touching the ground does, per body. n points out of the ground ---- */
+function contact(S, p, nx, ny, dt) {
+  const T = TUNE, vn = p.vx * nx + p.vy * ny, tx = -ny, ty = nx; let vt = p.vx * tx + p.vy * ty;
+  if (p.k === BALL && vn < -T.bounceMin) { p.vx -= (1 + T.e) * vn * nx; p.vy -= (1 + T.e) * vn * ny; S.ev.push({ k: 'bounce', v: -vn, x: p.x, y: p.y + p.r }); return false; }
+  if (p.k === SKATER && vn < -T.landMin) { const sp = Math.hypot(p.vx, p.vy), dir = Math.abs(vt) > 30 ? Math.sign(vt) : (p.vx >= 0 ? 1 : -1); vt = dir * sp * T.skKeep; S.ev.push({ k: 'carve', v: -vn, x: p.x, y: p.y + p.r }); }
+  else if (vn < -T.thudMin) S.ev.push({ k: p.k === FAT ? 'thud' : 'land', v: -vn, x: p.x, y: p.y + p.r });
+  const fr = T.fric[p.k] * (p.k === ROCKET && p.burn > 0 ? 0 : 1) * dt, a = Math.abs(vt); vt = a <= fr ? 0 : vt - Math.sign(vt) * fr;
+  const keep = Math.max(0, vn); p.vx = tx * vt + nx * keep; p.vy = ty * vt + ny * keep;
+  return true;
+}
+function step(S, dt) {
+  if (S.over) return;
+  const T = TUNE, p = S.p; S.t += dt;
+  if (!S.noGen) genTo(S, p.x + 7000);
+  if (S.cd > 0) S.cd -= dt;
+  if (S.q) { S.q.t -= dt; if (S.cd <= 0) { const q = S.q; S.q = null; swap(S, q.x, q.y, q.r); } else if (S.q.t <= 0) S.q = null; }
+  // forces
+  if (p.k === ROCKET && p.burn > 0) {
+    p.burn -= dt; const sp = speedOf(p) + T.thrust * dt; p.vx = p.dx * sp; p.vy = p.dy * sp;
+    if (p.burn <= 0) S.ev.push({ k: 'burnout', x: p.x, y: p.y });
+  } else {
+    let gk = T.kg[p.k];
+    if (p.k === BIRD && !p.gnd) {
+      if (p.vy > 0) { const c = p.vy * Math.min(1, T.lift * dt); p.vy -= c; p.vx += c * T.gain * (p.vx >= 0 ? 1 : -1); gk = T.birdG; }
+      p.vx *= 1 - T.birdDrag * dt;
+    }
+    p.vy += T.g * gk * dt;
+  }
+  let sp = speedOf(p);
+  if (sp > 1) { let f = 1 - T.drag * dt; if (sp > T.qdragV) f -= T.qdrag * (sp - T.qdragV) * dt; if (sp * f > T.vmax) f = T.vmax / sp; p.vx *= f; p.vy *= f; }
+  p.x += p.vx * dt; p.y += p.vy * dt;
+  // ground
+  let touch = false;
+  const ty = typeAt(S, p.x), gy = gyAt(S, p.x);
+  if (ty === HOLE) { if (p.y - p.r > gy + 40) { die(S, 'pit'); return; } }
+  else {
+    const s = (gyAt(S, p.x + 8) - gyAt(S, p.x - 8)) / 16, L = Math.sqrt(1 + s * s);
+    if (p.y + p.r * L > gy) {
+      if (ty === SPIKE) { die(S, 'spikes'); return; }
+      p.y = gy - p.r * L; touch = contact(S, p, s / L, -1 / L, dt);
+    }
+  }
+  // crates: everyone smashes through, but only the fat guy and a burning rocket keep their speed; the rest can land on top
+  for (const c of S.crates) {
+    if (!c.alive || c.x + c.w / 2 < p.x - p.r || c.x - c.w / 2 > p.x + p.r) continue;
+    const cx = Math.max(c.x - c.w / 2, Math.min(c.x + c.w / 2, p.x)), cy = Math.max(c.top, Math.min(c.top + c.h, p.y)), ddx = p.x - cx, ddy = p.y - cy;
+    if (ddx * ddx + ddy * ddy > p.r * p.r) continue;
+    if (p.y < c.top - p.r * .4 && p.vy > -50 && p.k !== FAT) { p.y = c.top - p.r; touch = contact(S, p, 0, -1, dt) || touch; continue; }   // landed on top
+    const free = p.k === FAT || (p.k === ROCKET && p.burn > 0), k = free ? .94 : .5;   // everyone breaks crates; only the fat guy and a burning rocket keep their speed
+    c.alive = false; p.vx *= k; p.vy *= k; S.smashes++; S.ev.push({ k: 'smash', x: c.x, y: c.top + c.h / 2, free });
+  }
+  p.gnd = touch;
+  if (touch) { p.gt += dt; if (p.gt > T.chainGround && S.chain > 0) { S.ev.push({ k: 'chainEnd', n: S.chain }); S.chain = 0; } } else p.gt = 0;
+  if (p.x > S.maxX) { S.score += (p.x - S.maxX) / 20 * mult(S); S.maxX = p.x; }
+  sp = speedOf(p); if (sp > S.topSp) S.topSp = sp;
+  if (S.t > T.grace && sp < T.stallV) { if (S.stallT === 0) S.ev.push({ k: 'slow' }); S.stallT += dt; if (S.stallT > stallLimit(S)) { die(S, 'stall'); return; } }
+  else S.stallT = 0;
+  if (p.x > S.mark + 150) { S.mark = p.x; S.markT = S.t; } else if (S.t - S.markT > 4.5) { die(S, 'stall'); return; }   // and going nowhere for long counts too
+  // bodies
+  let prune = false; const t = S.t;
+  for (const b of S.bodies) {
+    if (b.lock > 0) b.lock -= dt;
+    if (b.mode === 1) b.y = b.hy + Math.sin(t * 1.4 + b.ph) * 7;
+    else if (b.mode === 2) b.y = b.hy + Math.sin(t * 2.2 + b.ph) * 14;
+    else if (b.mode === 3) {
+      b.vy += T.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 1 - 1.5 * dt;
+      const bt = typeAt(S, b.x), bg = gyAt(S, b.x);
+      if (bt === HOLE) { if (b.y > bg + 300) { b.mode = 9; prune = true; } }
+      else if (b.y + b.r > bg) { if (bt === SPIKE) { b.mode = 9; prune = true; S.ev.push({ k: 'poof', x: b.x, y: b.y, kind: b.k }); } else { b.y = b.hy = bg - b.r; b.vx = b.vy = 0; b.mode = 0; } }
+    }
+    if (b.x < p.x - 2600) { b.mode = 9; prune = true; }
+  }
+  if (prune) S.bodies = S.bodies.filter(b => b.mode !== 9);
+  if (S.crates.length && S.crates[0].x < p.x - 2600) S.crates = S.crates.filter(c => c.x >= p.x - 2600);
+}
+/* ---- a plain autopilot: plays the title screen and is the bots' "decent" player ---- */
+function hazardAhead(S, secs) {
+  const p = S.p, g = TUNE.g * TUNE.kg[p.k];
+  for (let t = .05; t <= secs; t += .05) { const x = p.x + p.vx * t, y = p.y + (p.gnd ? 0 : p.vy * t + .5 * g * t * t), ty = typeAt(S, x), gy = gyAt(S, x);
+    if (y + p.r > gy - 20) return ty !== GROUND; }
+  return false;
+}
+function autoPick(S) {
+  const p = S.p, sp = speedOf(p), h = gyAt(S, p.x) - p.y - p.r, list = reachable(S);
+  if (!list.length || (p.k === ROCKET && p.burn > 0)) return null;
+  const has = k => { let best = null, bd = 1e9; for (const b of list) if (b.k === k) { const d = Math.hypot(b.x - p.x, b.y - p.y); if (d < bd) { bd = d; best = b; } } return best; };
+  const high = () => { let best = null; for (const b of list) if (b.x > p.x - 40 && (!best || b.y < best.y)) best = b; return best && best.y < p.y - 120 ? best : null; };
+  if (hazardAhead(S, .7)) { const b = (TUNE.move && high()) || (p.k !== BIRD && !p.gnd && has(BIRD)) || (p.k !== ROCKET && has(ROCKET)) || (p.k !== BALL && !p.gnd && has(BALL)); if (b) return b; }
+  if (!p.gnd && p.vy > 380 && h < 110 + p.vy * .12 && p.k !== BALL && p.k !== SKATER) return has(BALL) || has(SKATER);
+  if (!p.gnd && p.vy > -120 && p.vy < 200 && h > 140 && (p.k === BALL || p.k === SKATER || p.k === ROCKET)) return h > 700 ? has(BIRD) || has(FAT) : has(FAT) || has(BIRD);
+  if (p.gnd && (sp < 550 || p.k === BIRD || p.k === ROCKET)) { const b = (p.k !== ROCKET && has(ROCKET)) || (TUNE.move && high()) || (p.k === BIRD || p.k === ROCKET ? has(SKATER) || has(BALL) : null); if (b) return b; }
+  if (p.gnd && sp < 450 && TUNE.move) { let f = null; for (const b of list) if (b.k !== BIRD && (!f || b.x - b.y * .5 > f.x - f.y * .5)) f = b; if (f && f.x > p.x + 60) return f; }   // stuck on a climb: jump ahead and up
+  if (p.gnd) { const climb = gyAt(S, p.x + Math.max(200, p.vx * .6)) < gyAt(S, p.x) - 60;   // a hill ahead: the light rollers climb it, the fat guy won't
+    if (climb && (p.k === FAT || p.k === BIRD)) return has(SKATER) || has(BALL);
+    if (!climb && p.k === BIRD) return has(FAT) || has(SKATER); }
+  return null;
+}
+</script>
+<script id="draw">
+/* ---------- camera, drawing and effects: needs only a 2D context, so the bot tool can save frames with it ---------- */
+const COL = { ink: '#15151a', sky0: '#20223a', sky1: '#15151a', far: '#1d1e2b', far2: '#191a24', ground: '#2b2a33', top: '#6a6880', spike: '#ff7d6e', crate: '#a77a43', crateD: '#7d5a30',
+  you: '#ffd978', text: '#f1f0ec', muted: '#8d8c97', stall: '#ff6e5e', reach: 'rgba(255,217,120,.16)', k: ['#f39a4c', '#ff86bd', '#6fb7ff', '#ff6e5e', '#7fdc8a'] };
+const DISPLAY = "'Anton', Impact, 'Arial Black', sans-serif";
+/* camera: leads where you're going, zooms out with speed and height, and fits whatever box it gets */
+function makeView(cw, ch, dpr, safeTop) { return { cw, ch, dpr, safeTop: safeTop || 0 }; }
+function makeCam() { return { x: 0, y: 0, z: 1, sc: 1, init: false }; }
+function camFit(C, V) {   // device px per world unit for the current zoom, in any box
+  const w = V.cw / V.dpr, h = V.ch / V.dpr;
+  let sc = Math.sqrt(w * h / (1000 * 640)) / C.z;
+  sc = Math.min(sc, w / ((w < h ? 680 : 860) * C.z), h / (540 * C.z));   // narrow or short boxes zoom out so enough of the world shows
+  return sc * V.dpr;
+}
+function camStep(C, S, V, dt) {
+  const p = S.p, sp = speedOf(p), gyv = gyAt(S, p.x), hab = Math.max(0, gyv - p.y);
+  const zt = Math.min(2.7, Math.max(1 + Math.min(1.1, sp / 2400), (hab + 420) / 820));
+  const k = C.init ? Math.min(1, dt * 2.2) : 1; C.z += (zt - C.z) * k;
+  C.sc = camFit(C, V);
+  const vw = V.cw / C.sc, vh = V.ch / C.sc;
+  const tx = p.x + vw * .08 + Math.max(-300, Math.min(vw * .14, p.vx * .2)), ty = (p.y * .62 + gyv * .38) + Math.max(-140, Math.min(220, p.vy * .15)) - vh * .04;
+  if (C.init) { C.x += p.vx * dt; C.y += p.vy * dt * .62; }   // move with you, then ease toward where the view should sit
+  const kx = C.init ? Math.min(1, dt * 4) : 1, ky = C.init ? Math.min(1, dt * 3) : 1;
+  C.x += (tx - C.x) * kx; C.y += (ty - C.y) * ky;
+  const mx = vw / 2 - 90, my = vh / 2 - 90;   // you never leave the screen
+  if (p.x < C.x - mx) C.x = p.x + mx; if (p.x > C.x + mx) C.x = p.x - mx; if (p.y < C.y - my) C.y = p.y + my; if (p.y > C.y + my) C.y = p.y - my;
+  C.init = true;
+}
+function toWorld(V, C, sx, sy) { return [C.x + (sx - V.cw / 2) / C.sc, C.y + (sy - V.ch / 2) / C.sc]; }
+function toScreen(V, C, wx, wy) { return [V.cw / 2 + (wx - C.x) * C.sc, V.ch / 2 + (wy - C.y) * C.sc]; }
+function tapRadius(V, C) { return Math.max(90, 64 * V.dpr / C.sc); }   // a thumb's width, in world units
+/* effects */
+function makeFx() { const lines = []; for (let i = 0; i < 26; i++) lines.push({ x: (i * .618) % 1, y: (i * .377 + .1) % 1, l: .5 + (i * .29) % .5 }); return { parts: [], floats: [], rings: [], beams: [], lines, shake: 0, seed: 7, dead: 0, flash: 0, punch: 0 }; }
+function fxRand(fx) { return (fx.seed = (fx.seed * 16807) % 2147483647) / 2147483647; }
+function fxBurst(fx, x, y, n, col, sp, up) { for (let i = 0; i < n && fx.parts.length < 160; i++) { const a = up ? -Math.PI * (.1 + .8 * fxRand(fx)) : fxRand(fx) * 6.283, s = sp * (.35 + fxRand(fx)); fx.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: .35 + fxRand(fx) * .35, c: col }); } }
+function fxFloat(fx, x, y, s, size, c, onYou) { fx.floats.push({ x, y, t: 1, s, size, c, onYou }); if (fx.floats.length > 8) fx.floats.shift(); }
+function fxFeed(fx, evs, S) {
+  for (const e of evs) {
+    if (e.k === 'swap') { fx.beams.push({ x0: e.x0, y0: e.y0, x1: e.x, y1: e.y, t: 1, c: COL.k[e.kind] }); fx.rings.push({ x: e.x, y: e.y, t: 1, c: COL.k[e.kind], R: 80 }); fx.punch = 1;
+      fxFloat(fx, 0, -70, KNAME[e.kind], 22, COL.k[e.kind], true); if (e.air && e.chain >= 2 && e.chain < TUNE.multMax) fxFloat(fx, 0, -104, '×' + (1 + e.chain), 26 + e.chain * 1.6, COL.you, true); }
+    else if (e.k === 'bounce') { fxBurst(fx, e.x, e.y, Math.min(12, 3 + e.v / 200 | 0), COL.k[BALL], 160 + e.v * .2, true); fx.shake = Math.min(12, fx.shake + e.v / 400); fx.rings.push({ x: e.x, y: e.y, t: .8, c: COL.k[BALL], R: 40 + e.v * .05, flat: true }); }
+    else if (e.k === 'thud' || e.k === 'land') { fxBurst(fx, e.x, e.y, Math.min(14, 4 + e.v / 200 | 0), COL.top, 120 + e.v * .2, true); fx.shake = Math.min(16, fx.shake + e.v / 260); }
+    else if (e.k === 'carve') { fxBurst(fx, e.x, e.y, 8, COL.k[SKATER], 260, true); fx.shake = Math.min(8, fx.shake + 2); }
+    else if (e.k === 'smash') { fxBurst(fx, e.x, e.y, 14, COL.crate, 380); fx.shake = Math.min(16, fx.shake + 7); fxFloat(fx, e.x, e.y - 70, e.free ? 'SMASH' : 'OOF', 24, e.free ? COL.text : COL.stall); }
+    else if (e.k === 'far') fx.rings.push({ x: e.x, y: e.y, t: .7, c: COL.muted, R: 40 });
+    else if (e.k === 'miss') fx.rings.push({ x: e.x, y: e.y, t: .5, c: '#4a4a55', R: 30 });
+    else if (e.k === 'poof') fxBurst(fx, e.x, e.y, 8, COL.k[e.kind], 200);
+    else if (e.k === 'chainEnd' && e.n >= 3) fxFloat(fx, 0, -70, 'LANDED', 20, COL.muted, true);
+    else if (e.k === 'die') { fx.dead = 1e-6; fx.shake = 20; fx.flash = 1; fxBurst(fx, e.x, e.y, 30, e.why === 'spikes' ? COL.spike : COL.you, 420); }
+  }
+}
+function fxStep(fx, dt, S, C, V) {
+  for (const p of fx.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; p.vx *= 1 - 2 * dt; } if (fx.parts.length && fx.parts[0].t <= 0) fx.parts = fx.parts.filter(p => p.t > 0);
+  for (const f of fx.floats) { f.t -= dt * 1.1; if (!f.onYou) f.y -= 50 * dt; } if (fx.floats.length && fx.floats[0].t <= 0) fx.floats = fx.floats.filter(f => f.t > 0);
+  for (const b of fx.beams) b.t -= dt * 3; if (fx.beams.length && fx.beams[0].t <= 0) fx.beams = fx.beams.filter(b => b.t > 0);
+  for (const r of fx.rings) r.t -= dt * 2.4; if (fx.rings.length && fx.rings[0].t <= 0) fx.rings = fx.rings.filter(r => r.t > 0);
+  fx.shake *= Math.max(0, 1 - 8 * dt); fx.flash = Math.max(0, fx.flash - dt * 2.5); fx.punch = Math.max(0, fx.punch - dt * 5); if (fx.dead > 0) fx.dead += dt;
+  if (S && C && V) { const p = S.p, sp = speedOf(p); if (sp > 1) { const k = dt * 1.3 / Math.max(.5, C.z); for (const l of fx.lines) {   // speed lines stream past you
+      l.x -= p.vx / 1000 * k * (.8 + l.l); l.y -= p.vy / 1000 * k * (.8 + l.l) * V.cw / V.ch;
+      if (l.x < -.1) { l.x += 1.2; l.y = fxRand(fx); } else if (l.x > 1.1) { l.x -= 1.2; l.y = fxRand(fx); } if (l.y < -.1) { l.y += 1.2; l.x = fxRand(fx); } else if (l.y > 1.1) { l.y -= 1.2; l.x = fxRand(fx); } } } }
+}
+/* bodies: one shape each, colour and silhouette say what it does */
+function drawBody(g, k, x, y, r, o) {   // o: { awake, you, lx, ly (look), t, ang, burn, mode, spin }
+  const c = COL.k[k], TAU = 6.2832, t = o.t;
+  g.globalAlpha = o.awake || o.you ? 1 : .38;
+  if (o.mode === 1) { g.strokeStyle = 'rgba(241,240,236,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x + 6 * Math.sin(t * 2 + x), y - r - 30, x, y - r - 58); g.stroke(); g.fillStyle = '#e8e6f0'; g.beginPath(); g.ellipse(x, y - r - 72, 13, 16, 0, 0, TAU); g.fill(); }
+  g.save(); g.translate(x, y); if (o.ang) g.rotate(o.ang);
+  let ex = 0, ey = -r * .15, eyes = 2;
+  if (k === FAT) { g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, r * 1.12, r, 0, 0, TAU); g.fill(); g.fillStyle = '#ffc48a'; g.beginPath(); g.ellipse(0, r * .3, r * .7, r * .55, 0, 0, TAU); g.fill(); ey = -r * .35; }
+  else if (k === BALL) { g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.save(); g.rotate(o.spin || 0); g.fillStyle = '#fff3f8'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, -.35, .35); g.closePath(); g.fill(); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, Math.PI - .35, Math.PI + .35); g.closePath(); g.fill(); g.restore(); eyes = 0; }
+  else if (k === BIRD) { const fl = Math.sin(t * (o.you ? 16 : 9) + x * .01); g.fillStyle = c; g.beginPath(); g.ellipse(0, 0, r * 1.2, r * .82, 0, 0, TAU); g.fill();
+    g.fillStyle = '#ffd25a'; g.beginPath(); g.moveTo(r * 1.1, -r * .15); g.lineTo(r * 1.7, r * .05); g.lineTo(r * 1.1, r * .25); g.fill();
+    g.fillStyle = '#9fd0ff'; g.beginPath(); g.moveTo(-r * .5, -r * .1); g.lineTo(r * .4, -r * .1); g.lineTo(-r * .3, -r * .1 - r * 1.3 * fl); g.closePath(); g.fill(); ex = r * .45; ey = -r * .25; eyes = 1; }
+  else if (k === ROCKET) { if (o.burn > 0) { const fl = r * (1.2 + .5 * Math.sin(t * 60)); g.fillStyle = '#ffd25a'; g.beginPath(); g.moveTo(-r * 1.1, -r * .35); g.lineTo(-r * 1.1 - fl, 0); g.lineTo(-r * 1.1, r * .35); g.fill(); }
+    g.fillStyle = c; g.beginPath(); g.roundRect(-r * 1.15, -r * .55, r * 1.9, r * 1.1, r * .3); g.fill(); g.beginPath(); g.moveTo(r * .7, -r * .55); g.lineTo(r * 1.45, 0); g.lineTo(r * .7, r * .55); g.fill();
+    g.fillStyle = '#c9493d'; g.beginPath(); g.moveTo(-r * 1.15, -r * .5); g.lineTo(-r * 1.5, -r * .95); g.lineTo(-r * .55, -r * .5); g.fill(); g.beginPath(); g.moveTo(-r * 1.15, r * .5); g.lineTo(-r * 1.5, r * .95); g.lineTo(-r * .55, r * .5); g.fill();
+    ex = r * .25; ey = 0; eyes = 1; }
+  else { g.fillStyle = '#d9d7d0'; g.fillRect(-r * 1.2, r * .78, r * 2.4, r * .2); g.fillStyle = '#4a4a55'; g.beginPath(); g.arc(-r * .8, r * 1.08, r * .18, 0, TAU); g.arc(r * .8, r * 1.08, r * .18, 0, TAU); g.fill();
+    g.fillStyle = c; g.beginPath(); g.roundRect(-r * .62, -r * 1.05, r * 1.24, r * 1.8, r * .45); g.fill(); ey = -r * .55; }
+  if (eyes) { const er = r * .24, la = Math.atan2(o.ly - y, o.lx - x) - (o.ang || 0), open = o.awake || o.you;
+    for (let i = 0; i < eyes; i++) { const px = ex + (eyes === 2 ? (i ? r * .3 : -r * .3) : 0);
+      if (open) { g.fillStyle = '#f6f8fb'; g.beginPath(); g.arc(px, ey, er, 0, TAU); g.fill(); g.fillStyle = COL.ink; g.beginPath(); g.arc(px + Math.cos(la) * er * .45, ey + Math.sin(la) * er * .45, er * .55, 0, TAU); g.fill(); }
+      else { g.strokeStyle = COL.ink; g.lineWidth = 3; g.beginPath(); g.moveTo(px - er, ey); g.lineTo(px + er, ey); g.stroke(); } } }
+  g.restore(); g.globalAlpha = 1;
+}
+function draw(g, S, V, C, fx, now) {
+  const p = S.p, TAU = 6.2832, cw = V.cw, ch = V.ch, sp = speedOf(p);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
+  const sky = g.createLinearGradient(0, 0, 0, ch); sky.addColorStop(0, COL.sky0); sky.addColorStop(1, COL.sky1); g.fillStyle = sky; g.fillRect(0, 0, cw, ch);
+  // far hills, two layers of parallax
+  for (let L = 0; L < 2; L++) { const par = L ? .22 : .1, base = ch * (L ? .62 : .5), amp = ch * (L ? .07 : .09), f = L ? .0031 : .0019; g.fillStyle = L ? COL.far2 : COL.far; g.beginPath(); g.moveTo(0, ch);
+    const ox = C.x * par * C.sc / V.dpr, oy = (C.y - gyAt(S, C.x)) * par * .3 * C.sc;
+    for (let sx = 0; sx <= cw + 24; sx += 24 * V.dpr) { const u = sx / V.dpr + ox; g.lineTo(sx, base - oy + (Math.sin(u * f) + .5 * Math.sin(u * f * 2.7 + 1.3)) * amp); } g.lineTo(cw, ch); g.closePath(); g.fill(); }
+  // world
+  const sh = fx.shake * V.dpr, jx = (fxRand(fx) - .5) * sh, jy = (fxRand(fx) - .5) * sh;
+  g.setTransform(C.sc, 0, 0, C.sc, cw / 2 - C.x * C.sc + jx, ch / 2 - C.y * C.sc + jy);
+  const vw = cw / C.sc, vh = ch / C.sc, wx0 = C.x - vw / 2 - 60, wx1 = C.x + vw / 2 + 60, bot = C.y + vh / 2 + 80, top = C.y - vh / 2 - 200;
+  const n = S.gy.length, i0 = Math.max(0, Math.floor((wx0 - X0) / DX)), i1 = Math.min(n - 1, Math.ceil((wx1 - X0) / DX));
+  g.fillStyle = COL.ground; g.beginPath(); let open = false, lx = 0;
+  for (let i = i0; i <= i1; i++) { const x = X0 + i * DX;
+    if (S.tt[i] === HOLE) { if (open) { g.lineTo(lx, bot); g.closePath(); open = false; } continue; }
+    if (!open) { g.moveTo(x, bot); g.lineTo(x, S.gy[i]); open = true; } else g.lineTo(x, S.gy[i]); lx = x; }
+  if (open) { g.lineTo(lx, bot); g.closePath(); } g.fill();
+  g.strokeStyle = COL.top; g.lineWidth = 6; g.lineJoin = 'round'; g.beginPath(); open = false;
+  for (let i = i0; i <= i1; i++) { const x = X0 + i * DX; if (S.tt[i] === HOLE) { open = false; continue; } if (!open) { g.moveTo(x, S.gy[i]); open = true; } else g.lineTo(x, S.gy[i]); } g.stroke();
+  // pits: a dark mouth so the hole reads as deadly
+  for (let i = i0; i <= i1; i++) if (S.tt[i] === HOLE && (i === 0 || S.tt[i - 1] !== HOLE)) { let j = i; while (j < n - 1 && S.tt[j + 1] === HOLE) j++; const xa = X0 + (i - 1) * DX, xb = X0 + (j + 1) * DX, ya = S.gy[Math.max(0, i - 1)];
+    const gr = g.createLinearGradient(0, ya, 0, ya + 420); gr.addColorStop(0, 'rgba(8,8,12,.0)'); gr.addColorStop(1, 'rgba(8,8,12,.85)'); g.fillStyle = gr; g.fillRect(xa, ya, xb - xa, Math.max(0, bot - ya)); }
+  // spikes
+  g.fillStyle = COL.spike; g.beginPath();
+  for (let i = i0; i <= i1; i++) if (S.tt[i] === SPIKE) { const x = X0 + i * DX, y = S.gy[i]; g.moveTo(x - 10, y + 2); g.lineTo(x, y - 24); g.lineTo(x + 10, y + 2); } g.fill();
+  // crates
+  for (const c of S.crates) { if (!c.alive || c.x < wx0 - 80 || c.x > wx1 + 80) continue; g.fillStyle = COL.crate; g.fillRect(c.x - c.w / 2, c.top, c.w, c.h); g.strokeStyle = COL.crateD; g.lineWidth = 6; g.strokeRect(c.x - c.w / 2 + 3, c.top + 3, c.w - 6, c.h - 6); g.beginPath(); g.moveTo(c.x - c.w / 2 + 6, c.top + 6); g.lineTo(c.x + c.w / 2 - 6, c.top + c.h - 6); g.stroke(); }
+  // how far you can reach
+  const R = reachOf(S);
+  if (!S.over) { g.strokeStyle = COL.reach; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, R, 0, TAU); g.stroke(); }
+  // bodies
+  for (const b of S.bodies) { if (b.x < wx0 - 60 || b.x > wx1 + 60 || b.y < top - 200 || b.y > bot) continue;
+    const awake = !S.over && b.lock <= 0 && Math.hypot(b.x - p.x, b.y - p.y) <= R + b.r;
+    drawBody(g, b.k, b.x, b.y, b.r, { awake, lx: p.x, ly: p.y, t: now, mode: b.mode, ang: b.k === ROCKET ? -.25 : 0, spin: b.x * .01 }); }
+  // jump beams
+  for (const b of fx.beams) { g.globalAlpha = b.t * .8; g.strokeStyle = b.c; g.lineWidth = 4 + 14 * b.t; g.lineCap = 'round'; g.beginPath(); g.moveTo(b.x0, b.y0); g.lineTo(b.x1, b.y1); g.stroke(); } g.globalAlpha = 1;
+  // you
+  if (!S.over || fx.dead < .05) { const ang = p.k === ROCKET ? (p.burn > 0 ? Math.atan2(p.dy, p.dx) : Math.atan2(p.vy, p.vx)) : p.k === BALL ? 0 : Math.max(-.5, Math.min(.5, Math.atan2(p.vy, Math.abs(p.vx) + 200) * .6)) * (p.vx < 0 ? -1 : 1);
+    const pr = p.r * (1 + fx.punch * .25); const hg = g.createRadialGradient(p.x, p.y, pr * .5, p.x, p.y, pr * 3); hg.addColorStop(0, 'rgba(255,217,120,.35)'); hg.addColorStop(1, 'rgba(255,217,120,0)'); g.fillStyle = hg; g.beginPath(); g.arc(p.x, p.y, pr * 3, 0, TAU); g.fill();
+    g.strokeStyle = COL.you; g.lineWidth = 5; g.beginPath(); g.arc(p.x, p.y, pr * 1.45 + 6, 0, TAU); g.stroke();
+    drawBody(g, p.k, p.x, p.y, pr, { you: true, lx: p.x + p.vx, ly: p.y + p.vy, t: now, ang, burn: p.burn, spin: p.x * .02 }); }
+  for (const r of fx.rings) { const k = 1 - r.t; g.globalAlpha = r.t * .9; g.strokeStyle = r.c; g.lineWidth = 5; g.beginPath(); if (r.flat) g.ellipse(r.x, r.y, 16 + r.R * k * 1.6, 6 + r.R * k * .3, 0, 0, TAU); else g.arc(r.x, r.y, 16 + r.R * k, 0, TAU); g.stroke(); } g.globalAlpha = 1;
+  for (const q of fx.parts) { g.globalAlpha = Math.min(1, q.t * 3); g.fillStyle = q.c; g.fillRect(q.x - 5, q.y - 5, 10, 10); } g.globalAlpha = 1;
+  // screen space: speed lines, floating words, the numbers
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const lk = Math.max(0, Math.min(1, (sp - 650) / 1500));
+  if (lk > 0 && !S.over) { const ux = p.vx / sp, uy = p.vy / sp, m = Math.round(lk * fx.lines.length); g.strokeStyle = 'rgba(241,240,236,' + (.05 + .13 * lk).toFixed(3) + ')'; g.lineWidth = 1.5 * V.dpr; g.beginPath();
+    for (let i = 0; i < m; i++) { const l = fx.lines[i], x = l.x * cw, y = l.y * ch, len = (30 + 170 * lk) * l.l * V.dpr; g.moveTo(x, y); g.lineTo(x + ux * len, y + uy * len); } g.stroke(); }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const f of fx.floats) { let sx, sy; if (f.onYou) { [sx, sy] = toScreen(V, C, p.x, p.y); sx += f.x * V.dpr; sy += (f.y - (1 - f.t) * 30) * V.dpr; } else [sx, sy] = toScreen(V, C, f.x, f.y); g.globalAlpha = Math.min(1, f.t * 2.2); g.fillStyle = f.c; g.font = '400 ' + Math.round(f.size * V.dpr * (1 + .3 * Math.max(0, f.t - .85) * 6)) + 'px ' + DISPLAY; g.fillText(f.s, sx, sy); } g.globalAlpha = 1;
+  // red edge while you're too slow
+  if (S.stallT > 0 && !S.over) { const k = Math.min(1, S.stallT / stallLimit(S)); const vg = g.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * .35, cw / 2, ch / 2, Math.max(cw, ch) * .75); vg.addColorStop(0, 'rgba(255,110,94,0)'); vg.addColorStop(1, 'rgba(255,110,94,' + (.12 + .3 * k * (.7 + .3 * Math.sin(now * 18))).toFixed(3) + ')'); g.fillStyle = vg; g.fillRect(0, 0, cw, ch); }
+  if (fx.flash > 0) { g.globalAlpha = fx.flash * .5; g.fillStyle = '#ffffff'; g.fillRect(0, 0, cw, ch); g.globalAlpha = 1; }
+  if (!V.hud) return;
+  const d = V.dpr, cssW = cw / d, hs = Math.max(.72, Math.min(1.1, Math.min(cssW, ch / d) / 420)), kmh = Math.round(sp * .18), slow = S.stallT > 0 && !S.over;
+  const big = Math.round((44 + Math.min(34, sp / 70)) * hs * d), x0 = Math.max(16, V.safeLeft || 0) * d, y0 = (V.safeTop + 10) * d;
+  g.textAlign = 'left'; g.textBaseline = 'top'; g.fillStyle = slow ? COL.stall : sp > 1800 ? COL.you : COL.text; g.font = '400 ' + big + 'px ' + DISPLAY;
+  g.fillText(String(kmh), x0 + (slow ? (fxRand(fx) - .5) * 6 * d : 0), y0);
+  const ly = y0 + big * 1.02; g.font = '600 ' + Math.round(12 * d) + 'px Inter, system-ui, sans-serif'; g.fillStyle = COL.muted; g.fillText('KM/H', x0 + 2 * d, ly);
+  const m = mult(S); if (m > 1) { g.fillStyle = COL.you; g.font = '400 ' + Math.round((26 + m * 2) * hs * d) + 'px ' + DISPLAY; g.fillText('×' + m, x0, ly + 18 * d); }
+  g.textAlign = 'right'; g.fillStyle = COL.text; g.font = '400 ' + Math.round(28 * hs * d) + 'px ' + DISPLAY; const rx = cw - 70 * d;
+  g.fillText(Math.round(S.score).toLocaleString('en-US'), rx, y0 + 2 * d);
+  g.fillStyle = COL.muted; g.font = '600 ' + Math.round(12 * d) + 'px Inter, system-ui, sans-serif'; g.fillText(Math.round((S.maxX - S.startX) / 20).toLocaleString('en-US') + ' m', rx, y0 + (2 + 34 * hs) * d);
+}
+</script>
+<script id="ui">
+/* ---------- the page: input, sound, cards, main loop ---------- */
+const $ = q => document.querySelector(q);
+function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+const BEST = 'bruhball-lab-speed-best';
+const G = { mode: 'title', paused: false, best: +(lsGet(BEST) || 0) || 0, slow: 0, overT: 0, runs: 0, demoT: 0 };
+let S = makeSim(3), fx = makeFx(), V = null, C = makeCam();
+
+/* sound: plain synth, started from a tap, through a limiter. The wind rises with your speed. */
+let AC = null, master = null, noiseBuf = null, wind = null, windF = null, muted = lsGet('bruhball-muted') === '1';
+function audioOn() {
+  if (!AC) { try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = .5;
+    const limit = AC.createDynamicsCompressor(); limit.threshold.value = -8; limit.ratio.value = 12; limit.attack.value = .002; limit.release.value = .1;
+    master.connect(limit); limit.connect(AC.destination);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const ch = noiseBuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true; windF = AC.createBiquadFilter(); windF.type = 'bandpass'; windF.Q.value = .8; windF.frequency.value = 300;
+    wind = AC.createGain(); wind.gain.value = 0; src.connect(windF); windF.connect(wind); wind.connect(master); src.start();
+  } catch (_) { AC = null; } }
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+function windSet(sp, on) {
+  if (!AC || !wind) return; try { const t = AC.currentTime, v = on && !muted ? Math.min(.32, Math.max(0, (sp - 150) / 2600) * .34) : 0;
+  wind.gain.setTargetAtTime(v, t, .08); windF.frequency.setTargetAtTime(260 + Math.min(2600, sp * .9), t, .08); } catch (_) {}
+}
+function tone(f0, f1, dur, type, vol, delay = 0) {
+  if (!AC || muted) return; try { const t = AC.currentTime + delay;
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02); } catch (_) { }
+}
+function noise(dur, vol, type, f0, f1 = f0, q = 1) {
+  if (!AC || muted) return; try { const t = AC.currentTime;
+  const s = AC.createBufferSource(); s.buffer = noiseBuf; const f = AC.createBiquadFilter(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+  const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .02); } catch (_) { }
+}
+const PENT = [0, 2, 4, 7, 9];
+function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch (_) {} }
+function sfx(evs) {
+  let hits = 0;
+  for (const e of evs) {
+    if (e.k === 'swap') {
+      if (e.kind === FAT) tone(170, 80, .22, 'sine', .3); else if (e.kind === BALL) tone(320, 640, .14, 'triangle', .22); else if (e.kind === BIRD) { tone(1300, 1900, .07, 'square', .05); tone(1700, 2300, .06, 'square', .04, .07); }
+      else if (e.kind === ROCKET) { noise(.6, .2, 'bandpass', 500, 2400, 1.5); tone(90, 160, .5, 'sawtooth', .07); } else { noise(.05, .2, 'highpass', 2500); tone(500, 380, .08, 'triangle', .14); }
+      noise(.06, .08, 'highpass', 4000);
+      if (e.air && e.chain >= 1) { const n = e.chain - 1, f = 523 * Math.pow(2, (PENT[n % 5] + 12 * Math.min(2, Math.floor(n / 5))) / 12); tone(f, f, .16, 'triangle', .12, .05); }
+      buzz(8);
+    }
+    else if (e.k === 'bounce' && hits++ < 2) { const f = 160 + Math.min(500, e.v * .25); tone(f, f * 2.2, .18, 'sine', Math.min(.32, .1 + e.v / 4000)); }
+    else if ((e.k === 'thud' || e.k === 'land') && hits++ < 2) { tone(110, 40, .25, 'sine', Math.min(.45, .15 + e.v / 3000)); noise(.18, Math.min(.3, e.v / 4000), 'lowpass', 900, 120); if (e.v > 900) buzz(20); }
+    else if (e.k === 'carve' && hits++ < 2) noise(.22, .18, 'bandpass', 3000, 900, 2);
+    else if (e.k === 'smash') { noise(.3, .3, 'lowpass', 2400, 200); tone(140, 60, .2, 'square', .08); buzz(15); }
+    else if (e.k === 'burnout') noise(.15, .08, 'lowpass', 800, 200);
+    else if (e.k === 'far') tone(180, 130, .08, 'sine', .14);
+    else if (e.k === 'slow') { tone(220, 200, .12, 'square', .06); tone(220, 200, .12, 'square', .06, .3); }
+    else if (e.k === 'die') { tone(440, 60, .7, 'sawtooth', .1); noise(.6, .25, 'lowpass', 1600, 120); buzz(90); }
+  }
+}
+
+/* canvas & sizing: the camera fits whatever box the page gets, every frame */
+const cv = $('#cv'), g = cv.getContext('2d', { alpha: false });
+let dpr = 1;
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.max(1, Math.round(innerWidth * dpr)); cv.height = Math.max(1, Math.round(innerHeight * dpr));
+  let top = 0, left = 0; try { const cs = getComputedStyle($('#probe')); top = parseFloat(cs.paddingTop) || 0; left = parseFloat(cs.paddingLeft) || 0; } catch (_) {}
+  V = makeView(cv.width, cv.height, dpr, top); V.safeLeft = left; V.hud = G.mode !== 'title';
+}
+addEventListener('resize', resize);
+
+/* input: every press is kept until the next step uses it, so the shortest tap still counts */
+const taps = [];
+$('#stage').addEventListener('pointerdown', e => {
+  audioOn(); if (G.mode !== 'play' || G.paused) return; e.preventDefault();
+  const w = toWorld(V, C, e.clientX * dpr, e.clientY * dpr); taps.push([w[0], w[1], tapRadius(V, C)]);
+});
+function keyPick(dx, dy) {   // keyboard: with no direction the body nearest to where you're headed; with one, the body most that way
+  const p = S.p, l = reachable(S); let best = null, bs = -1e9; const ax = p.x + p.vx * .35, ay = p.y + p.vy * .35;
+  for (const b of l) { const ex = b.x - p.x, ey = b.y - p.y, d = Math.hypot(ex, ey) || 1; let s;
+    if (dx || dy) { const c = (ex * dx + ey * dy) / d; if (c < .3) continue; s = c * 600 - d * .3; } else s = -Math.hypot(b.x - ax, b.y - ay);
+    if (s > bs) { bs = s; best = b; } }
+  if (best) taps.push([best.x, best.y, 30]); else taps.push([p.x + 2000, p.y, 1]);
+}
+const DIRS = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
+addEventListener('keydown', e => {
+  if (e.code === 'KeyF') { goFullscreen(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (G.mode === 'play') togglePause(); return; }
+  if (e.repeat) return;
+  if (G.mode !== 'play') { if ((e.code === 'Enter' || e.code === 'Space') && (G.mode === 'title' || (G.mode === 'over' && G.overT > .3))) { e.preventDefault(); startGame(); } return; }
+  if (G.paused) return;
+  const d = DIRS[e.code]; if (d) { keyPick(d[0], d[1]); e.preventDefault(); }
+  else if (e.code === 'Space') { keyPick(0, 0); e.preventDefault(); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play' && !G.paused) togglePause(); });
+
+/* cards */
+const fmt = n => Math.round(n).toLocaleString('en-US');
+function show(id) { for (const k of ['title', 'pause', 'over']) $('#' + k).hidden = k !== id; $('#pauseBtn').hidden = !(G.mode === 'play' && !G.paused); }
+function startGame() {
+  audioOn(); G.runs++; S = makeSim((Date.now() ^ (G.runs * 2654435761)) >>> 0); fx = makeFx(); C = makeCam(); taps.length = 0;
+  G.mode = 'play'; G.paused = false; G.slow = 0; G.overT = 0; resize(); show(null);
+}
+function togglePause() { if (G.mode !== 'play') return; G.paused = !G.paused; show(G.paused ? 'pause' : null); windSet(0, false); if (!G.paused) last = performance.now(); }
+function toTitle() { G.mode = 'title'; G.paused = false; $('#bestTitle').textContent = fmt(G.best); S = makeSim(3); C = makeCam(); fx = makeFx(); resize(); show('title'); windSet(0, false); }
+const WHY = { stall: 'STALLED', pit: 'FELL IN', spikes: 'SPIKED' };
+function gameOver() {
+  G.mode = 'over'; const sc = Math.round(S.score), isBest = sc > G.best; if (isBest) { G.best = sc; lsSet(BEST, String(G.best)); }
+  $('#overHead').textContent = isBest && sc > 0 ? 'NEW BEST' : (WHY[S.why] || 'OVER');
+  $('#finalScore').textContent = fmt(sc); $('#finalDist').textContent = fmt((S.maxX - S.startX) / 20) + ' m'; $('#finalTop').textContent = fmt(S.topSp * .18) + ' km/h';
+  $('#finalCombo').textContent = '×' + Math.min(TUNE.multMax, 1 + S.bestChain); $('#finalBest').textContent = fmt(G.best);
+  show('over'); windSet(0, false); try { $('#againBtn').focus(); } catch (_) {}
+}
+function updateBtns() { $('#soundBtn').textContent = muted ? 'Sound off' : 'Sound on'; }
+$('#playBtn').addEventListener('click', startGame); $('#againBtn').addEventListener('click', startGame);
+$('#resumeBtn').addEventListener('click', togglePause); $('#pauseBtn').addEventListener('click', togglePause);
+$('#quitBtn').addEventListener('click', toTitle); $('#menuBtn').addEventListener('click', toTitle);
+$('#soundBtn').addEventListener('click', () => { muted = !muted; lsSet('bruhball-muted', muted ? '1' : '0'); updateBtns(); });
+updateBtns();
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const iOSDev = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const homeApp = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+function fsNote(msg) { for (const p of document.querySelectorAll('.fsnote')) { p.textContent = msg; p.hidden = !msg; } }
+function refreshFs() { for (const b of document.querySelectorAll('.fsBtn')) b.textContent = fsEl() ? 'Exit fullscreen' : 'Fullscreen'; }
+async function goFullscreen() {
+  audioOn();
+  try {
+    if (fsEl()) { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    if (iOSDev) return;
+    const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) throw new Error('none');
+    await req.call(el, { navigationUI: 'hide' }); fsNote('');
+  } catch (_) { fsNote('This viewer won’t go fullscreen. Open the page in your browser for that.'); }
+}
+for (const b of document.querySelectorAll('.fsBtn')) b.addEventListener('click', goFullscreen);
+document.addEventListener('fullscreenchange', () => { refreshFs(); resize(); });
+document.addEventListener('webkitfullscreenchange', () => { refreshFs(); resize(); });
+if (iOSDev) { for (const b of document.querySelectorAll('.fsBtn')) b.hidden = true;
+  let framed = true; try { framed = window.self !== window.top; } catch (_) {}
+  if (!framed && !homeApp) fsNote('For full screen on iPad or iPhone: tap Share, then Add to Home Screen, and play from that icon.'); }
+else if (!fsOK) for (const b of document.querySelectorAll('.fsBtn')) b.hidden = true;
+refreshFs();
+for (const id of ['title', 'pause', 'over']) $('#' + id).addEventListener('pointerdown', e => e.stopPropagation());
+$('#bestTitle').textContent = fmt(G.best);
+
+/* main loop: the game in whole 1/120 s steps whatever the screen's rate */
+const STEP = 1 / 120;
+let acc = 0, last = performance.now(), clock = 0;
+function tick(dt) {   // one step of everything; also what the smoke test drives
+  if (G.mode === 'play' && !G.paused) {
+    for (const t of taps) swap(S, t[0], t[1], t[2]); taps.length = 0;
+    step(S, dt); const evs = S.ev.splice(0); fxFeed(fx, evs, S); sfx(evs); camStep(C, S, V, dt); fxStep(fx, dt, S, C, V);
+    if (S.over) { G.overT += dt; if (G.overT > .9) gameOver(); }
+  } else if (G.mode === 'title') {   // behind the title the autopilot plays a run
+    if ((G.demoT -= dt) <= 0 && S.cd <= 0) { G.demoT = .15; const b = autoPick(S); if (b) doSwap(S, b); }
+    step(S, dt); const evs = S.ev.splice(0); fxFeed(fx, evs, S); camStep(C, S, V, dt); fxStep(fx, dt, S, C, V);
+    if (S.over && fx.dead > 1.2 || S.t > 60) { S = makeSim((S.rs % 1000) + 2); C = makeCam(); fx = makeFx(); }
+  } else if (G.mode === 'over') { G.overT += dt; fxStep(fx, dt); }
+}
+function frame(now) {
+  let dt = Math.min(.1, (now - last) / 1000); last = now; clock += dt;
+  acc += dt; let n = 0; while (acc >= STEP && n++ < 12) { tick(STEP); acc -= STEP; } if (n > 12) acc = 0;
+  windSet(speedOf(S.p), G.mode === 'play' && !G.paused && !S.over);
+  draw(g, S, V, C, fx, clock);
+  requestAnimationFrame(frame);
+}
+resize(); show('title');
+window.__LAB = { G, get S() { return S; }, get fx() { return fx; }, get V() { return V; }, get C() { return C; }, taps, tick, startGame, togglePause, toTitle, render() { draw(g, S, V, C, fx, clock); }, cv, STEP };
+requestAnimationFrame(frame);
+</script>
