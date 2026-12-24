@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bruhball">
+<meta name="theme-color" content="#15151a">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>Bruhball Lab: WIRE RAT</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap">
+<style>
+/* LAB PROTOTYPE: WIRE RAT. One small table under a car's hood, nearly square so it fits a phone held either way. Self-contained: it reads the shared core (../core/kit.js, rs.js and the wasm) and changes
+   nothing in it. The card styles are the core table's (core-table/index.html), so the menus match. */
+:root{
+  --ink:#15151a; --panel:#2a2a31; --line:#4a4a55; --text:#f1f0ec; --muted:#b9b8c2; --toy:#6fb7ff; --hot:#e0b84a;
+  --display:'Anton', Impact, 'Arial Black', sans-serif; --ui:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:hidden}
+#stage{position:fixed;inset:0;background:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#cv{display:block;width:100%;height:100%}
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  padding-block:calc(env(safe-area-inset-top,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 16px);
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));
+  font-family:var(--ui);touch-action:manipulation;overflow-y:auto;box-sizing:border-box;background:rgba(16,16,20,.78)}
+.brand{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--toy);font-weight:600}
+.brand h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(48px,12vw,92px);line-height:.95;letter-spacing:.02em;color:var(--text)}
+.brand p{margin:0;font-size:15px;color:var(--muted);max-width:34ch;text-wrap:balance;line-height:1.4}
+.card{width:100%;max-width:420px;box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-family:var(--display);font-weight:400;font-size:30px;letter-spacing:.02em;text-wrap:balance}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1 1 auto;font-family:var(--ui);font-weight:600;font-size:16px;color:#16161a;background:var(--text);border:0;border-radius:8px;min-height:46px;padding:8px 14px;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.btn:active{transform:translateY(1px)}
+.btn.dim{background:#3a3a44;color:var(--text);font-weight:400;font-size:15px;min-height:42px}
+.btn:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.help{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.35;color:var(--muted)}
+.help b{color:var(--text);font-weight:600}
+.stat{display:flex;justify-content:space-between;font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat span:last-child{color:var(--text);font-weight:600}
+.note{font-size:13px;color:var(--muted);margin:0;text-wrap:pretty}
+.keys{font-size:12px;color:#8d8c97}
+.turn{display:none;font-size:14px;color:var(--hot);margin:0}
+@media (orientation:portrait) and (max-width:599px){ .turn{display:block} }
+@media (hover:none){ .keys{display:none} }
+@media (orientation:landscape) and (max-height:520px){
+  .overlay{flex-direction:row;gap:24px;align-items:center}
+  .brand{flex:1 1 0;max-width:300px}
+  .brand h1{font-size:clamp(40px,12vh,64px)}
+  .card{max-height:calc(100dvh - 24px);overflow-y:auto;padding:12px;gap:9px;max-width:400px}
+  .help li.more{display:none}
+  .btn{min-height:40px;font-size:15px;padding:6px 12px}
+  .card h2{font-size:24px}
+}
+[hidden]{display:none!important}
+.btn.alt{background:var(--toy);color:#16161a}
+.sect{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin:2px 0 -4px}
+a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.grid .btn{min-width:0;font-size:15px;min-height:40px;padding:6px 4px}
+@media (orientation:landscape) and (max-height:520px){
+  .card{gap:7px;padding:10px 12px}
+  .help{font-size:13px;gap:3px}
+  .stat{font-size:15px}
+  .card .btn{min-height:38px;font-size:17px;padding:4px 10px}
+  .grid .btn,.card a.btn{min-height:32px;font-size:13px;padding:3px 4px}
+  .sect{font-size:11px;margin:0 0 -3px}
+  .card .note{font-size:11px;line-height:1.25;margin:0}
+  .keys{display:none}
+}
+</style>
+
+<div id="stage"><canvas id="cv" aria-label="Bruhball lab prototype: WIRE RAT"></canvas></div>
+
+<div class="overlay" id="title">
+  <div class="brand">
+    <div class="eyebrow">Lab · mini game</div>
+    <h1>WIRE RAT</h1>
+    <p>There’s a rat under your hood and he’s hungry.</p>
+  </div>
+  <div class="card">
+    <ul class="help">
+      <li><b>Hit him with the ball</b> before he chews through a wire. Ten bonks and he moves out.</li>
+      <li><b>Every wire he eats</b> breaks something on the car. Lose all five and the car is dead.</li>
+      <li class="more"><b>Lose the ball</b> and he eats in peace until it comes back.</li>
+    </ul>
+    <div class="stat"><span>Fastest save</span><span id="bestTitle">none yet</span></div>
+    <div class="row"><button class="btn" id="playBtn" type="button">Play</button>
+    <button class="btn alt fsBtn" id="fsTitle" type="button">Fullscreen</button></div>
+    <p class="note fsnote" hidden></p>
+    <div class="row"><a class="btn dim" href="../index.html">All tables</a></div>
+    <div class="keys">Keys: Z and M (or arrows) flip, P pauses, F goes fullscreen.</div>
+  </div>
+</div>
+
+<div class="overlay" id="pause" hidden>
+  <div class="card">
+    <h2>Paused</h2>
+    <div class="row"><button class="btn" id="resumeBtn" type="button">Resume</button>
+    <button class="btn alt fsBtn" id="fsPause" type="button">Fullscreen</button></div>
+    <p class="note fsnote" hidden></p>
+    <div class="sect">Settings</div>
+    <div class="grid">
+      <button class="btn dim" id="soundBtn" type="button">Sound on</button>
+      <button class="btn dim" id="buzzBtn" type="button">Vibration on</button>
+    </div>
+    <div class="row"><button class="btn dim" id="quitBtn" type="button">Quit to menu</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="over" hidden>
+  <div class="card">
+    <h2 id="overHead">HE MOVED OUT</h2>
+    <p class="note" id="overLine"></p>
+    <div class="stat"><span>Bonks</span><span id="finalScore">0</span></div>
+    <div class="stat"><span>Wires left</span><span id="finalExtra">0</span></div>
+    <div class="stat"><span>Time</span><span id="finalTime">0:00</span></div>
+    <div class="stat"><span>Fastest save</span><span id="finalBest">none yet</span></div>
+    <div class="row"><button class="btn" id="againBtn" type="button">Again</button>
+    <button class="btn dim" id="menuBtn" type="button">Menu</button></div>
+  </div>
+</div>
+
+<script src="../core/kit.js?v=s1"></script>
+<script src="../core/rs.js?v=r1"></script>
+<script>
+'use strict';
+/* ================= LAB CHASSIS (the same block in every lab-* page) =================
+   The screen, the input, the sound, the menus and the link to the Rust core. The table below it (THE GAME) only
+   lays out walls and bumpers and reacts to what the core reports. The whole table fits the screen, upright or sideways: no camera. */
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+const FONT = "Anton, Impact, 'Arial Black', sans-serif", UIF = "Inter, system-ui, -apple-system, 'Segoe UI', sans-serif";
+const W = 380, H = 400;                               // the table: nearly square, so it fits a phone held either way
+const KIT = BB.lower(BB.STANDARD), BR = KIT.br;       // the standard flippers and ball (core/kit.js), moved to this table's middle
+const STEP = 1 / 120, SUB = 8, DT = STEP / SUB;       // the core's fixed time step
+const CX = W / 2, PY = 362, OX = CX - 218, OY = PY - 640;
+const FLIP = KIT.flips.map((f, i) => ({ side: i, px: f.px + OX, py: f.py + OY, len: f.len, r1: f.r1, r2: f.r2, rest: f.rest, up: f.up, a: f.rest, w: 0 }));
+
+/* ---------- the layout the core gets ---------- */
+const segs = [], circs = [], movers = [];
+let coreDirty = true;                                 // the layout changed: hand it to the core again before the next step
+function seg(ax, ay, bx, by, o = {}) { const s = { ax, ay, bx, by, t: o.t ?? 2, e: o.e ?? .36, kind: o.kind || 'wall', id: o.id ?? 0, on: o.on !== false, oneway: !!o.oneway, draw: o.draw !== false, i: segs.length }; segs.push(s); coreDirty = true; return s; }
+function chain(pts, o) { for (let i = 0; i < pts.length - 1; i++) seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], o); }
+function arcPts(cx, cy, r, a0, a1, n) { const p = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; p.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } return p; }
+function circ(x, y, r, o = {}) { const c = { x, y, r, e: o.e ?? .5, kind: o.kind || 'post', id: o.id ?? 0, flash: 0, i: circs.length }; Object.assign(c, o.data || {}); circs.push(c); coreDirty = true; return c; }
+function mover(r, o = {}) { const m = { r, e: o.e ?? .6, px: o.px ?? 0, py: o.py ?? -160, x: -900, y: -900, vx: 0, vy: 0, i: movers.length }; movers.push(m); coreDirty = true; return m; }
+function clearWorld() { segs.length = circs.length = movers.length = 0; coreDirty = true; }
+// THE BOWL: side walls, a rounded roof, and a floor on each side running in one straight line onto its flipper (the
+// kit's own inlane line, carried out to the side wall). The only way out is between the flippers.
+// (o.out: leave a slot that wide between each floor and its wall, an outlane. Tried and dropped: a hard cross shot
+// comes down the far wall, so the first shot of most balls drained.)
+function bowl(x0, x1, top, o = {}) {
+  const R = o.r ?? 36, out = o.out ?? 0, gw = KIT.walls[1], L = Math.hypot(gw[2] - gw[0], gw[3] - gw[1]), dx = (gw[2] - gw[0]) / L, dy = (gw[3] - gw[1]) / L;
+  const Ex = gw[2] + OX, Ey = gw[3] + OY, ExR = W - Ex, fy = x => Ey - dy * Math.abs(x - (x < CX ? Ex : ExR)) / dx, B = H + 30;
+  const wall = [[x0, out ? B : fy(x0)], [x0, top + R], ...arcPts(x0 + R, top + R, R, Math.PI, 1.5 * Math.PI, 10).slice(1), [x1 - R, top], ...arcPts(x1 - R, top + R, R, 1.5 * Math.PI, 2 * Math.PI, 10).slice(1), [x1, out ? B : fy(x1)]];
+  const fl = [[Ex, Ey], [x0 + out, fy(x0 + out)]], fr = [[ExR, Ey], [x1 - out, fy(x1 - out)]];
+  if (out) { fl.push([x0 + out, B]); fr.push([x1 - out, B]); }
+  chain(wall, { t: 3, e: o.e ?? .5 }); chain(fl, { t: 3, e: .4 }); chain(fr, { t: 3, e: .4 });
+  return { x0, x1, top, out, fy, lines: [wall, fl, fr], floor: [[Ex, B], ...fl, ...wall, ...fr.slice().reverse(), [ExR, B]] };
+}
+
+/* ---------- state ---------- */
+const G = { mode: 'title', paused: false, time: 0, steps: 0, evN: 0 };
+let balls = [];
+function mkBall(x, y, vx = 0, vy = 0) { return { x, y, vx, vy, r: BR, stillT: 0, hold: false, trail: [] }; }
+const parts = [], floats = [], caps = [];
+let fxSeed = 1; const frand = () => (fxSeed = (fxSeed * 16807) % 2147483647) / 2147483647;   // effects only, never physics
+function burst(x, y, n, cols, sp = 80, life = .45) { for (let i = 0; i < n && parts.length < 220; i++) { const a = frand() * 6.283, s = sp * (.4 + frand()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: life * (.6 + frand() * .6), c: cols[(frand() * cols.length) | 0] }); } }
+function float(x, y, s, col = '#f1f0ec', size = 9) { floats.push({ x, y, t: 1, s, col, size }); if (floats.length > 14) floats.shift(); }
+function cap(text, col = '#f1f0ec', size = 1, dur = 1.4) { caps.push({ text, col, size, t: dur, d: dur }); if (caps.length > 2) caps.shift(); }
+
+/* ---------- sound: plain synth, started from a tap ---------- */
+let AC = null, master = null, noiseBuf = null, muted = lsGet('bruhball-muted') === '1';
+function audioOn() {
+  if (!AC) {
+    try {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      master = AC.createGain(); master.gain.value = .5;
+      const limit = AC.createDynamicsCompressor(); limit.threshold.value = -8; limit.ratio.value = 12; limit.attack.value = .002; limit.release.value = .1;
+      master.connect(limit); limit.connect(AC.destination);
+      noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const ch = noiseBuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    } catch (_) { AC = null; }
+  }
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+function tone(f0, f1, dur, type, vol, delay = 0) {
+  if (!AC || muted) return; try { const t = AC.currentTime + delay;
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02); } catch (_) { }
+}
+function noise(dur, vol, type, f0, f1 = f0, q = 1, delay = 0) {
+  if (!AC || muted) return; try { const t = AC.currentTime + delay;
+  const s = AC.createBufferSource(); s.buffer = noiseBuf; const f = AC.createBiquadFilter(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+  const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .02); } catch (_) { }
+}
+// a soft bell: the note and a quiet octave above it
+function bell(f, vol = .16, dur = .5, type = 'triangle', delay = 0) { tone(f, f, dur, type, vol, delay); tone(f * 2, f * 2, dur * .5, 'sine', vol * .35, delay); }
+const SFX = {
+  flip() { noise(.03, .16, 'highpass', 2400); tone(120, 50, .08, 'sine', .4); },
+  flipBack() { tone(90, 55, .05, 'sine', .1); },
+  thock(v) { tone(150, 55, .09, 'sine', .4 * v); noise(.05, .2 * v, 'lowpass', 700, 150); },
+  wall(v) { tone(190, 90, .05, 'triangle', .1 * v); },
+  drain() { tone(420, 110, .5, 'sawtooth', .09); noise(.5, .16, 'lowpass', 1200, 200); },
+  win() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, .11, 'square', .05, i * .05)); },
+  nudge() { tone(200, 320, .08, 'triangle', .12); },
+};
+let buzzOn = lsGet('bruhball-buzz') !== '0';
+function vibrate(ms) { if (!buzzOn || G.paused) return; try { navigator.vibrate && navigator.vibrate(Math.min(110, 30 + Math.round(ms * 1.5))); } catch (_) {} }
+
+/* ---------- canvas & sizing: the world is fitted whole into the screen and centred ---------- */
+const cv = $('#cv'), g = cv.getContext('2d', { alpha: false });
+let dpr = 1, devW = 1, devH = 1, S = 1, offX = 0, offY = 0;
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  devW = Math.max(1, Math.round(innerWidth * dpr)); devH = Math.max(1, Math.round(innerHeight * dpr));
+  cv.width = devW; cv.height = devH;
+  S = Math.min(devW / W, devH / H); offX = (devW - W * S) / 2; offY = (devH - H * S) * (devH > devW ? .62 : .5);   // held upright, the table sits a little low, near the thumbs
+  pauseBtn.x = (devW - 30 * dpr - offX) / S; pauseBtn.y = ((devH > devW ? 52 : 30) * dpr - offY) / S;
+}
+addEventListener('resize', resize);
+
+/* ---------- drawing helpers (world units) ---------- */
+function line(pts, w, col, cp = 'round') { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.lineWidth = w; g.strokeStyle = col; g.lineCap = cp; g.lineJoin = 'round'; g.stroke(); }
+function poly(pts, col) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fillStyle = col; g.fill(); }
+function disc(x, y, r, col) { g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fillStyle = col; g.fill(); }
+function ring(x, y, r, w, col) { g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.lineWidth = w; g.strokeStyle = col; g.stroke(); }
+function txt(str, x, y, size, col, align = 'left', font = UIF, weight = '600') { g.font = `${font === FONT ? '' : weight + ' '}${size}px ${font}`; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(str, x, y); }
+function drawWalls(col, only) { g.lineCap = 'round'; g.strokeStyle = col; for (const s of segs) { if (!s.draw || !s.on || (only && s.kind !== only) || (!only && s.kind !== 'wall')) continue; g.beginPath(); g.moveTo(s.ax, s.ay); g.lineTo(s.bx, s.by); g.lineWidth = s.t * 2; g.stroke(); } }
+function drawFlippers(col) {
+  for (const f of FLIP) {
+    const ca = Math.cos(f.a), sa = Math.sin(f.a), tx = f.px + ca * f.len, ty = f.py + sa * f.len, nx = -sa, ny = ca;
+    poly([[f.px + nx * f.r1, f.py + ny * f.r1], [tx + nx * f.r2, ty + ny * f.r2], [tx - nx * f.r2, ty - ny * f.r2], [f.px - nx * f.r1, f.py - ny * f.r1]], col);
+    disc(f.px, f.py, f.r1, col); disc(tx, ty, f.r2, col);
+  }
+}
+function drawBall(b, col = '#f6f5f0', trail = 'rgba(246,245,240,') {
+  for (let i = 0; i + 1 < b.trail.length; i += 2) disc(b.trail[i], b.trail[i + 1], b.r * (.3 + .5 * i / b.trail.length), trail + (.05 + .12 * i / b.trail.length) + ')');
+  disc(b.x, b.y, b.r, col);
+}
+function drawFx() {
+  for (const p of parts) { g.globalAlpha = Math.min(1, p.t * 4); g.fillStyle = p.c; g.fillRect(p.x - 1.2, p.y - 1.2, 2.4, 2.4); }
+  for (const f of floats) { g.globalAlpha = Math.min(1, f.t * 2.5); txt(f.s, f.x, f.y, f.size, f.col, 'center'); }
+  g.globalAlpha = 1;
+  let n = 0;
+  for (let i = caps.length - 1; i >= 0; i--, n++) {
+    const c = caps[i], age = c.d - c.t, pop = age < .12 ? .7 + .3 * (age / .12) : 1, fade = c.t < .3 ? c.t / .3 : 1, size = 26 * c.size;
+    g.save(); g.globalAlpha = fade; g.translate(CX, 232 - n * size * 1.15); g.scale(pop, pop);
+    g.font = `${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(16,16,20,.85)'; g.lineWidth = size * .22; g.strokeText(c.text, 0, 0); g.fillStyle = c.col; g.fillText(c.text, 0, 0);
+    g.restore();
+  }
+}
+const pauseBtn = { x: W - 20, y: 18, r: 13 };   // moved to the corner of the screen by resize()
+function drawPause() {
+  disc(pauseBtn.x, pauseBtn.y, pauseBtn.r, '#33333c'); g.fillStyle = '#f1f0ec'; g.fillRect(pauseBtn.x - 4.5, pauseBtn.y - 5, 3, 10); g.fillRect(pauseBtn.x + 1.5, pauseBtn.y - 5, 3, 10);
+}
+
+/* ================= THE GAME ================= */
+/* WIRE RAT: one small table under a car's hood. A rat runs to a wire and chews it. Hit him with the ball and he flies.
+   Every wire he gets through breaks something on the car: a headlight goes and that side goes dark, the wipers go mad,
+   the horn sticks. When the four small ones are gone he starts on the fat engine cable, and that one ends it.
+   Bonk him BONKS times and he moves out. That's the whole game: no levels, no score, one rat.
+   A wire stays as chewed as he left it. A drained ball costs no life, only time: he eats in peace until it's back.
+   A bonk throws him the way the ball was going, and he lies dazed for a moment: hit him again while he's down and that
+   counts too. Every bonk adds a bump to the tower on his head, makes him a little faster and wakes him a little sooner. */
+const TUNE = { bonks: 10, speed: 62, speedUp: 7, chew: 4.2, chewUp: .16, chewMin: 2.6, daze: 2.5, dazeUp: .13, minHit: 45, away: 1.7, r: 16 };
+const X0 = 12, X1 = 368, TOP = 40;
+const C = { bay: '#1f262c', bay2: '#28313a', bay3: '#323d47', rim: '#aeb9c2', paint: '#2c8a80', paint2: '#216b64', paint3: '#37a297', cop: '#e79a5b', ink: '#101418', fur: '#a2979c', fur2: '#c9bfc1', pink: '#f0a0ac', cream: '#f3f0e6', warm: '#ffe9ae' };
+const PULLEYS = [[190, 94], [190, 178]];   // in the middle, where neither flipper can shoot straight: the lanes to the wires stay open
+// the wires: what each one runs, its colour, the line it takes, and which point of that line he chews at
+const WIRES = [
+  { id: 'left',   col: '#f2c93e', w: 4.2, pts: [[128, 48], [104, 104], [48, 122], [52, 176], [98, 196], [88, 244], [44, 276], [48, 340]], at: 4, breaks: 'LEFT HEADLIGHT: GONE' },
+  { id: 'right',  col: '#4fa8f0', w: 4.2, pts: [[252, 48], [276, 104], [332, 122], [328, 176], [282, 196], [292, 244], [336, 276], [332, 340]], at: 4, breaks: 'RIGHT HEADLIGHT: GONE' },
+  { id: 'wipers', col: '#62d06a', w: 4.2, pts: [[146, 48], [146, 92], [118, 96], [90, 82], [62, 72], [58, 38]], at: 3, breaks: 'WIPERS: LOSING IT' },
+  { id: 'horn',   col: '#f0803c', w: 4.2, pts: [[234, 48], [234, 92], [262, 96], [290, 82], [316, 74], [336, 62]], at: 3, breaks: 'HORN: STUCK' },
+  { id: 'engine', col: '#e5463d', w: 8,   pts: [[190, 48], [158, 66], [160, 104], [138, 140], [152, 178], [146, 212], [190, 232]], at: 3, breaks: '' },
+];
+// a smooth line through a wire's points, cut in two at the spot he chews
+for (const w of WIRES) {
+  const P = w.pts, out = []; let cut = 0;
+  for (let i = 0; i < P.length - 1; i++) {
+    const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)]; if (i === w.at) cut = out.length;
+    for (let k = 0; k < 10; k++) { const t = k / 10, q = j => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); out.push([q(0), q(1)]); }
+  }
+  out.push(P[P.length - 1]); w.line = out; w.cut = cut; w.x = P[w.at][0]; w.y = P[w.at][1];
+  const p = out[Math.max(0, cut - 2)], n = out[Math.min(out.length - 1, cut + 2)]; w.dir = Math.atan2(n[1] - p[1], n[0] - p[0]);
+}
+let BAY = null, rat = null;
+const D = { hp: [1, 1, 1, 1, 1], bonks: 0, away: 0, side: 0, seed: 1, rnd: Math.random, endT: 0, won: false, log: [], honk: 0, honkIn: 0, best: +(lsGet('bruhball-lab-rat-best') || 0) || 0, chug: 0, drains: 0, dark: [0, 0], tip: 0, bonkT: 9, chewT: 0 };
+const alive = i => D.hp[i] > 0, left = () => D.hp.filter(h => h > 0).length;
+function rngOf(a) { return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function note(type, data) { D.log.push(Object.assign({ t: +G.time.toFixed(2), type }, data)); }
+const speedNow = () => TUNE.speed + TUNE.speedUp * D.bonks, chewNow = () => Math.max(TUNE.chewMin, TUNE.chew - TUNE.chewUp * D.bonks), dazeNow = () => TUNE.daze - TUNE.dazeUp * D.bonks;
+const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
+/* ---------- his voice ---------- */
+const SAY = {
+  squeak(k = 1) { tone(1500 * k, 2500 * k, .07, 'triangle', .16); tone(2500 * k, 1500 * k, .09, 'triangle', .13, .07); },
+  bonk() { tone(560, 210, .13, 'sine', .55); tone(840, 330, .07, 'triangle', .2); noise(.04, .3, 'bandpass', 1500, 700, 2); tone(1700, 3100, .1, 'square', .05, .05); tone(3100, 1100, .32, 'triangle', .12, .15); },
+  chomp() { noise(.035, .2, 'bandpass', 1700 + frand() * 900, 900, 3); },
+  zap() { for (let i = 0; i < 7; i++) noise(.03, .28, 'highpass', 2500, 5000, 1, i * .06); tone(110, 70, .45, 'sawtooth', .13); tone(2300, 900, .5, 'square', .03); },
+  slurp() { tone(260, 1300, .28, 'sine', .15, .75); tone(190, 120, .22, 'sawtooth', .1, 1.2); },
+  laugh() { for (let i = 0; i < 6; i++) tone(1250 + (i % 2) * 260, 950 + (i % 2) * 200, .08, 'triangle', .13, i * .13); },
+  honk(k = 1) { tone(370 * k, 350 * k, .3, 'sawtooth', .07); tone(466 * k, 440 * k, .3, 'sawtooth', .06); },
+  start() { for (let i = 0; i < 4; i++) tone(95, 130, .11, 'sawtooth', .1, i * .16); tone(70, 210, .5, 'sawtooth', .14, .7); tone(210, 90, .7, 'sawtooth', .1, 1.2); noise(.9, .12, 'lowpass', 300, 900, 1, .7); },
+  die() { for (let i = 0; i < 5; i++) { tone(88 - i * 9, 45, .13, 'sawtooth', .13, i * (.2 + i * .05)); noise(.08, .16, 'lowpass', 500, 120, 1, i * (.2 + i * .05)); } tone(300, 60, 1, 'triangle', .1, 1.5); },
+};
+
+/* ---------- the rat ---------- */
+function newRat() { return { x: CX, y: TOP + 26, vx: 0, vy: 0, st: 'hello', t: 0, tgt: -1, last: -1, face: 1, z: 0, spin: 0, step: 0, burst: .5, frizz: 0, held: 0, wob: 0 }; }
+function go(st) { rat.st = st; rat.t = 0; }
+function pickWire() {
+  const small = [0, 1, 2, 3].filter(alive); if (!small.length) return alive(4) ? 4 : -1;
+  const other = small.filter(i => i !== rat.last), from = other.length ? other : small;   // knocked off one wire, he tries another: he isn't stupid
+  return from[Math.floor(D.rnd() * from.length) % from.length];
+}
+// where he stands to chew: just under the wire, so it runs through his teeth
+const standAt = i => ({ x: WIRES[i].x, y: WIRES[i].y + 2 });
+function keepIn() {
+  const r = rat, m = 17; let hit = false;
+  if (r.x < X0 + m) { r.x = X0 + m; r.vx = Math.abs(r.vx) * .7; hit = true; } if (r.x > X1 - m) { r.x = X1 - m; r.vx = -Math.abs(r.vx) * .7; hit = true; }
+  if (r.y < TOP + m) { r.y = TOP + m; r.vy = Math.abs(r.vy) * .7; hit = true; } const by = Math.min(246, BAY.fy(r.x) - 22); if (r.y > by) { r.y = by; r.vy = -Math.abs(r.vy) * .5; hit = true; }
+  for (const p of PULLEYS) { const dx = r.x - p[0], dy = r.y - p[1], d = Math.hypot(dx, dy) || 1, need = 15 + 14; if (d < need) { const nx = dx / d, ny = dy / d; r.x = p[0] + nx * need; r.y = p[1] + ny * need; const vn = r.vx * nx + r.vy * ny; if (vn < 0) { r.vx -= 1.6 * vn * nx; r.vy -= 1.6 * vn * ny; } } }
+  return hit;
+}
+function bonk(b, vn) {
+  const r = rat, was = r.st, sp = Math.hypot(b.vx, b.vy);
+  D.bonks++; D.bonkT = 0; note('bonk', { was, wire: r.tgt, secs: r.t }); if (r.tgt >= 0) r.last = r.tgt; r.tgt = -1;
+  let dx = r.x - b.x, dy = r.y - b.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+  const k = clamp(150 + Math.abs(vn) * .32, 190, 400); r.vx = dx * k; r.vy = dy * k; r.face = dx < 0 ? -1 : 1; r.wob = 1;
+  go('fly'); r.air = .62; r.held = 0;
+  SAY.bonk(); vibrate(34); burst(r.x, r.y - 6, 12, ['#ffffff', C.fur2, '#ffd84d'], 150, .5);
+  if (D.bonks >= TUNE.bonks) { D.won = true; note('win', {}); }
+  else float(r.x, r.y - 44, D.bonks === TUNE.bonks - 1 ? 'ONE MORE' : ['BONK', 'BOP', 'DOINK', 'BONK', 'THWACK', 'BONK', 'CLONK', 'BOP', 'BONK'][(D.bonks - 1) % 9], '#ffd84d', 15);
+}
+function snap(i) {
+  const w = WIRES[i], r = rat; D.hp[i] = 0; note('snap', { wire: w.id }); r.last = i; r.tgt = -1;
+  SAY.zap(); SAY.slurp(); vibrate(60); burst(w.x, w.y, 16, ['#ffffff', '#ffd84d', w.col], 170, .5);
+  if (i < 4) { cap(w.breaks, w.col, .62, 1.8); go('zap'); }
+  else { D.endT = 0; G.mode = 'dead'; go('zap'); note('dead', {}); SAY.die(); for (const b of balls) burst(b.x, b.y, 6, ['#ffffff'], 60, .4); balls = []; }
+  if (i === 3) { D.honkIn = .9; }
+}
+function moveRat(dt) {   // called every small step: the ball meets him where he really is
+  const r = rat; r.t += dt; const ox = r.x, oy = r.y; let vx = 0, vy = 0;
+  if (r.st === 'hello') { if (r.t > 1.5) go('run'); }
+  else if (r.st === 'run') {
+    if (r.tgt < 0 || !alive(r.tgt)) { r.tgt = pickWire(); r.burst = .7; }
+    if (r.tgt >= 0) {
+      const T = standAt(r.tgt), dx = T.x - r.x, dy = T.y - r.y, l = Math.hypot(dx, dy); r.burst -= dt; if (r.burst < -.24) r.burst = .55 + D.rnd() * .5;   // he goes in dashes, and stops to sniff
+      if (l < 3) go('chew');
+      else if (r.burst > 0 || l < 14) {
+        const v = Math.min(speedNow() * 1.3, l / dt); let ux = dx / l, uy = dy / l;
+        for (const p of PULLEYS) { const px = r.x - p[0], py = r.y - p[1], d = Math.hypot(px, py) || 1; if (d < 36 && ux * px + uy * py < 0) { const s = -py * ux + px * uy >= 0 ? 1 : -1; ux = -py / d * s; uy = px / d * s; } }   // round a pulley, not through it
+        r.x += ux * v * dt; r.y += uy * v * dt; if (Math.abs(ux) > .15) r.face = ux < 0 ? -1 : 1; r.step += v * dt; r.dash = true;
+      } else r.dash = false;
+      keepIn(); if (r.t > 9) { r.x += (T.x - r.x) * Math.min(1, dt * 3); r.y += (T.y - r.y) * Math.min(1, dt * 3); }   // never lost behind a pulley
+    }
+  } else if (r.st === 'chew') {
+    const i = r.tgt; if (i < 0 || !alive(i)) { go('run'); return; }
+    const T = standAt(i); r.x = T.x; r.y = T.y;
+    if (r.t > .3) { D.hp[i] -= dt / chewNow() * (i === 4 ? .8 : 1); D.chewT += dt; if (D.hp[i] <= 0) snap(i); }
+  } else if (r.st === 'fly') {
+    r.x += r.vx * dt; r.y += r.vy * dt; r.spin += r.face * 13 * dt; r.z = Math.sin(clamp(r.t / r.air, 0, 1) * Math.PI) * 26; const f = 1 - .9 * dt; r.vx *= f; r.vy *= f;
+    if (keepIn() && r.z > 3 && G.time - wallT > .06) { wallT = G.time; tone(260, 130, .06, 'sine', .2); }
+    if (r.t >= r.air) { r.z = 0; r.vx *= .35; r.vy *= .35; go('daze'); tone(130, 60, .09, 'sine', .35); noise(.06, .18, 'lowpass', 600, 150); if (D.won) { G.mode = 'win'; D.endT = 0; for (const b of balls) burst(b.x, b.y, 6, ['#ffffff'], 60, .4); balls = []; } }
+  } else if (r.st === 'daze') {
+    const f = Math.max(0, 1 - 7 * dt); r.vx *= f; r.vy *= f; r.x += r.vx * dt; r.y += r.vy * dt; keepIn();
+    if (r.t > dazeNow() && G.mode === 'play') { go('up'); SAY.squeak(.8); }
+  } else if (r.st === 'up') { if (r.t > .35) go('run'); }
+  else if (r.st === 'zap') { if (r.t > .75 && G.mode === 'play') { r.frizz = 5; go('burp'); } }
+  else if (r.st === 'burp') { if (r.t > .8) go('run'); }
+  else if (r.st === 'laugh') { if (r.t > .9) go('run'); }
+  if (dt > 0) { vx = (r.x - ox) / dt; vy = (r.y - oy) / dt; const s = Math.hypot(vx, vy); if (s > 500) { vx *= 500 / s; vy *= 500 / s; } }
+  const solid = G.mode === 'play' && r.st !== 'fly' && r.st !== 'zap';   // in the air (and while he's plugged in) the ball goes under him
+  RS.ex.bb_set_mover(0, solid ? r.x : -900, solid ? r.y : -900, solid ? vx : 0, solid ? vy : 0);
+}
+
+const GAME = {
+  bg: '#15181c', sparks: ['#ffffff', '#ffd84d'], seed: 0,
+  build() {
+    clearWorld(); BAY = bowl(X0, X1, TOP, { r: 34 });
+    this.pul = PULLEYS.map((p, i) => circ(p[0], p[1], 14, { kind: 'pop', id: i })); mover(TUNE.r, { e: .62, px: 0, py: -200 });
+    Object.assign(D, { hp: [1, 1, 1, 1, 1], bonks: 0, away: 0, endT: 0, won: false, log: [], honk: 0, honkIn: 0, chug: 0, drains: 0, dark: [0, 0], tip: 0, bonkT: 9, chewT: 0 }); rat = newRat();
+  },
+  start() { D.seed = this.seed || ((Date.now() % 2147483647) | 1); D.rnd = rngOf(D.seed); this.build(); G.mode = 'play'; balls = []; D.away = .55; cap('HE EATS WIRES. BONK HIM.', '#ffd84d', .62, 2); SAY.start(); },
+  feed() { D.side ^= 1; const x = D.side ? X1 - 44 : X0 + 44; balls = [mkBall(x, TOP + 24, 0, 0)]; tone(300, 700, .12, 'triangle', .14); burst(x, TOP + 14, 6, ['#cfe3ee'], 60, .4); },
+  drain(b) {
+    const i = balls.indexOf(b); if (i >= 0) balls.splice(i, 1); D.drains++; note('drain', {}); D.away = TUNE.away; SFX.drain(); vibrate(40);
+    if (rat.st === 'run' || rat.st === 'chew') { rat.laugh = .9; SAY.laugh(); if (rat.st === 'run') go('laugh'); }
+  },
+  onCirc(b, c, vn) { if (vn > -20) return; c.flash = .2; tone(300, 120, .09, 'square', .09); noise(.05, .16, 'bandpass', 1800, 900, 2); vibrate(8); },
+  onMover(b, m, vn) {
+    if (G.mode !== 'play' || rat.st === 'fly' || rat.st === 'zap') return;
+    if (vn > -TUNE.minHit) return;                         // a ball that only rolls against him gets a dirty look
+    bonk(b, vn);
+  },
+  sub(dt) { if (G.mode === 'play') moveRat(dt); },
+  step(dt) {
+    if (G.mode === 'title' || G.mode === 'over') return;
+    const r = rat; D.bonkT += dt; if (r.frizz > 0) r.frizz -= dt; if (r.laugh > 0) r.laugh -= dt; r.wob = Math.max(0, r.wob - dt * .8);
+    for (let i = 0; i < 2; i++) D.dark[i] += ((alive(i) ? 0 : 1) - D.dark[i]) * Math.min(1, dt * 7);
+    if (r.st === 'chew' && r.t > .3) { r.held -= dt; if (r.held <= 0) { r.held = .15; SAY.chomp(); const w = WIRES[r.tgt]; if (w) burst(w.x + (frand() - .5) * 10, w.y - 1, 2, [w.col, C.cop], 45, .35); } }
+    // the engine: a quiet idle that coughs more the more he has eaten
+    D.chug -= dt; if (D.chug <= 0 && G.mode === 'play') { const bad = 5 - left(); D.chug = .19 + (frand() < bad * .13 ? .3 : 0); tone(58 + frand() * 5, 44, .08, 'triangle', .1); }
+    if (!alive(3) && G.mode === 'play') { D.honkIn -= dt; if (D.honk > 0) D.honk -= dt; if (D.honkIn <= 0) { D.honkIn = 2.2 + frand() * 3; D.honk = .4; SAY.honk(.94 + frand() * .08); } }
+    if (G.mode === 'play') { if (!balls.length) { D.away -= dt; if (D.away <= 0) this.feed(); } return; }
+    for (const f of FLIP) { f.a += clamp(f.rest - f.a, -.12, .12); f.w = 0; }
+    D.endT += dt; moveRat(dt);
+    if (G.mode === 'win') {
+      if (r.st === 'daze' && r.t > 1.5) { go('leave'); r.face = r.x < CX ? -1 : 1; SAY.squeak(.6); }
+      if (r.st === 'leave') { r.x += r.face * 74 * dt; r.step += 74 * dt; if (!D.rev && r.t > .5) { D.rev = true; SAY.start(); } if (Math.abs(r.x - CX) > 235 || r.t > 4.2) { D.rev = false; this.finish(true); } }
+    } else if (G.mode === 'dead') {
+      if (r.st === 'zap' && r.t > .9) go('full');
+      if (D.endT > 4) this.finish(false);
+    }
+  },
+  finish(won) {
+    let isBest = false; if (won && (!D.best || G.time < D.best)) { D.best = G.time; isBest = true; lsSet('bruhball-lab-rat-best', String(Math.round(D.best * 100) / 100)); }
+    G.mode = 'over'; balls = [];
+    $('#overHead').textContent = won ? 'HE MOVED OUT' : 'THE CAR IS DEAD'; $('#overLine').textContent = won ? (left() === 5 ? 'Not one wire lost. He’s telling everyone about you.' : 'He took a bag, a bump and some of your wiring.') : 'The rat is fine. Thanks for asking.';
+    $('#finalScore').textContent = D.bonks + ' of ' + TUNE.bonks; $('#finalExtra').textContent = left() + ' of 5'; $('#finalTime').textContent = fmt(G.time); $('#finalBest').textContent = D.best ? fmt(D.best) + (isBest ? ' (new)' : '') : 'none yet';
+    show('over'); $('#againBtn').focus();
+  },
+  draw() { drawCar(); drawBay(); drawWires(); drawPulleys(); const lit = G.mode !== 'play' || rat.st === 'zap' || rat.st === 'fly' || rat.st === 'daze'; if (!lit) drawRat(); drawDark(); drawCount(); if (lit) { if (G.mode === 'dead') glow(rat.x, rat.y, 90, '190,215,255', Math.min(.3, D.endT * .2)); drawRat(); } for (const b of balls) { glow(b.x, b.y, 34, '255,250,235', .2); drawBall(b, '#f7f6f1'); } drawFlippers(C.cream); drawBumper(); drawTopStrip(); },
+  stats() { return { bonks: D.bonks, left: left(), won: D.won, drains: D.drains, secs: +G.time.toFixed(1), seed: D.seed }; },
+  botInfo() { return { rat: { x: rat.x, y: rat.y, st: rat.st, t: rat.t, tgt: rat.tgt >= 0 ? standAt(rat.tgt) : null, speed: speedNow() }, hp: D.hp.slice(), log: D.log, ev: G.evN }; },
+};
+const BIG = 1.28;   // how much bigger he is drawn than the units his poses are written in
+
+/* ---------- drawing: the car ---------- */
+function rr(x, y, w, h, r, col) { const q = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + q, y); g.lineTo(x + w - q, y); g.quadraticCurveTo(x + w, y, x + w, y + q); g.lineTo(x + w, y + h - q); g.quadraticCurveTo(x + w, y + h, x + w - q, y + h); g.lineTo(x + q, y + h); g.quadraticCurveTo(x, y + h, x, y + h - q); g.lineTo(x, y + q); g.quadraticCurveTo(x, y, x + q, y); g.closePath(); g.fillStyle = col; g.fill(); }
+function glow(x, y, r, rgb, a) { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${rgb},${a.toFixed(3)})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill(); }
+const LAMPS = [[50, 366], [330, 366]];
+const lampOn = i => alive(i) && G.mode !== 'dead' ? 1 : 0;
+function drawCar() {
+  const vx0 = -offX / S, vy0 = -offY / S, vw = devW / S, vh = devH / S;
+  g.fillStyle = '#181c21'; g.fillRect(vx0, vy0, vw, vh);
+  for (let i = -3; i <= 3; i++) if (i) { g.fillStyle = '#262c33'; g.fillRect(CX + i * 340 - 3 + (i > 0 ? -60 : 60), vy0, 6, vh); }   // the lines of the parking bays
+  // the beams on the ground in front of the car
+  for (let i = 0; i < 2; i++) if (lampOn(i)) { const [x, y] = LAMPS[i], q = g.createLinearGradient(0, y, 0, y + 330); q.addColorStop(0, 'rgba(255,233,174,.42)'); q.addColorStop(1, 'rgba(255,233,174,0)'); poly([[x - 26, y], [x + 26, y], [x + 105, y + 330], [x - 105, y + 330]], q); }
+  // wheels, wings, roof and bonnet edge, all one simple car from above
+  for (const s of [-1, 1]) { rr(CX + s * 232 - 13, 118, 26, 92, 9, '#0c0e10'); }
+  rr(-36, -30, W + 72, H + 44, 58, C.paint2); rr(-30, -36, W + 60, H + 42, 54, C.paint);
+  rr(-6, -470, W + 12, 420, 60, C.paint2); rr(4, -470, W - 8, 372, 50, C.paint);                                                      // the roof
+  poly([[2, -8], [W - 2, -8], [W - 34, -96], [34, -96]], '#11191f'); poly([[60, -14], [120, -14], [96, -90], [60, -90]], 'rgba(255,255,255,.05)');   // the windscreen
+  // whoever is in the driver's seat, following the rat with their eyes (upright screens see them)
+  { const x = 118, y = -52, a = Math.atan2(rat.y - y, rat.x - x), bad = 5 - left(); disc(x, y, 25, '#d9a27e'); disc(x, y - 16, 21, '#3a2a24'); disc(x, y - 7, 20, '#d9a27e');
+    for (const s of [-1, 1]) { disc(x + s * 8, y - 6, 6, '#fff'); disc(x + s * 8 + Math.cos(a) * 2.6, y - 6 + Math.sin(a) * 2.6, 2.6, '#14181c'); line([[x + s * 13, y - 15 + (bad ? 1 : 0)], [x + s * 4, y - 15 - Math.min(4, bad * 1.4)]], 2, '#3a2a24'); }
+    g.beginPath(); g.ellipse(x, y + 9, 5 + bad * .5, 1.5 + bad * 1.5, 0, 0, 6.2832); g.fillStyle = '#5b2a28'; g.fill(); ring(x, y + 40, 24, 5, '#090c0e'); }
+}
+function drawBay() {
+  g.save(); g.translate(0, 0); rr(0, TOP - 14, W, H - TOP + 4, 40, '#12171b'); g.restore();
+  poly(BAY.floor, C.bay);
+  // the engine, painted on the floor: nothing here stops the ball
+  rr(88, 74, 204, 176, 14, C.bay2); for (let i = 0; i < 5; i++) { rr(98, 86 + i * 32, 30, 22, 5, C.bay3); rr(252, 86 + i * 32, 30, 22, 5, C.bay3); }
+  rr(142, 78, 96, 168, 10, C.bay3); rr(134, TOP + 3, 112, 16, 4, '#141a1f');
+  // the horn
+  { const h = D.honk > 0 ? 1 + .18 * Math.sin(D.honk * 60) : 1; g.save(); g.translate(344, 60); g.rotate(2.3); g.scale(h, h); poly([[-7, -3], [2, -3], [11, -9], [11, 9], [2, 3], [-7, 3]], alive(3) ? '#d8b25a' : '#e0683a'); g.restore(); if (D.honk > 0) txt('HONK', 318, 66, 10, '#f0803c', 'center', FONT); }
+  // lamps in the two front corners, and the light they throw into the bay
+  LAMPS.forEach(([x, y], i) => { const on = lampOn(i), fl = !on && G.mode === 'play' && Math.sin(G.time * 31 + i) > .985; disc(x, y, 25, '#0f1418'); ring(x, y, 24, 3, C.rim); disc(x, y, 20, on ? '#fff3cf' : fl ? '#8c7c50' : '#2b3238'); if (on) { disc(x, y, 12, '#ffffff'); glow(x, y - 20, 120, '255,233,174', .3); } else { line([[x - 9, y - 6], [x - 1, y + 1], [x - 6, y + 9]], 1.4, '#59636b'); line([[x - 1, y + 1], [x + 10, y - 4]], 1.4, '#59636b'); } });
+  for (const p of BAY.lines) { line(p, 8, '#0f1418'); line(p, 6, C.rim); }
+}
+function drawCount() {   // painted on the floor, readable with both lights out
+  const n = Math.max(0, TUNE.bonks - D.bonks), pop = D.bonkT < .25 ? 1 + .5 * (1 - D.bonkT / .25) : 1;
+  g.save(); g.translate(CX, 268); g.scale(pop, pop); g.globalAlpha = D.bonkT < .5 ? .95 : .42; txt(String(n), 0, 0, 44, D.bonkT < .5 ? '#ffd84d' : '#c9d4dc', 'center', FONT); g.globalAlpha = 1; g.restore();
+  g.globalAlpha = .5; txt(n === 1 ? 'BONK TO GO' : 'BONKS TO GO', CX, 299, 8, '#c9d4dc', 'center'); g.globalAlpha = 1;
+}
+function drawBumper() {   // under the flippers: a lost ball rolls out beneath it
+  rr(-26, H - 7, W + 52, 36, 15, '#8f9aa3'); rr(-26, H - 7, W + 52, 27, 13, '#b9c3ca'); rr(CX - 46, H - 2, 92, 25, 4, '#f3f0e6'); txt('YUM YUM', CX, H + 11, 15, '#22303a', 'center', FONT);
+}
+function drawTopStrip() {
+  // the wipers sweep over the foot of the windscreen: calm, stopped when the car is dead, or completely mad
+  const mad = !alive(2) && G.mode !== 'dead', t = G.time;
+  rr(8, 6, W - 16, 20, 8, '#0d1317');
+  for (const s of [0, 1]) { const x = s ? 262 : 118, a = G.mode === 'dead' ? -2.2 + s : mad ? -1.5708 + 1.45 * Math.sin(t * (21 + s * 5) + s * 2) : -2.95 + .06 * Math.sin(t * .8), L = 74, y = 18; line([[x, y], [x + Math.cos(a) * L, y + Math.sin(a) * L]], 4.5, '#050708'); line([[x, y], [x + Math.cos(a) * L, y + Math.sin(a) * L]], 1.4, mad ? '#62d06a' : '#75818a'); disc(x, y, 5, '#75818a'); }
+}
+function drawWires() {
+  WIRES.forEach((w, i) => {
+    const hp = clamp(D.hp[i], 0, 1), ln = w.line, gap = hp > 0 ? 0 : 3, A = ln.slice(0, Math.max(2, w.cut + 1 - gap)), B = ln.slice(Math.min(ln.length - 2, w.cut + gap));
+    const all = hp > 0 ? [ln] : [A, B];
+    g.save(); g.translate(2, 4); for (const p of all) line(p, w.w + 1, 'rgba(0,0,0,.35)'); g.restore();
+    for (const p of all) { line(p, w.w + 2.4, C.ink); line(p, w.w, hp > 0 ? w.col : dim(w.col)); g.save(); g.translate(-.8, -1); line(p, w.w * .24, 'rgba(255,255,255,.4)'); g.restore(); }
+    if (hp > 0 && hp < 1) {   // bites: the colour goes and the copper shows, thinner and thinner
+      g.save(); g.translate(w.x, w.y); g.rotate(w.dir); const L = 7 + 7 * (1 - hp), th = w.w * (.25 + .75 * hp); line([[-L, 0], [L, 0]], w.w + 2.6, C.ink, 'butt'); line([[-L, 0], [L, 0]], Math.max(1, th), C.cop, 'butt');
+      for (let k = 0; k < 3; k++) if ((1 - hp) * 3 > k) line([[-2 + k * 3, 0], [-5 + k * 6, (k % 2 ? 1 : -1) * (4 + k)]], 1, C.cop); g.restore();
+    }
+    if (hp <= 0) for (const [p, q] of [[A[A.length - 1], A[A.length - 2]], [B[0], B[1]]]) { const a = Math.atan2(p[1] - q[1], p[0] - q[0]); for (let k = -1; k <= 1; k++) line([p, [p[0] + Math.cos(a + k * .7) * 6, p[1] + Math.sin(a + k * .7) * 6]], 1.3, C.cop); if (G.mode === 'play' && Math.sin(G.time * 17 + i * 5 + p[0]) > .96) { disc(p[0], p[1], 3.5, '#fff6c8'); glow(p[0], p[1], 20, '255,230,140', .5); } }
+  });
+}
+function dim(c) { const n = parseInt(c.slice(1), 16), f = v => Math.round(v * .5 + 20); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; }
+function drawPulleys() {
+  const run = G.mode === 'dead' ? Math.max(0, 1 - D.endT) : left() / 5, a = G.time * 9 * run, [p, q] = PULLEYS;
+  for (const s of [-1, 1]) line([[p[0] + s * 10.5, p[1]], [q[0] + s * 10.5, q[1]]], 3, '#0c1013');
+  PULLEYS.forEach((c, i) => { const fl = GAME.pul && GAME.pul[i] ? Math.max(0, GAME.pul[i].flash) / .2 : 0; disc(c[0] + 2, c[1] + 4, 15, 'rgba(0,0,0,.35)'); disc(c[0], c[1], 14 + fl * 2, fl > 0 ? '#ffffff' : '#c5ced5'); disc(c[0], c[1], 10.5, '#4b5863'); for (let k = 0; k < 3; k++) { const b = a + k * 2.0944; line([[c[0], c[1]], [c[0] + Math.cos(b) * 9, c[1] + Math.sin(b) * 9]], 2.6, '#c5ced5'); } disc(c[0], c[1], 3.6, '#f2c93e'); });
+}
+// a dead headlight leaves its half of the bay in the dark: you see the ball, the flippers and two eyes
+function drawDark() {
+  const [l, r] = D.dark, dead = G.mode === 'dead' ? Math.min(.45, D.endT * .5) : 0; if (l + r + dead < .02) return;
+  g.save(); g.beginPath(); g.moveTo(BAY.floor[0][0], BAY.floor[0][1]); for (const p of BAY.floor) g.lineTo(p[0], p[1]); g.closePath(); g.clip();
+  const q = g.createLinearGradient(X0, 0, X1, 0), al = Math.max(dead, l * .8), ar = Math.max(dead, r * .8), c = v => `rgba(6,8,12,${clamp(v, 0, 1).toFixed(3)})`;
+  q.addColorStop(0, c(al)); q.addColorStop(.38, c(al)); q.addColorStop(.62, c(ar)); q.addColorStop(1, c(ar)); g.fillStyle = q; g.fillRect(X0 - 4, TOP - 4, X1 - X0 + 8, H);
+  g.restore();
+  if (rat.st !== 'zap' && G.mode === 'play') { const k = rat.x < CX ? l : r; if (k > .3) eyes(k); }
+}
+function eyes(k) { const r = rat, x = r.x, y = r.y - r.z, s = r.st === 'run' && r.dash; if (r.st === 'fly' || r.st === 'daze') return; g.globalAlpha = k; if (s) disc(x + r.face * 18.5, y - 7.5, 3.8, '#ffe86b'); else for (const e of [-1, 1]) { disc(x + e * 6.6, y - 12.8, 4.3, '#ffe86b'); disc(x + e * 6.6, y - 12.8, 1.7, '#201a10'); } g.globalAlpha = 1; }
+
+/* ---------- drawing: the rat ---------- */
+function blob(x, y, rx, ry, col, rot = 0, w = 1.7) { g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 6.2832); g.fillStyle = col; g.fill(); if (w) { g.lineWidth = w; g.strokeStyle = C.ink; g.stroke(); } }
+function xEye(x, y, s) { line([[x - s, y - s], [x + s, y + s]], 1.7, C.ink); line([[x - s, y + s], [x + s, y - s]], 1.7, C.ink); }
+// one bump for every bonk, stacked like ice cream: it is also the count
+function tower(x, y, up = -1) { const n = Math.min(D.bonks, TUNE.bonks), w = Math.sin(G.time * 9) * (rat.wob * .5 + .08); for (let i = 0; i < n; i++) { const r = 5.4 - i * .16, yy = y + up * i * 5.4, xx = x + w * i * i * .35; blob(xx, yy, r, r * .86, i % 2 ? '#ec7f86' : '#f7a3a0', 0, 1.3); disc(xx - 1.6, yy - 1.4, 1.1, 'rgba(255,255,255,.75)'); } }
+function plaster(x, y, a) { g.save(); g.translate(x, y); g.rotate(a); rr(-5, -1.8, 10, 3.6, 1.6, '#f4d9b0'); rr(-1.8, -1.8, 3.6, 3.6, .6, '#d9b27f'); g.restore(); }
+function curve(p, w, col) { g.beginPath(); g.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length - 1; i++) g.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2); g.lineTo(p[p.length - 1][0], p[p.length - 1][1]); g.lineWidth = w; g.strokeStyle = col; g.lineCap = g.lineJoin = 'round'; g.stroke(); }
+function tail(pts) { curve(pts, 5, C.ink); curve(pts, 2.8, C.pink); }
+function spikes(rad, cy) { const p = []; for (let i = 0; i < 26; i++) { const a = i / 26 * 6.2832, q = i % 2 ? rad : rad + 6; p.push([Math.cos(a) * q, cy + Math.sin(a) * q]); } return p; }
+function front(o) {   // sitting up, facing you
+  const t = G.time, f = o.fur || C.fur, bob = o.bob || 0;
+  tail([[8, 14], [20, 17], [27, 10 + Math.sin(t * 3) * 3], [24, 2], [30, -3]]);
+  if (o.frizz) poly(spikes(16, -3), C.ink);
+  blob(-7, 18, 5, 2.8, C.pink); blob(7, 18, 5, 2.8, C.pink);
+  blob(0, 8 + bob * .4, 12 + (o.fat || 0), 10.5 + (o.fat || 0) * .6, f); blob(0, 10 + bob * .4, 7.5 + (o.fat || 0), 7 + (o.fat || 0) * .5, C.fur2, 0, 0);
+  g.save(); g.translate(0, bob);
+  tower(0, -18);
+  for (const s of [-1, 1]) { blob(s * 11, -14, 6.4, 6.6, f); blob(s * 11, -13.6, 3.8, 4, C.pink, 0, 0); }
+  blob(0, -6, 12, 10.5, f);
+  if (o.cheeks) for (const s of [-1, 1]) blob(s * 8, -1.5, 4.6 + o.cheeks, 4.2 + o.cheeks, f, 0, 1);
+  for (const s of [-1, 1]) for (const k of [-1, 1]) line([[s * 6, -2], [s * 17, -2 + k * 3 + Math.sin(t * 20 + k) * .5]], .8, '#efe8e2');
+  const mo = o.mouth || 0;
+  if (mo > .4) { g.beginPath(); g.ellipse(0, 2.5, 4.4, 1 + mo * 3.6, 0, 0, 6.2832); g.fillStyle = '#6d2b36'; g.fill(); }
+  blob(0, -2.6, 6.4, 4.4, C.fur2, 0, 0); rr(-3, .6, D.bonks >= 7 ? 2.8 : 6, 4.6, 1, '#fffdf0'); if (D.bonks < 7) line([[0, .8], [0, 5]], .8, '#b9b09c'); blob(0, -5.4, 2.7, 1.9, '#ee7f90', 0, 1);
+  for (const s of [-1, 1]) {
+    const x = s * 5.2, y = -10;
+    if (o.eyes === 'x') { disc(x, y, 3.8, '#fff'); xEye(x, y, 2.4); }
+    else if (o.eyes === 'happy') { g.beginPath(); g.arc(x, y + 1.4, 3.2, 3.5, 5.92); g.lineWidth = 1.8; g.strokeStyle = C.ink; g.stroke(); }
+    else { blob(x, y, 3.9, 4.2, D.bonks >= 5 && s > 0 ? '#e7dfe9' : '#ffffff', 0, D.bonks >= 5 && s > 0 ? 2.6 : 1.2); const b = balls[0], a = b ? Math.atan2(b.y - rat.y, b.x - rat.x) : 1.57, m = o.eyes === 'wide' ? 1.2 : 1.8; disc(x + Math.cos(a) * m, y + Math.sin(a) * m, o.eyes === 'wide' ? 1.5 : 2.2, C.ink); if (o.eyes === 'mean') line([[x - s * 4.5, y - 2.4], [x + s * 4, y - 5]].map(p => [p[0], p[1]]), 2.2, C.ink); }
+  }
+  if (D.bonks >= 3) plaster(-7, -15, -.6);
+  g.restore();
+  const hy = o.hands ?? 8; for (const s of [-1, 1]) blob(s * (o.reach ?? 6), hy, 3, 2.6, C.pink, 0, 1.2);
+}
+function side(o) {   // running, facing right
+  const s = rat.step * .16, up = Math.abs(Math.sin(s)) * 2.4;
+  tail([[-15, 3 - up], [-24, 0 - up], [-31, 4 + Math.sin(s) * 4], [-40, -1 + Math.cos(s) * 4]]);
+  for (const [x, k] of [[-10, 0], [-5, 3.14], [7, 1.6], [11, 4.7]]) { const a = Math.sin(s * 2 + k); blob(x + a * 5, 12 - Math.max(0, Math.cos(s * 2 + k)) * 3, 4, 2.4, C.pink, 0, 1.2); }
+  g.save(); g.translate(0, -up);
+  if (rat.frizz > 0) poly(spikes(14, 2).map(p => [p[0] * 1.15 - 3, p[1]]), C.ink);
+  blob(-3, 3, 16, 9.4, C.fur); blob(-2, 7, 11, 4.4, C.fur2, 0, 0);
+  tower(9, -13);
+  blob(4, -10, 5.8, 6.2, C.fur); blob(4, -9.6, 3.4, 3.8, C.pink, 0, 0);
+  blob(13, -2, 10, 7.8, C.fur, .12); blob(20.5, .6, 5, 3.4, C.fur2, .2, 0); rr(18, 3, 3.6, 4, 1, '#fffdf0'); blob(25, -.6, 2.5, 2, '#ee7f90', 0, 1);
+  blob(14.5, -5, 3.4, 3.7, '#ffffff', 0, D.bonks >= 5 ? 2.4 : 1.2); disc(15.8, -4.8, 2, C.ink); if (D.bonks) line([[11, -9.5], [18, -7]], 2.1, C.ink);
+  for (const k of [-1, 1]) line([[19, 1], [9, 3 + k * 3]], .8, '#efe8e2'); if (D.bonks >= 3) plaster(8, -6, .5);
+  if (o.bag) { line([[2, 4], [-16, -20]], 2.4, '#8a5a34'); blob(-18, -22, 9, 8, '#d9463e', .3); disc(-21, -25, 1.6, '#fff'); disc(-15, -20, 1.6, '#fff'); disc(-18, -17, 1.4, '#fff'); blob(3, 4, 3, 2.6, C.pink, 0, 1.2); }
+  g.restore();
+}
+function drawRat() {
+  const r = rat, t = r.t; g.beginPath(); g.ellipse(r.x, r.y + 23, 19 - r.z * .25, 6 - r.z * .08, 0, 0, 6.2832); g.fillStyle = 'rgba(0,0,0,.35)'; g.fill();
+  g.save(); g.translate(r.x, r.y - r.z); g.scale(BIG, BIG); const laughing = r.laugh > 0;
+  if (r.st === 'hello') front({ eyes: 'wide', bob: Math.sin(t * 5) * .6, hands: t > .5 ? -4 + Math.sin(t * 16) * 2 : 8, reach: 15 });
+  else if (r.st === 'run') { if (r.dash) { g.scale(r.face, 1); side({}); } else front({ eyes: D.bonks ? 'mean' : '', bob: Math.sin(G.time * 24) * .5, frizz: r.frizz > 0 }); }
+  else if (r.st === 'chew') {
+    const i = r.tgt, w = i >= 0 ? WIRES[i] : null, c = Math.sin(t * 34); front({ eyes: laughing ? 'happy' : D.bonks > 3 ? 'mean' : '', mouth: .5 + .5 * c, cheeks: 1 + c * .8, bob: c * .7, hands: 1, reach: 11, frizz: r.frizz > 0 });
+    if (w) { g.save(); g.translate(0, 1.5); const a = Math.cos(w.dir) < 0 ? w.dir + Math.PI : w.dir; g.rotate(a * .35); line([[-17, 0], [17, 0]], w.w + 1.6, C.ink); line([[-17, 0], [-6, 0]], w.w, w.col); line([[6, 0], [17, 0]], w.w, w.col); line([[-6, 0], [6, 0]], Math.max(1, w.w * clamp(D.hp[i], .2, 1)), C.cop, 'butt'); g.restore(); for (const s of [-1, 1]) blob(s * 11, 2, 3, 2.8, C.pink, 0, 1.2); }
+  } else if (r.st === 'fly') { g.rotate(r.spin); front({ eyes: 'x', mouth: 1, hands: -2, reach: 16 }); }
+  else if (r.st === 'daze') {
+    g.save(); g.rotate(r.face * 1.5708); g.translate(0, 2); front({ eyes: 'x', mouth: .7, hands: 2 + Math.sin(t * 13) * 2, reach: 13 }); g.restore();
+    for (let k = 0; k < 4; k++) { const a = t * 5 + k * 1.5708, x = r.face * 8 + Math.cos(a) * 17, y = -20 + Math.sin(a) * 5; star(x, y, 3.6, '#ffd84d'); }
+  } else if (r.st === 'up') { g.translate(Math.sin(t * 70) * 1.6, 0); front({ eyes: 'mean', bob: 0 }); }
+  else if (r.st === 'zap') zapped(t);
+  else if (r.st === 'burp') { front({ eyes: 'happy', mouth: t > .35 ? .9 : .2, cheeks: t < .35 ? 2 : 0, frizz: true, hands: 9, reach: 5 }); if (t > .35) disc(12 + t * 14, -8 - t * 12, 3 + t * 3, 'rgba(200,210,190,.4)'); }
+  else if (r.st === 'laugh') front({ eyes: 'happy', mouth: .7 + .3 * Math.sin(t * 40), bob: Math.sin(t * 24) * 1.8, hands: 9, reach: 5 });
+  else if (r.st === 'leave') { g.scale(r.face, 1); side({ bag: true }); }
+  else if (r.st === 'full') { front({ eyes: 'happy', fat: 5, frizz: true, hands: 9 + Math.sin(t * 6) * 1.5, reach: 7 }); curve([[0, 3], [3, 11], [-5, 17], [4, 23], [0, 28]], 6.4, C.ink); curve([[0, 3], [3, 11], [-5, 17], [4, 23], [0, 28]], 4, '#e5463d'); }
+  g.restore();
+}
+function star(x, y, r, col) { const p = []; for (let i = 0; i < 10; i++) { const a = i * .6283 - 1.5708, q = i % 2 ? r * .45 : r; p.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); } poly(p, col); }
+function zapped(t) {   // he bit through a live wire: bones and spikes, in turns
+  const b = Math.floor(t * 14) % 2 === 0, j = Math.sin(t * 90) * 1.5; g.translate(j, 0); glow(0, -2, 44, '255,230,120', .5);
+  poly(spikes(18, -2), b ? '#fff3b0' : C.ink); if (!b) { front({ fur: '#2b2a30', eyes: 'wide', mouth: 1, hands: -6, reach: 17, frizz: false }); return; }
+  disc(0, -8, 10, '#101014'); disc(0, -9, 7.5, '#ffffff'); disc(-3, -9, 2.2, '#101014'); disc(3, -9, 2.2, '#101014'); for (let k = -1; k <= 1; k++) line([[k * 2, -4.5], [k * 2, -1.5]], 1.4, '#101014');
+  line([[0, 0], [0, 13]], 2.4, '#ffffff'); for (let k = 0; k < 3; k++) line([[-6, 2 + k * 4], [6, 2 + k * 4]], 1.8, '#ffffff'); line([[0, 13], [-6, 19]], 2, '#ffffff'); line([[0, 13], [6, 19]], 2, '#ffffff'); line([[0, 2], [-15, -8]], 2, '#ffffff'); line([[0, 2], [15, -8]], 2, '#ffffff');
+}
+
+/* ================= LAB CHASSIS, part two: input, the core, the loop, the menus ================= */
+const keys = { L: false, R: false, P: false }, taps = { L: false, R: false, P: false };   // taps: a press shorter than one step still counts once
+const KEYMAP = { KeyZ: 'L', ArrowLeft: 'L', ShiftLeft: 'L', KeyM: 'R', ArrowRight: 'R', ShiftRight: 'R', Slash: 'R', Space: 'P', ArrowDown: 'P' };
+const ptrs = new Map();
+let inL = false, inR = false, inP = false, prevL = false, prevR = false, prevP = false, tL = -9, tR = -9;
+const live = () => G.mode !== 'title' && G.mode !== 'over';
+addEventListener('keydown', e => {
+  audioOn();
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (live()) togglePause(); e.preventDefault(); return; }
+  if (e.code === 'KeyF') { goFullscreen(); return; }
+  if (!live() && (e.code === 'Space' || e.code === 'Enter') && !e.repeat) { e.preventDefault(); startGame(); return; }
+  const k = KEYMAP[e.code]; if (k && !G.paused) { keys[k] = true; if (!e.repeat) taps[k] = true; e.preventDefault(); }
+});
+addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) keys[k] = false; });
+const stage = $('#stage');
+stage.addEventListener('pointerdown', e => {
+  audioOn(); e.preventDefault();
+  if (!live() || G.paused) return;
+  const wx = (e.clientX * dpr - offX) / S, wy = (e.clientY * dpr - offY) / S;
+  if (Math.hypot(wx - pauseBtn.x, wy - pauseBtn.y) < pauseBtn.r + 12) { togglePause(); return; }
+  try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+  { const side = e.clientX < innerWidth / 2 ? 'L' : 'R'; ptrs.set(e.pointerId, side); taps[side] = true; }
+});
+const ptrUp = e => ptrs.delete(e.pointerId);
+stage.addEventListener('pointerup', ptrUp); stage.addEventListener('pointercancel', ptrUp); stage.addEventListener('lostpointercapture', ptrUp);
+stage.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('visibilitychange', () => { if (document.hidden && live() && !G.paused) togglePause(); });
+function readInput() {
+  let pl = false, pr = false;
+  for (const s of ptrs.values()) { if (s === 'L') pl = true; else pr = true; }
+  inP = keys.P || taps.P; inL = keys.L || pl || taps.L; inR = keys.R || pr || taps.R;
+  taps.L = taps.R = taps.P = false;
+  if (G.mode !== 'play') inL = inR = false;
+}
+
+/* ---------- the Rust core ---------- */
+const RS = { ex: null, io: null, ev: null, said: false };
+const EV_SEG = 1, EV_CIRC = 2, EV_FLIP = 3, EV_MOVER = 4, EV_SHOVE = 5;
+function rsLive() {
+  if (RS.ex) return true;
+  const rs = BB.rs;
+  if (!rs || !rs.ex) { if (rs && rs.error && !RS.said) { RS.said = true; cap('THE CORE COULD NOT LOAD HERE', '#e5746a', .8, 9999); } return false; }
+  RS.ex = rs.ex; RS.io = rs.io; RS.ev = rs.ev; return true;
+}
+function syncCore() {
+  const ex = RS.ex; ex.bb_reset(BR);
+  for (const s of segs) { if (ex.bb_add_seg(s.ax, s.ay, s.bx, s.by, s.t, s.e, (s.oneway ? 1 : 0) | 2, 0) !== s.i) throw new Error('core: too many walls'); if (!s.on) ex.bb_set_seg_on(s.i, 0); }
+  for (const c of circs) if (ex.bb_add_circ(c.x, c.y, c.r, c.e, c.kind === 'pop' ? 1 : 0) !== c.i) throw new Error('core: too many bumpers');
+  for (const f of FLIP) ex.bb_add_flip(f.px, f.py, f.len, f.r1, f.r2, f.rest, f.up);
+  for (const m of movers) if (ex.bb_add_mover(m.r, m.e, .002, m.px, m.py) !== m.i) throw new Error('core: too many movers');
+  coreDirty = false;
+}
+function moveFlippers(dt) {
+  const ex = RS.ex; let pressed = 0;
+  FLIP.forEach((f, i) => { ex.bb_set_flip(i, f.a, f.w); if (f.side ? inR : inL) pressed |= 1 << i; });
+  ex.bb_move_flippers(dt, pressed);
+  FLIP.forEach((f, i) => { f.a = ex.bb_flip_a(i); f.w = ex.bb_flip_w(i); });
+}
+function stepBall(b, dt) {
+  const io = RS.io; io[0] = b.x; io[1] = b.y; io[2] = b.vx; io[3] = b.vy; io[4] = b.r;
+  const n = RS.ex.bb_step_ball(dt);
+  b.x = io[0]; b.y = io[1]; b.vx = io[2]; b.vy = io[3];
+  const E = RS.ev;
+  for (let k = 0; k < n; k++) {
+    const o = k * 8, type = E[o], i = E[o + 1], vn = E[o + 2];
+    if (type === EV_FLIP) { if (vn < -420 && Math.abs(FLIP[i].w) > 1) { G.evN++; const v = Math.min(1, -vn / 1200); SFX.thock(v); vibrate(6 + 14 * v); burst(E[o + 5], E[o + 6], 4, GAME.sparks || ['#ffffff'], 60, .25); } }
+    else if (type === EV_SEG) { if (!segs[i]) continue; if (vn < -260 && G.time - wallT > .05) { wallT = G.time; SFX.wall(Math.min(1, -vn / 900)); } if (GAME.onSeg) GAME.onSeg(b, segs[i], vn, E[o + 3], E[o + 4]); }
+    else if (type === EV_CIRC) { if (vn < -40) G.evN++; if (circs[i] && GAME.onCirc) GAME.onCirc(b, circs[i], vn, E[o + 3], E[o + 4]); }
+    else if (type === EV_MOVER) { if (vn < -40) G.evN++; if (movers[i] && GAME.onMover) GAME.onMover(b, movers[i], vn, E[o + 3], E[o + 4]); }
+  }
+}
+let wallT = -9;
+
+function startGame() {
+  G.time = 0; G.steps = 0; G.evN = 0; G.paused = false; parts.length = floats.length = caps.length = 0; acc = 0; fxSeed = 1;
+  for (const f of FLIP) { f.a = f.rest; f.w = 0; } prevL = prevR = prevP = false; ptrs.clear(); keys.L = keys.R = keys.P = false;
+  show(null); GAME.start();
+}
+
+/* ---------- one fixed step ---------- */
+function update(dt) {
+  if (!rsLive()) return;
+  G.steps++; G.time += dt; readInput();
+  if (G.mode === 'play') {
+    if (inL && !prevL) { SFX.flip(); vibrate(6); tL = G.time; }
+    if (inR && !prevR) { SFX.flip(); vibrate(6); tR = G.time; }
+    if (!inL && prevL || !inR && prevR) SFX.flipBack();
+  }
+  prevL = inL; prevR = inR; prevP = inP;
+  if (G.mode === 'play') {
+    if (coreDirty) syncCore();
+    for (let i = 0; i < SUB; i++) {
+      moveFlippers(DT);
+      if (GAME.sub) GAME.sub(DT, i);
+      for (const b of balls) if (!b.hold) stepBall(b, DT);
+    }
+    RS.ex.bb_tick(dt);
+  }
+  if (G.mode === 'play') for (const b of balls.slice()) {
+    if (b.hold) continue;
+    b.trail.push(b.x, b.y); if (b.trail.length > 12) b.trail.splice(0, 2);
+    if (b.y > H + 14) { GAME.drain(b); continue; }
+    if (b.x < -20 || b.x > W + 20 || b.y < -40 || b.x !== b.x) { GAME.lost ? GAME.lost(b) : GAME.drain(b); continue; }   // it got out of the table: treat it as gone
+    // NEVER STUCK: a ball that sits still for 3 seconds (and isn't being held on a raised flipper) gets a nudge
+    if (Math.hypot(b.vx, b.vy) < 8 && !inL && !inR) { b.stillT += dt; if (b.stillT > 3) { b.vx = b.x < CX ? 80 : -80; b.vy = -260; b.stillT = 0; float(b.x, b.y - 14, 'nudge', '#b9b8c2', 7); SFX.nudge(); } } else b.stillT = 0;
+  }
+  GAME.step(dt);
+  for (const c of circs) if (c.flash > 0) c.flash -= dt;
+  for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t -= dt; if (p.t <= 0) { parts.splice(i, 1); continue; } p.vx *= 1 - 2.2 * dt; p.vy *= 1 - 2.2 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  for (let i = floats.length - 1; i >= 0; i--) { const f = floats[i]; f.t -= dt; f.y -= 14 * dt; if (f.t <= 0) floats.splice(i, 1); }
+  for (let i = caps.length - 1; i >= 0; i--) { caps[i].t -= dt; if (caps[i].t <= 0) caps.splice(i, 1); }
+}
+function render() {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = GAME.bg || '#15151a'; g.fillRect(0, 0, devW, devH);
+  g.setTransform(S, 0, 0, S, offX, offY);
+  GAME.draw();
+  drawFx();
+  if (live()) drawPause();
+}
+
+/* ---------- panels ---------- */
+function show(id) { for (const k of ['title', 'pause', 'over']) $('#' + k).hidden = k !== id; }
+function togglePause() {
+  G.paused = !G.paused; ptrs.clear(); keys.L = keys.R = keys.P = false;
+  show(G.paused ? 'pause' : null); if (G.paused) $('#resumeBtn').focus();
+}
+function toTitle() { G.paused = false; G.mode = 'title'; balls = []; GAME.build(); showBest(); show('title'); }
+$('#playBtn').addEventListener('click', () => { audioOn(); startGame(); });
+$('#againBtn').addEventListener('click', () => { audioOn(); startGame(); });
+$('#resumeBtn').addEventListener('click', () => togglePause());
+$('#quitBtn').addEventListener('click', toTitle);
+$('#menuBtn').addEventListener('click', toTitle);
+function updateBtns() {
+  $('#soundBtn').textContent = muted ? 'Sound off' : 'Sound on';
+  $('#buzzBtn').textContent = buzzOn ? 'Vibration on' : 'Vibration off';
+}
+$('#soundBtn').addEventListener('click', () => { muted = !muted; lsSet('bruhball-muted', muted ? '1' : '0'); updateBtns(); });
+$('#buzzBtn').addEventListener('click', () => { buzzOn = !buzzOn; lsSet('bruhball-buzz', buzzOn ? '1' : '0'); updateBtns(); });
+updateBtns();
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const iOSDev = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const homeApp = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+function fsNote(msg) { for (const p of document.querySelectorAll('.fsnote')) { p.textContent = msg; p.hidden = !msg; } }
+function refreshFs() { for (const b of document.querySelectorAll('.fsBtn')) b.textContent = fsEl() ? 'Exit fullscreen' : 'Fullscreen'; }
+async function goFullscreen() {
+  audioOn();
+  try {
+    if (fsEl()) { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    if (iOSDev) return;
+    const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) throw new Error('none');
+    await req.call(el, { navigationUI: 'hide' }); fsNote('');
+  } catch (_) { fsNote('This viewer won’t go fullscreen. Open the page in your browser instead.'); }
+}
+for (const b of document.querySelectorAll('.fsBtn')) b.addEventListener('click', goFullscreen);
+document.addEventListener('fullscreenchange', () => { refreshFs(); resize(); });
+document.addEventListener('webkitfullscreenchange', () => { refreshFs(); resize(); });
+if (iOSDev) { for (const b of document.querySelectorAll('.fsBtn')) b.hidden = true;
+  let framed = true; try { framed = window.self !== window.top; } catch (_) {}
+  if (framed) fsNote('iPad and iPhone don’t allow full screen inside this viewer.');
+  else if (!homeApp) fsNote('For full screen on iPad or iPhone: tap Share, then Add to Home Screen, and play from that icon.'); }
+else if (!fsOK) fsNote('Fullscreen isn’t allowed in this viewer.');
+refreshFs();
+for (const id of ['title', 'pause', 'over']) $('#' + id).addEventListener('pointerdown', e => e.stopPropagation());
+function showBest() { $('#bestTitle').textContent = D.best ? fmt(D.best) : 'none yet'; }
+showBest();
+
+/* ---------- boot & main loop: physics in whole 1/120 s steps, whatever the screen's rate ---------- */
+resize();
+GAME.build();
+let acc = 0, last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);   // asked for first, so one bad frame can't freeze the game
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  if (!G.paused) { acc += dt; let n = 0; while (acc >= STEP && n < 12) { update(STEP); acc -= STEP; n++; } if (n >= 12) acc = 0; }
+  render();
+}
+requestAnimationFrame(frame);
+
+/* test hook for the bots (tools/lab-rat-bots.js) */
+window.__LAB = { RS, SUB, G, GAME, D, TUNE, WIRES, FLIP, keys, taps, update, render, frame, resize, startGame, toTitle, togglePause, mkBall, STEP, W, H, circs, get rat() { return rat; }, get balls() { return balls; }, set balls(v) { balls = v; }, get S() { return S; } };
+</script>

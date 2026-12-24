@@ -92,3 +92,9 @@ Playable, in the main menu's Lab row. Turf and Par were cut (Turf pays out on lu
 - Momentum and swapping, written fresh. A gremlin rides one of three things and a tap makes him hop, keeping his speed: rock (heavy: going down), ball (light: going up and landing), bird (glides, tires, X eyes).
 - The only way to lose is going too slow: the lights dim and he falls asleep. No avalanche, water, meters or arrows. A hop at the right moment gives a push, a blink of slow motion and a rising note.
 - Rebel's reactions: pending.
+
+## Lab, Wire Rat (2026-12-24)
+- Rebel likes the level in Inside where something eats your lights (MAW) and asked for a small, simple mini game like it: stun a rat before he chews through your car's wires.
+- Built `lab-rat/`: one table under a hood, nearly square so it plays upright or sideways. Five wires; each one he eats breaks something (lights, wipers, horn, then the engine). Ten bonks and he moves out. A lost ball costs time, not a life.
+- Lesson: the pulleys first sat in the flippers' lanes and aiming paid nothing. Moving them to the middle, where neither flipper can shoot, and putting the wires in the lanes fixed it.
+- Rebel's reactions: pending.
