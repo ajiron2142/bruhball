@@ -1,7 +1,7 @@
 // Headless smoke test for the loop prototypes (lab-*/index.html). No browser needed.
 // Setup once: cd tools && npm install @napi-rs/canvas   (or point NODE_PATH at a node_modules that has it)
 //
-//   node tools/lab-smoke.js [name ...] [--secs 180] [--out dir] [--seed 7]      (names: looper, freeze, inside, ride; none = all)
+//   node tools/lab-smoke.js [name ...] [--secs 180] [--out dir] [--seed 7]      (names: looper, freeze, inside; none = all)
 //       boots each page's script, plays it with a simple bot (holds to launch, flips when the ball nears a flipper,
 //       and uses the table's own extra move if it has one), restarts when a run ends, and prints: exceptions, the
 //       (LATE=n in the environment sets how many frames late it flips, 6 if not given)
