@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bruhball">
+<meta name="theme-color" content="#15151a">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>Bruhball Lab: SURGE</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap">
+<style>
+/* LAB PROTOTYPE: SURGE. Lightning chains, played upright. Self-contained: it carries its own code and reads
+   nothing from core/. The card styles are the same as the other lab pages, so the menus match. */
+:root{
+  --ink:#15151a; --panel:#2a2a31; --line:#4a4a55; --text:#f1f0ec; --muted:#b9b8c2; --toy:#6fb7ff; --hot:#e0b84a;
+  --display:'Anton', Impact, 'Arial Black', sans-serif; --ui:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:hidden}
+#stage{position:fixed;inset:0;background:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#cv{display:block;width:100%;height:100%}
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  padding-block:calc(env(safe-area-inset-top,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 16px);
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));
+  font-family:var(--ui);touch-action:manipulation;overflow-y:auto;box-sizing:border-box;background:rgba(16,16,20,.78)}
+.brand{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--toy);font-weight:600}
+.brand h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(48px,12vw,92px);line-height:.95;letter-spacing:.02em;color:var(--text)}
+.brand p{margin:0;font-size:15px;color:var(--muted);max-width:34ch;text-wrap:balance;line-height:1.4}
+.card{width:100%;max-width:420px;box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-family:var(--display);font-weight:400;font-size:30px;letter-spacing:.02em;text-wrap:balance}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1 1 auto;font-family:var(--ui);font-weight:600;font-size:16px;color:#16161a;background:var(--text);border:0;border-radius:8px;min-height:46px;padding:8px 14px;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.btn:active{transform:translateY(1px)}
+.btn.dim{background:#3a3a44;color:var(--text);font-weight:400;font-size:15px;min-height:42px}
+.btn:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.help{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.35;color:var(--muted)}
+.help b{color:var(--text);font-weight:600}
+.stat{display:flex;justify-content:space-between;font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat span:last-child{color:var(--text);font-weight:600}
+.note{font-size:13px;color:var(--muted);margin:0;text-wrap:pretty}
+.keys{font-size:12px;color:#8d8c97}
+@media (hover:none){ .keys{display:none} }
+@media (orientation:landscape) and (max-height:520px){
+  .overlay{flex-direction:row;gap:24px;align-items:center}
+  .brand{flex:1 1 0;max-width:300px}
+  .brand h1{font-size:clamp(40px,12vh,64px)}
+  .card{max-height:calc(100dvh - 24px);overflow-y:auto;padding:12px;gap:9px;max-width:400px}
+  .help li.more{display:none}
+  .btn{min-height:40px;font-size:15px;padding:6px 12px}
+  .card h2{font-size:24px}
+}
+[hidden]{display:none!important}
+.btn.alt{background:var(--toy);color:#16161a}
+.sect{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin:2px 0 -4px}
+a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.grid .btn{min-width:0;font-size:15px;min-height:40px;padding:6px 4px}
+@media (orientation:landscape) and (max-height:520px){
+  .card{gap:7px;padding:10px 12px}
+  .help{font-size:13px;gap:3px}
+  .stat{font-size:15px}
+  .card .btn{min-height:38px;font-size:17px;padding:4px 10px}
+  .grid .btn,.card a.btn{min-height:32px;font-size:13px;padding:3px 4px}
+  .sect{font-size:11px;margin:0 0 -3px}
+  .card .note{font-size:11px;line-height:1.25;margin:0}
+  .keys{display:none}
+}
+/* SURGE is played upright. The play area is a tall canvas centred in the window; on a phone held sideways a card asks for a turn. */
+#stage{display:flex;align-items:center;justify-content:center}
+#pauseBtn{position:fixed;width:48px;height:48px;border:0;border-radius:10px;background:rgba(42,42,49,.72);color:var(--text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation}
+#pauseBtn i{display:block;width:5px;height:18px;background:var(--text);border-radius:1px}
+#pauseBtn:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#turn{z-index:5;background:var(--ink);gap:20px}
+.phone{width:44px;height:78px;border:3px solid var(--text);border-radius:9px;box-sizing:border-box;transform:rotate(-90deg);animation:upright 2.4s ease-in-out infinite}
+@keyframes upright{0%,25%{transform:rotate(-90deg)}60%,100%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){.phone{animation:none;transform:none}}
+#turn h2{margin:0;font-family:var(--display);font-weight:400;font-size:28px;letter-spacing:.02em}
+#turn p{margin:0;font-size:14px;color:var(--muted)}
+#turn .col{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+#turn .btn{flex:0 0 auto;margin-top:4px}
+</style>
+
+<div id="stage"><canvas id="cv" aria-label="Bruhball lab prototype: SURGE"></canvas></div>
+<button id="pauseBtn" type="button" aria-label="Pause" hidden><i></i><i></i></button>
+<div id="safe" style="position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)"></div>
+
+<div class="overlay" id="title">
+  <div class="brand">
+    <div class="eyebrow">Lab · lightning chains</div>
+    <h1>SURGE</h1>
+    <p>Hold a spark and the lightning runs. Let go before it finds a red one.</p>
+  </div>
+  <div class="card">
+    <ul class="help">
+      <li><b>Hold</b> a spark: lightning jumps to the nearest spark, again and again. <b>Let go</b> to fire the chain and shove the storm back.</li>
+      <li>Reach a <b>red spark</b> and the chain is lost. The storm reaching the town ends the run.</li>
+    </ul>
+    <div class="stat"><span>Best</span><span id="bestTitle">0</span></div>
+    <div class="row"><button class="btn" id="playBtn" type="button">Play</button>
+    <button class="btn alt fsBtn" id="fsTitle" type="button">Fullscreen</button></div>
+    <p class="note fsnote" hidden></p>
+    <div class="row"><a class="btn dim" href="../index.html">All tables</a></div>
+    <div class="keys">Mouse: press and hold a spark. Keys: arrows pick a spark, hold Space. P pauses, R restarts, F goes fullscreen.</div>
+  </div>
+</div>
+
+<div class="overlay" id="pause" hidden>
+  <div class="card">
+    <h2>Paused</h2>
+    <div class="row"><button class="btn" id="resumeBtn" type="button">Resume</button>
+    <button class="btn alt fsBtn" id="fsPause" type="button">Fullscreen</button></div>
+    <p class="note fsnote" hidden></p>
+    <div class="sect">Settings</div>
+    <div class="grid">
+      <button class="btn dim" id="soundBtn" type="button">Sound on</button>
+      <button class="btn dim" id="buzzBtn" type="button">Vibration on</button>
+    </div>
+    <div class="row"><button class="btn dim" id="quitBtn" type="button">Quit to menu</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="over" hidden>
+  <div class="card">
+    <h2 id="overHead">THE STORM LANDED</h2>
+    <div class="stat"><span>Score</span><span id="finalScore">0</span></div>
+    <div class="stat"><span>Longest chain</span><span id="finalExtra">0</span></div>
+    <div class="stat"><span>Held out</span><span id="finalTime">0 s</span></div>
+    <div class="stat"><span>Best</span><span id="finalBest">0</span></div>
+    <div class="row"><button class="btn" id="againBtn" type="button">Run it back</button>
+    <button class="btn dim" id="menuBtn" type="button">Menu</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="turn" hidden>
+  <div class="phone" aria-hidden="true"></div>
+  <div class="col">
+    <h2>Turn your phone upright</h2>
+    <p id="turnNote">SURGE is played tall.</p>
+    <a class="btn dim" href="../index.html">All tables</a>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* SURGE: hold a spark and lightning walks to the nearest spark, then the next, faster each jump. Let go and the
+   whole chain fires at the storm and shoves it back. Walk into a red spark and the chain is lost and the storm drops.
+   The storm never stops coming down, and it comes faster the longer you last. One gesture, one rule. */
+const $ = q => document.querySelector(q);
+function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+const INK = '#15151a', TEXT = '#f1f0ec', MUTED = '#b9b8c2', TOY = '#6fb7ff', HOT = '#e0b84a', RED = '#e0564a';
+const STEP = 1 / 120, W = 390;
+
+/* ---------- tuning ---------- */
+const C = {
+  CMIN: 132,            // the storm's highest front (px from the top)
+  START: 190,           // where the front starts a run
+  GROUND: 70,           // height of the town strip at the bottom
+  SPEED0: 13, RAMP: .2, SPEEDMAX: 62,   // the storm's fall, px/s: start, gain per second, cap
+  REACH: 130,           // how far lightning jumps
+  SNAP: 84,             // a press picks the nearest spark within this
+  SPACE: 54,            // least distance between sparks
+  CELL: 4700,           // one spark per this many px² of open sky
+  IV0: .34, IVK: .92, IVMIN: .13,         // seconds per jump: first, shrink per jump, floor
+  PUSH: 7.5, PUSHPOW: 1.4, PUSHFROM: 3,    // shove for a chain of n: PUSH * (n - PUSHFROM + 1) ^ PUSHPOW, nothing below PUSHFROM
+  SLAM: 62,             // how far the storm drops on a short
+  DUD0: .04, DUDRAMP: .0008, DUDMAX: .14,
+  ROOF: 74,             // the run ends when the front is this far above the street: on the rooftops
+  STREAK: 5,            // a chain this long raises the combo; one under 3 or a short resets it
+};
+const interval = n => Math.max(C.IVMIN, C.IV0 * Math.pow(C.IVK, n - 1));
+const pushOf = n => n < C.PUSHFROM ? 0 : C.PUSH * Math.pow(n - C.PUSHFROM + 1, C.PUSHPOW);
+
+/* ---------- state ---------- */
+const G = { mode: 'title', paused: false, turned: false, score: 0, best: +(lsGet('bb_lab_surge_best') || 0), time: 0, H: 844, gy: 774, ease: 0, overT: 0, shake: 0, flash: 0, redFlash: 0 };
+let rs = 12345; const frand = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
+let orbs = [], chain = null, cloudY = C.START, push = 0, mult = 1, spT = 0, cur = null, useKeys = false;
+let parts = [], floats = [], bolts = [], pops = [];
+let Z = {};
+const evQ = [];
+
+function fieldTop() { return cloudY + 26; }
+function fieldBot() { return G.gy - 50; }
+function newRun() {
+  G.H = V.H; G.gy = G.H - C.GROUND; G.score = 0; G.time = 0; G.overT = 0; G.shake = 0; G.flash = 0; G.redFlash = 0; G.ease = 0;
+  orbs = []; chain = null; cloudY = C.START; push = 0; mult = 1; spT = 0; cur = null; parts = []; floats = []; bolts = []; pops = []; evQ.length = 0;
+  Z = { chains: 0, shorts: 0, longest: 0, sum: 0, lens: [], autos: 0, tiny: 0, swallowed: 0, pressMiss: 0, noOrb: 0, maxMult: 1, danger: 0 };
+  for (let i = 0; i < 60 && orbs.length < target(); i++) spawn(true);
+}
+function target() { return Math.max(0, Math.min(40, Math.floor(322 * Math.max(0, fieldBot() - fieldTop()) / C.CELL))); }
+function spawn(quiet) {
+  const top = fieldTop() + 4, bot = fieldBot(); if (bot - top < 20) return;
+  for (let k = 0; k < 14; k++) {
+    const x = 34 + frand() * 322, y = top + frand() * (bot - top); let ok = true;
+    for (const o of orbs) if (Math.hypot(o.x - x, o.y - y) < C.SPACE) { ok = false; break; }
+    if (!ok) continue;
+    let kind = 'spark'; const duds = orbs.filter(o => o.kind === 'dud').length, r = frand();
+    const pd = Math.min(C.DUDMAX, C.DUD0 + C.DUDRAMP * G.time);
+    if (duds < Math.max(1, Math.round(pd * target()))) { if (r < .5) kind = 'dud'; }      // red ones keep a steady share of the sky; they never pile up
+    orbs.push({ x, y, kind, hit: false, claim: null, born: quiet ? 1 : 0, ph: frand() * 6.283 });
+    return;
+  }
+}
+
+/* ---------- the one move ---------- */
+function nearestOrb(x, y, r, ok) { let best = null, bd = r; for (const o of orbs) { if (ok && !ok(o)) continue; const d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; best = o; } } return best; }
+function press(x, y) {
+  if (chain || G.mode !== 'play') return;
+  const o = nearestOrb(x, y, C.SNAP, o => o.kind !== 'dud');
+  if (!o) { Z.pressMiss++; return; }
+  o.hit = true; chain = { nodes: [o], head: o, next: null, p: 0, n: 1, t: 0 };
+  cur = o; pickNext(); SFX.step(1); vibrate(5);
+}
+function pickNext() { chain.next = nearestOrb(chain.head.x, chain.head.y, C.REACH, o => !o.hit); chain.p = 0; }
+function arrive() {
+  const o = chain.next; chain.next = null;
+  if (o.kind === 'dud') { short(o, chain.head); return; }
+  o.hit = true; chain.nodes.push(o); chain.head = o; chain.n++;
+  SFX.step(chain.n); if (chain.n % 2 === 0) vibrate(4);
+  burst(o.x, o.y, 4, [TEXT, TOY], 60, .25);
+  pickNext();
+}
+function release() { if (chain) discharge(false); }
+function dropChain() {      // the phone was turned or the game paused mid-hold: put the chain back, no harm done
+  if (!chain) return; for (const o of chain.nodes) o.hit = false; chain = null;
+}
+function discharge(auto) {
+  const ch = chain, n = ch.n; chain = null;
+  const gain = 5 * n * (n + 1) * mult, p = pushOf(n);
+  G.score += gain; push += p;
+  Z.chains++; Z.sum += n; Z.lens.push(n); if (n > Z.longest) Z.longest = n; if (auto) Z.autos++; if (n < C.PUSHFROM) Z.tiny++;
+  const last = ch.nodes[n - 1];
+  ch.nodes.forEach((o, i) => { pops.push({ x: o.x, y: o.y, t: -i * .022, big: i === n - 1 }); });
+  orbs = orbs.filter(o => !o.hit);
+  if (p > 0) { bolts.push({ x0: last.x, y0: last.y, x1: last.x + (frand() - .5) * 50, y1: cloudY - 20, t: .34 + Math.min(.3, n * .02), w: Math.min(9, 2 + n * .45), seed: (frand() * 1e6) | 0 }); G.flash = Math.min(.85, .16 + n * .05); G.shake = Math.min(11, n * .9); }
+  float(last.x, last.y - 26, '+' + gain.toLocaleString('en-US'), n >= C.STREAK ? HOT : TEXT, Math.min(34, 15 + n));
+  if (n >= C.STREAK) { if (mult < 9) mult++; if (mult > Z.maxMult) Z.maxMult = mult; } else if (n < C.PUSHFROM) mult = 1;
+  SFX.fire(n); vibrate(Math.min(60, 8 + n * 4));
+  cur = null;
+}
+function short(dud, from) {
+  const ch = chain; chain = null;
+  Z.shorts++; Z.lens.push(0);
+  for (const o of ch.nodes) burst(o.x, o.y, 5, [RED, '#7a3a36'], 70, .4);
+  burst(dud.x, dud.y, 26, [RED, HOT, TEXT], 190, .6);
+  bolts.push({ x0: from.x, y0: from.y, x1: dud.x, y1: dud.y, t: .3, w: 5, seed: (frand() * 1e6) | 0, red: true });
+  bolts.push({ x0: dud.x, y0: cloudY - 20, x1: dud.x, y1: dud.y, t: .4, w: 7, seed: (frand() * 1e6) | 0, red: true });
+  dud.hit = true; orbs = orbs.filter(o => !o.hit);
+  push -= C.SLAM; mult = 1; G.redFlash = .7; G.shake = 14;
+  float(dud.x, dud.y - 26, 'SHORTED', RED, 22);
+  SFX.short(); vibrate(90); cur = null;
+}
+
+function burst(x, y, n, cols, sp = 80, life = .45) { for (let i = 0; i < n && parts.length < 260; i++) { const a = Math.random() * 6.283, s = sp * (.4 + Math.random()); parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: life * (.6 + Math.random() * .6), l: life, c: cols[(Math.random() * cols.length) | 0] }); } }
+function float(x, y, s, col = TEXT, size = 16) { floats.push({ x: Math.max(50, Math.min(W - 50, x)), y, t: 1, s, col, size }); if (floats.length > 24) floats.shift(); }
+
+/* ---------- one step of the world ---------- */
+function update(dt) {
+  while (evQ.length) { const e = evQ.shift(); if (G.mode !== 'play') continue; if (e.t === 'down') press(e.x, e.y); else release(); }
+  for (const p of parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .97; p.vy = p.vy * .97 + 90 * dt; } parts = parts.filter(p => p.t > 0);
+  for (const f of floats) { f.t -= dt * .9; f.y -= 26 * dt; } floats = floats.filter(f => f.t > 0);
+  for (const b of bolts) b.t -= dt; bolts = bolts.filter(b => b.t > 0);
+  for (const p of pops) { const was = p.t; p.t += dt; if (was < 0 && p.t >= 0) burst(p.x, p.y, p.big ? 16 : 7, [TEXT, TOY, HOT], p.big ? 170 : 110, .45); } pops = pops.filter(p => p.t < .3);
+  for (const o of orbs) if (o.born < 1) o.born = Math.min(1, o.born + dt * 4.5);
+  G.flash = Math.max(0, G.flash - dt * 2.4); G.redFlash = Math.max(0, G.redFlash - dt * 1.8); G.shake = Math.max(0, G.shake - dt * 30);
+  if (G.mode === 'over') { G.overT += dt; return; }
+  if (G.mode !== 'play') { G.time += dt; return; }
+  if (G.ease > 0) { G.ease = Math.max(0, G.ease - dt); dt *= 1 - G.ease / .7; }
+  G.time += dt;
+
+  // the storm comes down; a fired chain shoves it back up
+  cloudY += Math.min(C.SPEEDMAX, C.SPEED0 + C.RAMP * G.time) * dt;
+  if (push !== 0) { const mv = push * Math.min(1, dt * 9); cloudY -= mv; push -= mv; if (Math.abs(push) < .05) push = 0; }
+  if (cloudY < C.CMIN) { cloudY = C.CMIN; if (push > 0) push = 0; }
+  // sparks the storm has rolled over are gone (a spark already in your chain is safe until you let go)
+  const top = cloudY + 10; let gone = false;
+  for (const o of orbs) if (!o.hit && o.y < top) { o.gone = gone = true; Z.swallowed++; }
+  if (gone) { orbs = orbs.filter(o => !o.gone); if (chain && chain.next && chain.next.gone) pickNext(); }
+  if (cur && !orbs.includes(cur)) cur = null;
+
+  if (chain) {
+    chain.t += dt;
+    if (chain.next) { chain.p += dt / interval(chain.n); if (chain.p >= 1) arrive(); }
+    if (chain && !chain.next) discharge(true);   // nothing left in reach: it fires by itself
+  } else {
+    if (orbs.length < target()) { spT -= dt; if (spT <= 0) { spawn(false); spT = .055; } }
+    if (!orbs.some(o => o.kind !== 'dud')) Z.noOrb += dt;
+  }
+  const danger = (cloudY - C.CMIN) / (G.gy - C.ROOF - C.CMIN); if (danger > Z.danger) Z.danger = danger;
+  G.beatT = (G.beatT || 0) - dt; if (danger > .62 && G.beatT <= 0) { SFX.beat(danger); G.beatT = .62 - (danger - .62) * .9; }
+  if (cloudY >= G.gy - C.ROOF) gameOver();
+}
+
+/* ---------- sound: plain synth, started from a tap, through a limiter ---------- */
+let AC = null, master = null, noiseBuf = null, muted = lsGet('bb_lab_muted') === '1', buzzOn = lsGet('bb_lab_buzz') !== '0';
+function audioOn() {
+  if (!AC) {
+    try {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      master = AC.createGain(); master.gain.value = .5;
+      const limit = AC.createDynamicsCompressor(); limit.threshold.value = -8; limit.ratio.value = 12; limit.attack.value = .002; limit.release.value = .1;
+      master.connect(limit); limit.connect(AC.destination);
+      noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const ch = noiseBuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    } catch (_) { AC = null; }
+  }
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+function tone(f0, f1, dur, type, vol, delay = 0) {
+  if (!AC || muted) return; try { const t = AC.currentTime + delay;
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02); } catch (_) { }
+}
+function noise(dur, vol, type, f0, f1 = f0, q = 1, delay = 0) {
+  if (!AC || muted) return; try { const t = AC.currentTime + delay;
+  const s = AC.createBufferSource(); s.buffer = noiseBuf; const f = AC.createBiquadFilter(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+  const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .02); } catch (_) { }
+}
+const PENT = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3];
+const noteOf = i => 196 * Math.pow(2, Math.floor(i / 5)) * PENT[i % 5];
+const SFX = {
+  step(n) { const f = noteOf(Math.min(n - 1, 19)); tone(f, f, .16, 'triangle', .17); tone(f * 2, f * 2, .07, 'sine', .06); noise(.03, .05, 'highpass', 5000); },   // climbs with the chain
+  fire(n) { if (n < C.PUSHFROM) { noise(.12, .07, 'highpass', 3000, 1500); return; }
+    const k = Math.min(1, n / 14); noise(.5 + k * .9, .3 + k * .45, 'lowpass', 1400, 60, .7); tone(110, 30, .4 + k * .5, 'sine', .3 + k * .3); noise(.07, .25, 'highpass', 3500);
+    const f = noteOf(Math.min(n - 1, 19)); tone(f, f, .5, 'triangle', .12, .02); tone(f * 1.5, f * 1.5, .6, 'sine', .08, .05); },
+  short() { tone(170, 42, .5, 'sawtooth', .22); noise(.45, .35, 'lowpass', 900, 90); tone(60, 30, .5, 'sine', .4, .04); },
+  beat(d) { tone(64, 36, .12, 'sine', .16 + d * .2); },
+  over() { noise(1.6, .8, 'lowpass', 1100, 40, .7); tone(90, 24, 1.1, 'sine', .6); },
+};
+function vibrate(ms) { if (buzzOn) try { navigator.vibrate && navigator.vibrate(ms); } catch (_) {} }
+
+/* ---------- the screen: a tall play area, centred in whatever window there is ---------- */
+const cv = $('#cv'), g = cv.getContext('2d');
+const V = { dpr: 1, vw: 390, vh: 844, pw: 390, ph: 844, ox: 0, oy: 0, s: 1, H: 844, safeTop: 0 };
+const sideways = () => innerWidth > innerHeight && innerHeight <= 520;       // a phone held sideways (a desktop window is taller)
+function layout() {
+  const turned = sideways();
+  if (turned !== G.turned) { G.turned = turned; $('#turn').hidden = !turned;
+    if (turned) { dropChain(); evQ.length = 0; ptr = null; spaceDown = false; $('#turnNote').textContent = G.mode === 'play' && !G.paused ? 'Your run is on hold. It picks up the moment you turn back.' : 'SURGE is played tall.'; }
+    else if (G.mode === 'play') G.ease = .7; }
+  if (!turned) {       // sideways keeps the upright layout, so turning back changes nothing
+    const vw = Math.max(200, innerWidth), vh = Math.max(300, innerHeight);
+    let ph = vh, pw = Math.min(vw, ph * 9 / 16); if (ph > pw * 2.3) ph = pw * 2.3;
+    V.vw = vw; V.vh = vh; V.pw = pw; V.ph = ph; V.H = Math.round(W * ph / pw);
+    let st = 0; try { st = parseFloat(getComputedStyle($('#safe')).paddingTop) || 0; } catch (_) {}
+    V.safePx = st;
+    if (G.mode === 'title' && V.H !== G.H) newRun();
+  }
+  // a run keeps the sky height it started with; the picture scales to fit if the window changes under it
+  const s = Math.min(V.pw / W, V.ph / G.H); V.s = s; V.ox = (V.vw - W * s) / 2; V.oy = (V.vh - G.H * s) / 2;
+  V.safeTop = Math.max(0, ((V.safePx || 0) - V.oy) / s);
+  V.dpr = Math.min(3, window.devicePixelRatio || 1);
+  const dw = Math.round(V.vw * V.dpr), dh = Math.round(V.vh * V.dpr);
+  if (!turned && (cv.width !== dw || cv.height !== dh)) { cv.width = dw; cv.height = dh; }
+  const pb = $('#pauseBtn'); pb.style.left = Math.round(V.ox + W * s - 56) + 'px'; pb.style.top = Math.round(V.oy + 8 + V.safeTop * s) + 'px';
+}
+function toWorld(cx, cy) { return { x: (cx - V.ox) / V.s, y: (cy - V.oy) / V.s }; }
+function txt(s, x, y, size, col, align = 'center', disp = true) { g.font = (disp ? '' : '600 ') + size + 'px ' + (disp ? "Anton, Impact, 'Arial Black', sans-serif" : "Inter, system-ui, sans-serif"); g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y); }
+function hash(n) { n = Math.sin(n * 127.1) * 43758.5453; return n - Math.floor(n); }
+function jag(x0, y0, x1, y1, seed, amp = 7) {       // a crooked line that re-rolls a few times a second
+  const d = Math.hypot(x1 - x0, y1 - y0), n = Math.max(2, Math.round(d / 16)), nx = -(y1 - y0) / (d || 1), ny = (x1 - x0) / (d || 1);
+  g.beginPath(); g.moveTo(x0, y0);
+  for (let i = 1; i < n; i++) { const t = i / n, k = (hash(seed + i * 7.3) - .5) * 2 * amp; g.lineTo(x0 + (x1 - x0) * t + nx * k, y0 + (y1 - y0) * t + ny * k); }
+  g.lineTo(x1, y1);
+}
+function arc(x0, y0, x1, y1, seed, w, col = TOY, core = '#ffffff', a = 1) {
+  g.lineCap = g.lineJoin = 'round';
+  g.globalAlpha = .3 * a; g.strokeStyle = col; g.lineWidth = w * 3; jag(x0, y0, x1, y1, seed); g.stroke();
+  g.globalAlpha = a; g.strokeStyle = core; g.lineWidth = w; jag(x0, y0, x1, y1, seed); g.stroke(); g.globalAlpha = 1;
+}
+const LUMPS = Array.from({ length: 11 }, (_, i) => ({ x: i * 39 + (i % 2 ? 9 : -7), r: 27 + ((i * 37) % 15) }));
+const HOUSES = [[8, 34, 30], [44, 46, 44], [96, 30, 26], [132, 40, 58], [178, 52, 36], [236, 30, 28], [272, 44, 50], [322, 36, 32], [362, 26, 22]];   // x, width, height
+function draw() {
+  const t = G.time, H = G.H, gy = G.gy, danger = Math.max(0, Math.min(1, (cloudY - C.CMIN) / (gy - C.ROOF - C.CMIN)));
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#191922'); sky.addColorStop(1, '#22222d'); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  if (danger > .55) { g.fillStyle = `rgba(224,86,74,${(danger - .55) * .22})`; g.fillRect(0, 0, W, H); }
+
+  // the town
+  const lit = G.mode !== 'over' || G.overT < .25;
+  g.fillStyle = '#0d0d11'; g.fillRect(0, gy + 22, W, H - gy);
+  HOUSES.forEach(([x, w, h], i) => { g.fillStyle = '#0d0d11'; g.fillRect(x, gy + 24 - h, w, h + 4); g.beginPath(); g.moveTo(x - 3, gy + 24 - h); g.lineTo(x + w / 2, gy + 12 - h); g.lineTo(x + w + 3, gy + 24 - h); g.fill();
+    if (lit) { g.fillStyle = HOT; g.globalAlpha = .55 + .25 * hash(i + Math.floor(t * 2 + i) * (danger > .7 ? 1 : 0)); for (let k = 0; k < (w > 40 ? 2 : 1); k++) g.fillRect(x + 8 + k * 18, gy + 32 - h, 7, 8); g.globalAlpha = 1; } });
+
+  // the live chain, then the leader creeping toward what comes next
+  const flick = Math.floor(performance.now() / 55);
+  if (chain) {
+    for (let i = 1; i < chain.nodes.length; i++) { const a = chain.nodes[i - 1], b = chain.nodes[i]; arc(a.x, a.y, b.x, b.y, i * 31 + flick, 2.6); }
+    if (chain.next) { const p = Math.min(1, chain.p), h = chain.head, red = chain.next.kind === 'dud';
+      const x = h.x + (chain.next.x - h.x) * p, y = h.y + (chain.next.y - h.y) * p;
+      arc(h.x, h.y, x, y, 900 + flick, 1.8, red ? RED : TOY, red ? '#ffd9d2' : '#ffffff', .9);
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 3.2, 0, 6.283); g.fill(); }
+  }
+  // sparks
+  for (const o of orbs) {
+    const k = o.born < 1 ? 1 - Math.pow(1 - o.born, 3) : 1, pul = 1 + .06 * Math.sin(t * 2.4 + o.ph);
+    if (o.kind === 'dud') {
+      g.fillStyle = 'rgba(224,86,74,.13)'; g.beginPath(); g.arc(o.x, o.y, 24 * k, 0, 6.283); g.fill();
+      g.fillStyle = '#2a1719'; g.strokeStyle = RED; g.lineWidth = 2.5; g.beginPath();
+      for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 + o.ph, r = (i % 2 ? 9 : 17) * k * pul; g[i ? 'lineTo' : 'moveTo'](o.x + Math.cos(a) * r, o.y + Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = RED; g.beginPath(); g.arc(o.x, o.y, 4 * k, 0, 6.283); g.fill();
+    } else if (o.hit) {
+      g.fillStyle = 'rgba(111,183,255,.28)'; g.beginPath(); g.arc(o.x, o.y, 25, 0, 6.283); g.fill();
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(o.x, o.y, 12, 0, 6.283); g.fill();
+      g.strokeStyle = HOT; g.lineWidth = 2.5; g.beginPath(); g.arc(o.x, o.y, 17, 0, 6.283); g.stroke();
+    } else {
+      g.fillStyle = 'rgba(111,183,255,.12)'; g.beginPath(); g.arc(o.x, o.y, 23 * k, 0, 6.283); g.fill();
+      g.strokeStyle = TOY; g.lineWidth = 2; g.beginPath(); g.arc(o.x, o.y, 15 * k * pul, 0, 6.283); g.stroke();
+      g.fillStyle = TEXT; g.beginPath(); g.arc(o.x, o.y, 6.5 * k, 0, 6.283); g.fill();
+    }
+    if (useKeys && o === cur && !chain) { g.strokeStyle = TEXT; g.lineWidth = 1.5; g.setLineDash([5, 5]); g.beginPath(); g.arc(o.x, o.y, 26, 0, 6.283); g.stroke(); g.setLineDash([]); }
+  }
+  // a fired chain goes off spark by spark
+  for (const p of pops) { if (p.t < 0) { g.fillStyle = '#fff'; g.beginPath(); g.arc(p.x, p.y, 12, 0, 6.283); g.fill(); g.strokeStyle = HOT; g.lineWidth = 2.5; g.beginPath(); g.arc(p.x, p.y, 17, 0, 6.283); g.stroke(); }
+    else { const k = p.t / .3; g.globalAlpha = 1 - k; g.strokeStyle = '#fff'; g.lineWidth = 3 * (1 - k) + 1; g.beginPath(); g.arc(p.x, p.y, 14 + k * (p.big ? 46 : 26), 0, 6.283); g.stroke(); g.globalAlpha = 1; } }
+  for (const b of bolts) { const a = Math.min(1, b.t / .18); arc(b.x0, b.y0, b.x1, b.y1, b.seed + flick * 3, b.w, b.red ? RED : TOY, b.red ? '#ffd9d2' : '#fff', a); if (!b.red) arc(b.x0, b.y0, b.x1 + 24, b.y1, b.seed + 99 + flick * 3, b.w * .4, TOY, '#fff', a * .7); }
+  for (const p of parts) { g.globalAlpha = Math.max(0, p.t / p.l); g.fillStyle = p.c; g.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); } g.globalAlpha = 1;
+
+  // the storm
+  const cg = g.createLinearGradient(0, cloudY - 220, 0, cloudY); cg.addColorStop(0, '#0f0f14'); cg.addColorStop(1, danger > .55 ? '#3a2c33' : '#30303b');
+  g.fillStyle = cg; g.beginPath(); g.rect(0, -10, W, Math.max(0, cloudY - 14 + 10));
+  for (const [i, l] of LUMPS.entries()) { const cy = cloudY - l.r + 8 + Math.sin(t * .8 + i * 1.7) * 2.5; g.moveTo(l.x + l.r, cy); g.arc(l.x, cy, l.r, 0, 6.283); }
+  g.fill();
+  if (G.flash > 0) { g.fillStyle = `rgba(190,220,255,${G.flash * .55})`; g.beginPath(); g.rect(0, -10, W, Math.max(0, cloudY - 4)); g.fill(); }
+  const fl = hash(Math.floor(t * 9)); if (fl > .93 && G.mode !== 'over') { g.fillStyle = 'rgba(190,220,255,.07)'; g.fillRect(0, 0, W, Math.max(0, cloudY - 20)); }
+
+  // score, in the storm
+  const hy = 34 + V.safeTop;
+  if (G.mode !== 'title') {
+    txt(G.score.toLocaleString('en-US'), W / 2, hy + 6, 34, TEXT);
+    if (mult > 1) txt('×' + mult, W / 2, hy + 40, 18, HOT);
+    if (chain) { const h = chain.head, big = Math.min(46, 22 + chain.n * 1.6); const ny = h.y - 34 < cloudY + 20 ? h.y + 38 : h.y - 34; txt(String(chain.n), Math.max(24, Math.min(W - 24, h.x)), ny, big, chain.n >= C.STREAK ? HOT : TEXT); }
+  }
+  for (const f of floats) { g.globalAlpha = Math.min(1, f.t * 2); txt(f.s, f.x, f.y, f.size, f.col); } g.globalAlpha = 1;
+  if (G.redFlash > 0) { g.fillStyle = `rgba(224,86,74,${G.redFlash * .3})`; g.fillRect(0, 0, W, H); }
+  if (G.flash > 0) { g.fillStyle = `rgba(255,255,255,${G.flash * .1})`; g.fillRect(0, 0, W, H); }
+  if (G.mode === 'over') { g.fillStyle = `rgba(13,13,17,${Math.min(.6, G.overT * .9)})`; g.fillRect(0, 0, W, H); }
+}
+function render() {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = INK; g.fillRect(0, 0, cv.width, cv.height);
+  const s = V.s * V.dpr, sx = G.shake ? (Math.random() - .5) * G.shake : 0, sy = G.shake ? (Math.random() - .5) * G.shake : 0;
+  g.save(); g.beginPath(); g.rect(V.ox * V.dpr, V.oy * V.dpr, W * s, G.H * s); g.clip();
+  g.setTransform(s, 0, 0, s, (V.ox + sx * V.s) * V.dpr, (V.oy + sy * V.s) * V.dpr);
+  draw(); g.restore();
+  if (V.ox > 2) { g.setTransform(1, 0, 0, 1, 0, 0); g.strokeStyle = '#2a2a31'; g.lineWidth = Math.max(1, V.dpr); g.strokeRect(V.ox * V.dpr - .5, V.oy * V.dpr - 2, W * s + 1, G.H * s + 4); }
+}
+
+/* ---------- input: one press, one release. Both are queued, so a press shorter than a frame still counts ---------- */
+const live = () => G.mode === 'play' && !G.paused && !G.turned;
+const stage = $('#stage'); let ptr = null, spaceDown = false;
+stage.addEventListener('pointerdown', e => {
+  audioOn(); e.preventDefault(); if (!live() || ptr !== null) return;
+  ptr = e.pointerId; try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+  useKeys = false; const p = toWorld(e.clientX, e.clientY); evQ.push({ t: 'down', x: p.x, y: p.y });
+});
+function pointerUp(e) { if (e.pointerId !== ptr) return; ptr = null; evQ.push({ t: 'up' }); }
+stage.addEventListener('pointerup', pointerUp); stage.addEventListener('pointercancel', pointerUp);
+stage.addEventListener('contextmenu', e => e.preventDefault());
+function moveCur(dx, dy) {
+  useKeys = true; const from = cur || { x: W / 2, y: G.gy - 80 }; let best = null, bs = 1e9;
+  for (const o of orbs) { if (o === cur || o.kind === 'dud') continue; const ax = o.x - from.x, ay = o.y - from.y, along = ax * dx + ay * dy, across = Math.abs(ax * dy - ay * dx); if (along < 6) continue; const sc = along + across * 2.2; if (sc < bs) { bs = sc; best = o; } }
+  if (best) cur = best; else if (!cur) cur = nearestOrb(from.x, from.y, 1e9, o => o.kind !== 'dud');
+}
+addEventListener('keydown', e => {
+  audioOn();
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (G.mode === 'play' && !G.turned) togglePause(); return; }
+  if (e.code === 'KeyF') { goFullscreen(); return; }
+  if (e.code === 'KeyR' && (G.mode === 'over' || G.mode === 'play') && !G.paused) { startGame(); return; }
+  if ((e.code === 'Space' || e.code === 'Enter') && G.mode === 'over' && G.overT > .5 && !e.repeat) { e.preventDefault(); startGame(); return; }
+  if (!live()) return;
+  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] }[e.code];
+  if (d) { e.preventDefault(); if (!chain) moveCur(d[0], d[1]); return; }
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (e.repeat || spaceDown) return; spaceDown = true; useKeys = true;
+    if (!cur) moveCur(0, -1); if (cur) evQ.push({ t: 'down', x: cur.x, y: cur.y }); }
+});
+addEventListener('keyup', e => { if ((e.code === 'Space' || e.code === 'Enter') && spaceDown) { spaceDown = false; evQ.push({ t: 'up' }); } });
+addEventListener('resize', layout); addEventListener('orientationchange', layout);
+addEventListener('blur', () => { if (chain && live()) { ptr = null; spaceDown = false; evQ.push({ t: 'up' }); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && live()) togglePause(); });
+
+/* ---------- cards ---------- */
+function show(id) { for (const k of ['title', 'pause', 'over']) $('#' + k).hidden = k !== id; $('#pauseBtn').hidden = !(G.mode === 'play' && !G.paused); }
+function startGame() { G.paused = false; G.mode = 'play'; ptr = null; spaceDown = false; newRun(); layout(); show(null); }
+function gameOver() {
+  dropChain(); G.mode = 'over'; G.overT = 0; G.shake = 16; G.redFlash = .8; SFX.over(); vibrate(160);
+  for (const [x, w, h] of HOUSES) { bolts.push({ x0: x + w / 2, y0: cloudY - 20, x1: x + w / 2, y1: G.gy + 10 - h, t: .5 + Math.random() * .3, w: 5, seed: (Math.random() * 1e6) | 0 }); }
+  if (G.score > G.best) { G.best = G.score; lsSet('bb_lab_surge_best', String(G.best)); }
+  $('#finalScore').textContent = G.score.toLocaleString('en-US'); $('#finalBest').textContent = G.best.toLocaleString('en-US');
+  $('#finalExtra').textContent = String(Z.longest); $('#finalTime').textContent = Math.round(G.time) + ' s';
+  show('over'); $('#againBtn').focus();
+}
+function togglePause() { G.paused = !G.paused; if (G.paused) dropChain(); evQ.length = 0; ptr = null; spaceDown = false; show(G.paused ? 'pause' : null); if (G.paused) $('#resumeBtn').focus(); }
+function toTitle() { G.paused = false; G.mode = 'title'; newRun(); layout(); $('#bestTitle').textContent = G.best.toLocaleString('en-US'); show('title'); }
+$('#playBtn').addEventListener('click', () => { audioOn(); startGame(); });
+$('#againBtn').addEventListener('click', () => { audioOn(); startGame(); });
+$('#menuBtn').addEventListener('click', toTitle);
+$('#quitBtn').addEventListener('click', toTitle);
+$('#resumeBtn').addEventListener('click', () => { if (G.paused) togglePause(); });
+$('#pauseBtn').addEventListener('click', () => { if (G.mode === 'play' && !G.paused) togglePause(); });
+function updateBtns() { $('#soundBtn').textContent = muted ? 'Sound off' : 'Sound on'; $('#buzzBtn').textContent = buzzOn ? 'Vibration on' : 'Vibration off'; }
+$('#soundBtn').addEventListener('click', () => { muted = !muted; lsSet('bb_lab_muted', muted ? '1' : '0'); updateBtns(); });
+$('#buzzBtn').addEventListener('click', () => { buzzOn = !buzzOn; lsSet('bb_lab_buzz', buzzOn ? '1' : '0'); updateBtns(); vibrate(20); });
+updateBtns();
+
+/* fullscreen, held upright where the browser allows it */
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const iOSDev = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const homeApp = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+function fsNote(msg) { for (const p of document.querySelectorAll('.fsnote')) { p.textContent = msg; p.hidden = !msg; } }
+function refreshFs() { for (const b of document.querySelectorAll('.fsBtn')) b.textContent = fsEl() ? 'Exit fullscreen' : 'Fullscreen'; }
+async function goFullscreen() {
+  audioOn();
+  try {
+    if (fsEl()) { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    if (iOSDev) return;
+    const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) throw new Error('none');
+    await req.call(el, { navigationUI: 'hide' }); fsNote('');
+    try { await screen.orientation.lock('portrait'); } catch (_) {}
+  } catch (_) { fsNote('This viewer won’t go fullscreen. It plays fine without it.'); }
+}
+for (const b of document.querySelectorAll('.fsBtn')) b.addEventListener('click', goFullscreen);
+document.addEventListener('fullscreenchange', () => { refreshFs(); layout(); });
+document.addEventListener('webkitfullscreenchange', () => { refreshFs(); layout(); });
+if (iOSDev) { for (const b of document.querySelectorAll('.fsBtn')) b.hidden = true;
+  if (!homeApp) fsNote('For full screen on iPhone or iPad: tap Share, then Add to Home Screen, and play from that icon.'); }
+else if (!fsOK) for (const b of document.querySelectorAll('.fsBtn')) b.hidden = true;
+refreshFs();
+for (const id of ['title', 'pause', 'over', 'turn']) $('#' + id).addEventListener('pointerdown', e => e.stopPropagation());
+$('#bestTitle').textContent = G.best.toLocaleString('en-US');
+
+/* ---------- boot & main loop: whole 1/120 s steps, whatever the screen's rate ---------- */
+layout(); newRun(); layout();
+let acc = 0, last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  if (!G.paused && !G.turned) { acc += dt; let n = 0; while (acc >= STEP && n < 12) { update(STEP); acc -= STEP; n++; } if (n >= 12) acc = 0; }
+  if (!G.turned) render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* test hook for the headless bots (tools/lab-surge-bots.js) */
+window.__LAB = { G, V, C, STEP, W, update, render, layout, startGame, toTitle, togglePause, interval, pushOf,
+  press(x, y) { evQ.push({ t: 'down', x, y }); }, release() { evQ.push({ t: 'up' }); },
+  seed(n) { rs = (n % 2147483646) + 1; }, get orbs() { return orbs; }, get chain() { return chain; }, get cloudY() { return cloudY; }, get mult() { return mult; }, get Z() { return Z; } };
+</script>

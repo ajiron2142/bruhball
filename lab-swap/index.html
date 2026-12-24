@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bruhball">
+<meta name="theme-color" content="#15151a">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>Bruhball Lab: SWAP</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap">
+<style>
+/* LAB PROTOTYPE: SWAP. Not pinball. You cannot move; tap a chaser to trade places with it. Self-contained: one page,
+   own code, nothing read from core. Card styles are the core table's (via lab-inside), so the menus match. Plays in
+   landscape or portrait: the field is cut to the screen's shape when a run starts and turned if the phone turns. */
+:root{
+  --ink:#15151a; --panel:#2a2a31; --line:#4a4a55; --text:#f1f0ec; --muted:#b9b8c2; --toy:#6fb7ff; --hot:#e0b84a;
+  --display:'Anton', Impact, 'Arial Black', sans-serif; --ui:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:hidden}
+#stage{position:fixed;inset:0;background:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#cv{display:block;width:100%;height:100%}
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  padding-block:calc(env(safe-area-inset-top,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 16px);
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));
+  font-family:var(--ui);touch-action:manipulation;overflow-y:auto;box-sizing:border-box;background:rgba(16,16,20,.78)}
+.brand{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--toy);font-weight:600}
+.brand h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(48px,12vw,92px);line-height:.95;letter-spacing:.02em;color:var(--text)}
+.brand p{margin:0;font-size:15px;color:var(--muted);max-width:34ch;text-wrap:balance;line-height:1.4}
+.card{width:100%;max-width:420px;box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-family:var(--display);font-weight:400;font-size:30px;letter-spacing:.02em;text-wrap:balance}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1 1 auto;font-family:var(--ui);font-weight:600;font-size:16px;color:#16161a;background:var(--text);border:0;border-radius:8px;min-height:46px;padding:8px 14px;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.btn:active{transform:translateY(1px)}
+.btn.dim{background:#3a3a44;color:var(--text);font-weight:400;font-size:15px;min-height:42px}
+.btn:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.help{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.35;color:var(--muted)}
+.help b{color:var(--text);font-weight:600}
+.stat{display:flex;justify-content:space-between;font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat span:last-child{color:var(--text);font-weight:600}
+.note{font-size:13px;color:var(--muted);margin:0;text-wrap:pretty}
+.keys{font-size:12px;color:#8d8c97}
+@media (hover:none){ .keys{display:none} }
+@media (orientation:landscape) and (max-height:520px){
+  .overlay{flex-direction:row;gap:24px;align-items:center}
+  .brand{flex:1 1 0;max-width:300px}
+  .brand h1{font-size:clamp(40px,12vh,64px)}
+  .card{max-height:calc(100dvh - 24px);overflow-y:auto;padding:12px;gap:9px;max-width:400px}
+  .help li.more{display:none}
+  .btn{min-height:40px;font-size:15px;padding:6px 12px}
+  .card h2{font-size:24px}
+}
+[hidden]{display:none!important}
+.btn.alt{background:var(--toy);color:#16161a}
+.sect{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin:2px 0 -4px}
+a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.grid .btn{min-width:0;font-size:15px;min-height:40px;padding:6px 4px}
+@media (orientation:landscape) and (max-height:520px){
+  .card{gap:7px;padding:10px 12px}
+  .help{font-size:13px;gap:3px}
+  .stat{font-size:15px}
+  .card .btn{min-height:38px;font-size:17px;padding:4px 10px}
+  .grid .btn,.card a.btn{min-height:32px;font-size:13px;padding:3px 4px}
+  .sect{font-size:11px;margin:0 0 -3px}
+  .card .note{font-size:11px;line-height:1.25;margin:0}
+  .keys{display:none}
+}
+#pauseBtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:rgba(42,42,49,.72);color:var(--text);font:600 18px var(--ui);cursor:pointer;touch-action:manipulation}
+#probe{position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);visibility:hidden}
+</style>
+
+<div id="stage"><canvas id="cv" aria-label="Bruhball lab prototype: SWAP"></canvas></div>
+<button id="pauseBtn" type="button" aria-label="Pause" hidden>II</button>
+<div id="probe"></div>
+
+<div class="overlay" id="title">
+  <div class="brand">
+    <div class="eyebrow">Lab · new game</div>
+    <h1>SWAP</h1>
+    <p>You can’t move. Tap a chaser to trade places with it.</p>
+  </div>
+  <div class="card">
+    <ul class="help">
+      <li><b>Tap a chaser:</b> you are where it was, and it stands where you were.</li>
+      <li><b>Chasers that touch each other crash.</b> Make them.</li>
+    </ul>
+    <div class="stat"><span>Best</span><span id="bestTitle">0</span></div>
+    <div class="row"><button class="btn" id="playBtn" type="button">Play</button>
+    <button class="btn alt fsBtn" id="fsTitle" type="button">Fullscreen</button></div>
+    <p class="note fsnote" hidden></p>
+    <div class="row"><a class="btn dim" href="../index.html">All tables</a></div>
+    <div class="keys">Mouse: click a chaser. Keys: arrows or WASD swap that way, Space swaps with the farthest, P pauses, F goes fullscreen.</div>
+  </div>
+</div>
+
+<div class="overlay" id="pause" hidden>
+  <div class="card">
+    <h2>Paused</h2>
+    <div class="row"><button class="btn" id="resumeBtn" type="button">Resume</button>
+    <button class="btn alt fsBtn" id="fsPause" type="button">Fullscreen</button></div>
+    <p class="note fsnote" hidden></p>
+    <div class="sect">Settings</div>
+    <div class="grid"><button class="btn dim" id="soundBtn" type="button">Sound on</button></div>
+    <div class="row"><button class="btn dim" id="quitBtn" type="button">Quit to menu</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="over" hidden>
+  <div class="card">
+    <h2 id="overHead">CAUGHT</h2>
+    <div class="stat"><span>Score</span><span id="finalScore">0</span></div>
+    <div class="stat"><span>Biggest pile-up</span><span id="finalPile">0</span></div>
+    <div class="stat"><span>Lasted</span><span id="finalTime">0 s</span></div>
+    <div class="stat"><span>Best</span><span id="finalBest">0</span></div>
+    <div class="row"><button class="btn" id="againBtn" type="button">Run it back</button>
+    <button class="btn dim" id="menuBtn" type="button">Menu</button></div>
+  </div>
+</div>
+
+<script id="sim">
+/* ---------- the game itself: no screen, no sound, no clock. tools/lab-swap-bots.js runs this same block ---------- */
+const TUNE = {
+  area: 900000,            // field size in world units squared; its shape follows the screen
+  cd: .5,                  // seconds before you can swap again
+  grace: .22,              // seconds you can't be hit right after a swap
+  stun: .6,                // seconds the one you swapped with stands dazed where you were
+  chainWin: 1.2,          // a kill within this long of the last one extends the pile-up
+  wreckLife: 4.2, wreckR: 24,
+  blastR: 180, fuse: .42,
+  runSp: 82, runSpMax: 172, runRamp: .6, turn: 2.7,
+  dashSp: 480, dashT: .78, aimT: .7, restT: .35,
+  bombSp: 60, heavySp: 54,
+  spawn0: 1.5, spawnMin: .36, spawnRamp: .009,
+  ringEvery: 15, ringN0: 4,
+  first: [0, 26, 1e9, 1e9], // when each kind first shows up: runner, dasher; bomb and heavy are switched off (one rule only)
+  calmT: 42, calmSp: .5, calmGap: 2.4, calmGrace: .9,   // opening: speed x calmSp and gaps x calmGap at 0 s, easing to x1 by calmT
+  maxEn: 44,
+};
+const RAD = [20, 19, 27, 31];
+function makeSim(seed, aspect) {
+  const asp = Math.max(.45, Math.min(2.3, aspect || 2));
+  const W = Math.round(Math.sqrt(TUNE.area * asp)), H = Math.round(TUNE.area / W);
+  const S = { W, H, t: 0, rs: (seed >>> 0) || 1, score: 0, chain: 0, chainT: 0, bestChain: 0, kills: 0, swaps: 0, over: false, killer: null,
+    p: { x: W / 2, y: H / 2, r: 21, cd: 0, grace: 0 }, en: [], wr: [], ev: [], q: null,
+    nextSpawn: 2.4, nextRing: 24, seen: [false, false, false, false], id: 1 };
+  const u0 = srand(S); for (let i = 0; i < 2; i++) { const e = spawn(S, 0, u0 + i * .42 + srand(S) * .12); e.x += Math.cos(e.a) * 50; e.y += Math.sin(e.a) * 50; }   // two already on their way in
+  S.ev.length = 0; return S;
+}
+function srand(S) { let a = (S.rs = (S.rs + 0x6D2B79F5) >>> 0); a = Math.imul(a ^ (a >>> 15), a | 1); a ^= a + Math.imul(a ^ (a >>> 7), a | 61); return ((a ^ (a >>> 14)) >>> 0) / 4294967296; }
+function inField(S, e) { return e.x > 12 && e.y > 12 && e.x < S.W - 12 && e.y < S.H - 12; }
+function edgePoint(S, u) {   // a point just outside the field, u in 0..1 around its edge
+  const W = S.W, H = S.H, per = 2 * (W + H); let d = ((u % 1) + 1) % 1 * per, m = 34;
+  if (d < W) return [d, -m]; d -= W; if (d < H) return [W + m, d]; d -= H; if (d < W) return [W - d, H + m]; d -= W; return [-m, H - d];
+}
+function spawn(S, type, u) {
+  const [x, y] = edgePoint(S, u), p = S.p, a = Math.atan2(p.y - y, p.x - x);
+  const e = { id: S.id++, type, x, y, a, r: RAD[type], stun: 0, alive: true, fuse: 0, st: 0, stT: 0, k: .88 + srand(S) * .24, was: 0 };
+  if (type === 1) { e.st = 2; e.stT = TUNE.dashT; }
+  S.en.push(e); if (!S.seen[type]) { S.seen[type] = true; S.ev.push({ k: 'new', type, x, y }); }
+  return e;
+}
+function pickType(S) {
+  const t = S.t, F = TUNE.first;
+  for (let k = 3; k >= 1; k--) if (t >= F[k] && !S.seen[k]) return k;
+  const r = srand(S);
+  const pd = t < F[1] ? 0 : Math.min(.24, .12 + (t - F[1]) * .002), pb = t < F[2] ? 0 : Math.min(.13, .08 + (t - F[2]) * .001), ph = t < F[3] ? 0 : Math.min(.1, .05 + (t - F[3]) * .0008);
+  return r < pd ? 1 : r < pd + pb ? 2 : r < pd + pb + ph ? 3 : 0;
+}
+function kill(S, e, why) {
+  if (!e.alive) return; e.alive = false; S.kills++; S.chain++; S.chainT = TUNE.chainWin; if (S.chain > S.bestChain) S.bestChain = S.chain;
+  const pts = 10 * S.chain; S.score += pts; S.ev.push({ k: 'kill', type: e.type, x: e.x, y: e.y, chain: S.chain, pts, why });
+}
+function prime(S, e, f) { if (e.alive && e.fuse <= 0) { e.fuse = f || TUNE.fuse; S.ev.push({ k: 'prime', x: e.x, y: e.y }); } }
+function die(S, by, x, y) { if (S.over) return; S.over = true; S.killer = { by, x, y }; S.ev.push({ k: 'die', by, x, y }); }
+function blast(S, e) {
+  const R = TUNE.blastR, p = S.p; kill(S, e, 'blast'); S.ev.push({ k: 'blast', x: e.x, y: e.y, R });
+  for (const o of S.en) { if (!o.alive) continue; const d = Math.hypot(o.x - e.x, o.y - e.y); if (d > R + o.r * .4) continue; if (o.type === 2) prime(S, o, .2); else kill(S, o, 'blast'); }
+  S.wr = S.wr.filter(w => Math.hypot(w.x - e.x, w.y - e.y) > R);
+  if (p.grace <= 0 && Math.hypot(p.x - e.x, p.y - e.y) < R - 8) die(S, 'blast', e.x, e.y);
+}
+// who a tap at (x, y) means: the nearest chaser on the field. A tap nearer to yourself than to any chaser means nobody.
+function pickTarget(S, x, y) {
+  let best = null, bd = Math.hypot(S.p.x - x, S.p.y - y) - 8;
+  for (const e of S.en) { if (!e.alive || !inField(S, e)) continue; const d = Math.hypot(e.x - x, e.y - y) - e.r; if (d < bd) { bd = d; best = e; } }
+  return best;
+}
+function doSwap(S, e) {
+  const p = S.p, px = p.x, py = p.y; p.x = e.x; p.y = e.y; e.x = px; e.y = py;
+  e.stun = TUNE.stun; e.was = TUNE.stun; if (e.type === 1) { e.st = 0; e.stT = TUNE.aimT * .6; }
+  p.cd = TUNE.cd; p.grace = TUNE.grace + (TUNE.calmGrace - TUNE.grace) * Math.max(0, 1 - S.t / TUNE.calmT); S.swaps++; S.chain = 0; S.chainT = 0;   // a pile-up is what one swap caused
+  S.ev.push({ k: 'swap', x0: px, y0: py, x1: p.x, y1: p.y, type: e.type, id: e.id });
+}
+// a tap. During the short wait after a swap it is kept and used the moment the wait ends.
+function swap(S, x, y) {
+  if (S.over) return false;
+  if (S.p.cd > 0) { S.q = { x, y, t: .3 }; return false; }
+  const e = pickTarget(S, x, y); if (!e) { S.ev.push({ k: 'miss', x, y }); return false; }
+  doSwap(S, e); return true;
+}
+function step(S, dt) {
+  if (S.over) return;
+  const p = S.p, T = TUNE, t = (S.t += dt);
+  if (p.cd > 0) p.cd -= dt; if (p.grace > 0) p.grace -= dt;
+  if (S.q) { S.q.t -= dt; if (p.cd <= 0) { const q = S.q; S.q = null; swap(S, q.x, q.y); } else if (S.q.t <= 0) S.q = null; }
+  if (S.chainT > 0 && (S.chainT -= dt) <= 0) { S.ev.push({ k: 'chainEnd', n: S.chain }); S.chain = 0; }
+  // arrivals
+  if ((S.nextSpawn -= dt) <= 0 && S.en.length < T.maxEn) { spawn(S, pickType(S), srand(S)); S.nextSpawn = Math.max(T.spawnMin, T.spawn0 - t * T.spawnRamp) * (.7 + srand(S) * .6) * (T.calmGap + (1 - T.calmGap) * Math.min(1, t / T.calmT)); }
+  if ((S.nextRing -= dt) <= 0) { const n = Math.min(11, T.ringN0 + Math.floor(t / 28)), u0 = srand(S); for (let i = 0; i < n && S.en.length < T.maxEn + 8; i++) spawn(S, 0, u0 + i / n); S.nextRing = T.ringEvery; S.ev.push({ k: 'ring', n }); }
+  // movement
+  const calm = Math.min(1, t / T.calmT);   // the first seconds are slower and sparser, then today's pace
+  const rs = Math.min(T.runSpMax, T.runSp + t * T.runRamp) * (T.calmSp + (1 - T.calmSp) * calm);
+  for (const e of S.en) {
+    if (e.was > 0) e.was -= dt;
+    if (e.fuse > 0) { if ((e.fuse -= dt) <= 0) blast(S, e); continue; }
+    if (e.stun > 0) { e.stun -= dt; continue; }
+    const want = Math.atan2(p.y - e.y, p.x - e.x);
+    if (e.type === 1) {
+      e.stT -= dt;
+      if (e.st === 0) { e.a = want; if (e.stT <= 0) { e.st = 2; e.stT = T.dashT; S.ev.push({ k: 'dash', x: e.x, y: e.y }); } }
+      else if (e.st === 2) { e.x += Math.cos(e.a) * T.dashSp * dt; e.y += Math.sin(e.a) * T.dashSp * dt;
+        if (e.stT <= 0 || ((e.x < -40 || e.y < -40 || e.x > S.W + 40 || e.y > S.H + 40) && e.stT < T.dashT - .2)) { e.st = 1; e.stT = T.restT; } }
+      else if (e.stT <= 0) { e.st = 0; e.stT = T.aimT; }
+      continue;
+    }
+    let da = want - e.a; da = Math.atan2(Math.sin(da), Math.cos(da));
+    const mt = T.turn * dt * (e.type === 0 ? 1 : .7); e.a += Math.max(-mt, Math.min(mt, da));
+    const sp = (e.type === 0 ? rs * e.k : e.type === 2 ? T.bombSp : T.heavySp) * (.4 + .6 * Math.max(0, Math.cos(da)));
+    e.x += Math.cos(e.a) * sp * dt; e.y += Math.sin(e.a) * sp * dt;
+  }
+  // wrecks
+  for (const w of S.wr) w.life -= dt; if (S.wr.length && S.wr[0].life <= 0) S.wr = S.wr.filter(w => w.life > 0);
+  // chaser against chaser
+  const en = S.en, n = en.length;
+  for (let i = 0; i < n; i++) { const a = en[i]; if (!a.alive || !inField(S, a)) continue;
+    for (let j = i + 1; j < n; j++) { const b = en[j]; if (!a.alive) break; if (!b.alive || !inField(S, b)) continue;
+      const dx = a.x - b.x, dy = a.y - b.y, rr = (a.r + b.r) * .92; if (dx * dx + dy * dy > rr * rr) continue;
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      if (a.type === 3 && b.type === 3) { kill(S, a, 'crash'); kill(S, b, 'crash'); S.wr.push({ x: mx, y: my, r: T.wreckR * 1.3, life: T.wreckLife }); }
+      else if (a.type === 3 || b.type === 3) { const o = a.type === 3 ? b : a; if (o.type === 2) prime(S, o); else kill(S, o, 'crush'); }
+      else if (a.type === 2 || b.type === 2) { for (const o of [a, b]) if (o.type === 2) prime(S, o); else kill(S, o, 'crash'); }
+      else { kill(S, a, 'crash'); kill(S, b, 'crash'); S.wr.push({ x: mx, y: my, r: T.wreckR, life: T.wreckLife }); }
+    } }
+  // chaser against wreck
+  for (const w of S.wr) for (const e of en) { if (!e.alive) continue; const rr = e.r + w.r * .8; const dx = e.x - w.x, dy = e.y - w.y; if (dx * dx + dy * dy > rr * rr) continue;
+    if (e.type === 3) w.life = 0; else if (e.type === 2) prime(S, e); else kill(S, e, 'wreck'); }
+  // chaser against you
+  if (p.grace <= 0) for (const e of en) { if (!e.alive || e.stun > 0) continue; const rr = (p.r + e.r) * .8, dx = e.x - p.x, dy = e.y - p.y; if (dx * dx + dy * dy < rr * rr) { die(S, e.type, e.x, e.y); S.killer.id = e.id; break; } }
+  let dead = false; for (const e of en) if (!e.alive) { dead = true; break; } if (dead) S.en = en.filter(e => e.alive);
+}
+</script>
+<script id="draw">
+/* ---------- drawing and effects: needs only a 2D context, so the bot tool can save frames with it ---------- */
+const COL = { ink: '#15151a', floor: '#1a1a20', dot: '#26262e', line: '#33333c', you: '#ffd978', hot: '#e0b84a', run: '#6fb7ff', dash: '#ff7d6e', bomb: '#d58cff', heavy: '#d9d7d0', wreck: '#5b5b68', text: '#f1f0ec' };
+const DISPLAY = "'Anton', Impact, 'Arial Black', sans-serif";
+// the field fills the screen; if the phone is turned mid-run the field is drawn turned too, so it still fills
+function makeView(S, cw, ch, dpr, safeTop) {
+  const rot = (S.W > S.H * 1.15 && ch > cw * 1.15) || (S.H > S.W * 1.15 && cw > ch * 1.15);
+  const sc = rot ? Math.min(cw / S.H, ch / S.W) : Math.min(cw / S.W, ch / S.H);
+  return { cw, ch, dpr, rot, sc, safeTop: safeTop || 0 };
+}
+function toWorld(V, S, sx, sy) { const dx = (sx - V.cw / 2) / V.sc, dy = (sy - V.ch / 2) / V.sc; return V.rot ? [S.W / 2 - dy, S.H / 2 + dx] : [S.W / 2 + dx, S.H / 2 + dy]; }
+function makeFx() { return { parts: [], floats: [], trails: [], rings: [], shake: 0, seed: 7, big: 0, bigN: 0, dead: 0 }; }
+function fxRand(fx) { return (fx.seed = (fx.seed * 16807) % 2147483647) / 2147483647; }
+function fxBurst(fx, x, y, n, col, sp) { for (let i = 0; i < n && fx.parts.length < 260; i++) { const a = fxRand(fx) * 6.283, s = sp * (.35 + fxRand(fx)); fx.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: .35 + fxRand(fx) * .35, c: col }); } }
+function fxFeed(fx, evs, S) {
+  for (const e of evs) {
+    if (e.k === 'swap') { fx.trails.push({ x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1, t: 1 }); fx.rings.push({ x: e.x1, y: e.y1, t: 1, c: COL.you, R: 70 }); fx.rings.push({ x: e.x0, y: e.y0, t: 1, c: COL.you, R: 44 }); }
+    else if (e.k === 'kill') { fxBurst(fx, e.x, e.y, 9, e.type === 1 ? COL.dash : e.type === 2 ? COL.bomb : e.type === 3 ? COL.heavy : COL.run, 230); fx.shake = Math.min(14, fx.shake + 2 + e.chain * .5);
+      if (e.chain >= 2) { fx.floats.push({ x: e.x, y: e.y - 26, t: 1, s: '×' + e.chain, size: Math.min(64, 26 + e.chain * 3), c: e.chain >= 5 ? COL.you : COL.text }); if (fx.floats.length > 10) fx.floats.shift(); }
+      if (e.chain >= 4) { fx.big = 1; fx.bigN = e.chain; } }
+    else if (e.k === 'blast') { fx.rings.push({ x: e.x, y: e.y, t: 1, c: COL.bomb, R: e.R, fill: true }); fx.shake = 16; fxBurst(fx, e.x, e.y, 26, COL.bomb, 420); }
+    else if (e.k === 'miss') fx.rings.push({ x: e.x, y: e.y, t: .6, c: COL.line, R: 30 });
+    else if (e.k === 'die') { fx.dead = 1e-6; fx.shake = 18; fxBurst(fx, S.p.x, S.p.y, 34, COL.you, 380); fx.rings.push({ x: S.p.x, y: S.p.y, t: 1, c: COL.dash, R: 150 }); }
+  }
+}
+function fxStep(fx, dt) {
+  for (const p of fx.parts) { p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - 3 * dt; p.vy *= 1 - 3 * dt; } if (fx.parts.length && fx.parts.some(p => p.t <= 0)) fx.parts = fx.parts.filter(p => p.t > 0);
+  for (const f of fx.floats) { f.t -= dt * 1.25; f.y -= 34 * dt; } fx.floats = fx.floats.filter(f => f.t > 0);
+  for (const t of fx.trails) t.t -= dt * 3.4; fx.trails = fx.trails.filter(t => t.t > 0);
+  for (const r of fx.rings) r.t -= dt * 2.6; fx.rings = fx.rings.filter(r => r.t > 0);
+  fx.shake *= Math.max(0, 1 - 9 * dt); if (fx.big > 0) fx.big -= dt * .9; if (fx.dead > 0) fx.dead += dt;
+}
+function draw(g, S, V, fx, now) {
+  const W = S.W, H = S.H, p = S.p, TAU = 6.2832;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = COL.ink; g.fillRect(0, 0, V.cw, V.ch);
+  g.translate(V.cw / 2 + (fxRand(fx) - .5) * fx.shake * V.dpr, V.ch / 2 + (fxRand(fx) - .5) * fx.shake * V.dpr); if (V.rot) g.rotate(-Math.PI / 2); g.scale(V.sc, V.sc); g.translate(-W / 2, -H / 2);
+  // floor
+  g.fillStyle = COL.floor; g.beginPath(); g.roundRect(0, 0, W, H, 26); g.fill();
+  g.fillStyle = COL.dot; const st = 90, ox = (W % st) / 2 + st / 2, oy = (H % st) / 2 + st / 2; for (let x = ox; x < W; x += st) for (let y = oy; y < H; y += st) g.fillRect(x - 2, y - 2, 4, 4);
+  // the running pile-up count, big and quiet behind everything
+  if (fx.big > 0 && !V.rot) { g.globalAlpha = Math.min(1, fx.big * 1.6) * .11; g.fillStyle = COL.you; g.font = '400 ' + Math.round(Math.min(W, H) * .46) + 'px ' + DISPLAY; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('×' + fx.bigN, W / 2, H / 2 + Math.min(W, H) * .03); g.globalAlpha = 1; }
+  // wrecks
+  for (const w of S.wr) { g.globalAlpha = Math.min(1, w.life / .8); g.strokeStyle = COL.wreck; g.lineWidth = 10; g.lineCap = 'round'; const k = w.x * .37 + w.y * .11;
+    for (let i = 0; i < 4; i++) { const a = k + i * 1.63, r0 = w.r * (.25 + .12 * i), r1 = w.r * (1 - .1 * i); g.beginPath(); g.moveTo(w.x + Math.cos(a) * r0 - Math.sin(a) * 6, w.y + Math.sin(a) * r0 + Math.cos(a) * 6); g.lineTo(w.x + Math.cos(a + .5) * r1, w.y + Math.sin(a + .5) * r1); g.stroke(); }
+    g.fillStyle = COL.wreck; g.beginPath(); g.arc(w.x, w.y, w.r * .46, 0, TAU); g.fill(); } g.globalAlpha = 1;
+  // where you just were and where you are now
+  for (const t of fx.trails) { const gr = g.createLinearGradient(t.x0, t.y0, t.x1, t.y1); gr.addColorStop(0, 'rgba(255,217,120,0)'); gr.addColorStop(1, 'rgba(255,217,120,' + (t.t * .85).toFixed(3) + ')'); g.strokeStyle = gr; g.lineWidth = 6 + 22 * t.t; g.lineCap = 'round'; g.beginPath(); g.moveTo(t.x0, t.y0); g.lineTo(t.x1, t.y1); g.stroke(); }
+  for (const r of fx.rings) { const k = 1 - r.t; g.globalAlpha = r.t * (r.fill ? .5 : .9); g.strokeStyle = r.c; g.lineWidth = 5; g.beginPath(); g.arc(r.x, r.y, r.fill ? r.R * (.6 + .4 * k) : 20 + r.R * k, 0, TAU); if (r.fill) { g.fillStyle = r.c; g.fill(); } else g.stroke(); } g.globalAlpha = 1;
+  // chasers: every one of them looks at you
+  for (const e of S.en) { if (!e.alive) continue; const la = Math.atan2(p.y - e.y, p.x - e.x), dazed = e.stun > 0;
+    let x = e.x, y = e.y;
+    if (e.type === 1) { const aim = e.st === 0 && !dazed, k = aim ? 1 - Math.max(0, e.stT) / TUNE.aimT : 0; if (aim) { x += Math.sin(now * 70 + e.id) * 2.5 * k; y += Math.cos(now * 63 + e.id) * 2.5 * k; }
+      if (e.st === 2 && !dazed) { g.strokeStyle = 'rgba(255,125,110,.35)'; g.lineWidth = e.r * 1.1; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - Math.cos(e.a) * 70, y - Math.sin(e.a) * 70); g.lineTo(x, y); g.stroke(); }
+      g.save(); g.translate(x, y); g.rotate(e.a); g.scale(1 + .28 * k, 1 - .16 * k); g.fillStyle = COL.dash; g.beginPath(); g.moveTo(e.r * 1.35, 0); g.lineTo(-e.r * .9, e.r * .95); g.lineTo(-e.r * .5, 0); g.lineTo(-e.r * .9, -e.r * .95); g.closePath(); g.fill(); g.restore(); }
+    else if (e.type === 3) { g.fillStyle = COL.heavy; g.beginPath(); g.roundRect(x - e.r * .9, y - e.r * .9, e.r * 1.8, e.r * 1.8, 8); g.fill(); }
+    else { g.fillStyle = e.type === 2 ? COL.bomb : COL.run; g.beginPath(); g.arc(x, y, e.r * (e.fuse > 0 ? 1 + .25 * Math.sin(now * 50) : 1), 0, TAU); g.fill(); }
+    if (e.type !== 1) { const er = e.r * .42, ex = x + (dazed ? 0 : Math.cos(la) * e.r * .36), ey = y + (dazed ? 0 : Math.sin(la) * e.r * .36); g.fillStyle = '#f6f8fb'; g.beginPath(); g.arc(ex, ey, er, 0, TAU); g.fill();
+      g.fillStyle = COL.ink; g.beginPath(); g.arc(ex + (dazed ? 0 : Math.cos(la) * er * .4), ey + (dazed ? 0 : Math.sin(la) * er * .4), er * (dazed ? .28 : .5), 0, TAU); g.fill(); }
+    if (e.was > 0) { g.globalAlpha = Math.min(1, e.was / TUNE.stun + .15); g.strokeStyle = COL.you; g.lineWidth = 4; g.beginPath(); g.arc(x, y, e.r + 9, 0, TAU); g.stroke(); g.globalAlpha = 1; }
+  }
+  // you
+  if (!S.over) { const ready = p.cd <= 0, pr = p.r;
+    const hg = g.createRadialGradient(p.x, p.y, pr * .6, p.x, p.y, pr * 3.4); hg.addColorStop(0, 'rgba(255,217,120,' + (ready ? .34 : .14) + ')'); hg.addColorStop(1, 'rgba(255,217,120,0)'); g.fillStyle = hg; g.beginPath(); g.arc(p.x, p.y, pr * 3.4, 0, TAU); g.fill();
+    g.fillStyle = ready ? COL.you : '#a8915a'; g.beginPath(); g.arc(p.x, p.y, pr, 0, TAU); g.fill(); g.fillStyle = ready ? '#fff6dc' : '#c9b27a'; g.beginPath(); g.arc(p.x, p.y, pr * .48, 0, TAU); g.fill(); }
+  else if (S.killer) { const k = S.killer; g.strokeStyle = COL.dash; g.lineWidth = 5; g.beginPath(); g.arc(k.x, k.y, 44 + 6 * Math.sin(now * 9), 0, TAU); g.stroke(); }
+  for (const q of fx.parts) { g.globalAlpha = Math.min(1, q.t * 3); g.fillStyle = q.c; g.fillRect(q.x - 4, q.y - 4, 8, 8); } g.globalAlpha = 1;
+  // text is always drawn upright, in screen space
+  g.setTransform(1, 0, 0, 1, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const scr = (wx, wy) => { const dx = (wx - W / 2) * V.sc, dy = (wy - H / 2) * V.sc; return V.rot ? [V.cw / 2 + dy, V.ch / 2 - dx] : [V.cw / 2 + dx, V.ch / 2 + dy]; };
+  for (const f of fx.floats) { const [fx0, fy0] = scr(f.x, f.y); g.globalAlpha = Math.min(1, f.t * 2.2); g.fillStyle = f.c; g.font = '400 ' + Math.round(f.size * V.sc * (1 + .25 * Math.max(0, f.t - .8) * 5)) + 'px ' + DISPLAY; g.fillText(f.s, fx0, fy0 - (V.rot ? (1 - f.t) * 20 * V.sc : 0)); } g.globalAlpha = 1;
+  g.textBaseline = 'top'; g.fillStyle = COL.text; g.font = '400 ' + Math.round(30 * V.dpr) + 'px ' + DISPLAY; g.fillText(S.score.toLocaleString('en-US'), V.cw / 2, (V.safeTop + 10) * V.dpr);
+}
+</script>
+<script id="ui">
+/* ---------- the page: input, sound, cards, main loop ---------- */
+const $ = q => document.querySelector(q);
+function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+const BEST = 'bruhball-lab-swap-best';
+const G = { mode: 'title', paused: false, best: +(lsGet(BEST) || 0) || 0, slow: 0, overT: 0, runs: 0 };
+let S = makeSim(1, innerWidth / innerHeight), fx = makeFx(), V = null;
+
+/* sound: plain synth, started from a tap, through a limiter */
+let AC = null, master = null, noiseBuf = null, muted = lsGet('bruhball-muted') === '1';
+function audioOn() {
+  if (!AC) { try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = .5;
+    const limit = AC.createDynamicsCompressor(); limit.threshold.value = -8; limit.ratio.value = 12; limit.attack.value = .002; limit.release.value = .1;
+    master.connect(limit); limit.connect(AC.destination);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const ch = noiseBuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+  } catch (_) { AC = null; } }
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+function tone(f0, f1, dur, type, vol, delay = 0) {
+  if (!AC || muted) return; try { const t = AC.currentTime + delay;
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02); } catch (_) { }
+}
+function noise(dur, vol, type, f0, f1 = f0, q = 1) {
+  if (!AC || muted) return; try { const t = AC.currentTime;
+  const s = AC.createBufferSource(); s.buffer = noiseBuf; const f = AC.createBiquadFilter(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+  const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .02); } catch (_) { }
+}
+const PENT = [0, 2, 4, 7, 9];
+let voices = 0;   // kills this frame, so a big pile-up doesn't stack twenty notes at once
+function sfx(evs) {
+  voices = 0;
+  for (const e of evs) {
+    if (e.k === 'swap') { const d = Math.hypot(e.x1 - e.x0, e.y1 - e.y0), f = 380 + Math.min(500, d * .5); tone(f, f * 1.9, .09, 'triangle', .22); tone(f * .5, f * .5, .12, 'sine', .16); noise(.05, .1, 'highpass', 3000); }
+    else if (e.k === 'kill') { if (voices++ < 3) { const n = e.chain - 1, f = 262 * Math.pow(2, (PENT[n % 5] + 12 * Math.min(3, Math.floor(n / 5))) / 12); tone(f, f, .22, 'triangle', .18); tone(f * 2, f * 2, .1, 'sine', .06); noise(.06, .14, 'lowpass', 900, 200); }
+      if (e.chain >= 4) G.slow = .09; try { if (e.chain >= 3 && navigator.vibrate) navigator.vibrate(12); } catch (_) {} }
+    else if (e.k === 'dash') noise(.16, .1, 'bandpass', 700, 2600, 2);
+    else if (e.k === 'miss') tone(150, 110, .07, 'sine', .14);
+    else if (e.k === 'blast') { tone(110, 40, .4, 'sine', .5); noise(.4, .3, 'lowpass', 1800, 120); }
+    else if (e.k === 'die') { tone(440, 70, .6, 'sawtooth', .1); noise(.5, .22, 'lowpass', 1500, 150); try { navigator.vibrate && navigator.vibrate(80); } catch (_) {} }
+  }
+}
+
+/* canvas & sizing */
+const cv = $('#cv'), g = cv.getContext('2d', { alpha: false });
+let dpr = 1;
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.max(1, Math.round(innerWidth * dpr)); cv.height = Math.max(1, Math.round(innerHeight * dpr));
+  let top = 0; try { top = parseFloat(getComputedStyle($('#probe')).paddingTop) || 0; } catch (_) {}
+  if (G.mode === 'title') S = makeSim(1, innerWidth / innerHeight);   // nothing at stake yet: recut the field to the new shape
+  V = makeView(S, cv.width, cv.height, dpr, top);
+}
+addEventListener('resize', resize);
+
+/* input: every press is kept until the next step uses it, so the shortest tap still counts */
+const taps = [];
+$('#stage').addEventListener('pointerdown', e => {
+  audioOn(); if (G.mode !== 'play' || G.paused) return; e.preventDefault();
+  const w = toWorld(V, S, e.clientX * dpr, e.clientY * dpr); taps.push(w);
+});
+function keyPick(dx, dy) {   // keyboard: the chaser most in that direction; with no direction, the farthest one
+  let best = null, bs = -1e9; const p = S.p;
+  for (const e of S.en) { if (!e.alive || !inField(S, e)) continue; const ex = e.x - p.x, ey = e.y - p.y, d = Math.hypot(ex, ey) || 1; let s;
+    if (dx || dy) { const c = (ex * dx + ey * dy) / d; if (c < .35) continue; s = c * 600 + Math.min(d, 500) * .3; } else s = d;
+    if (s > bs) { bs = s; best = e; } }
+  if (best) taps.push([best.x, best.y]);
+}
+const DIRS = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
+addEventListener('keydown', e => {
+  if (e.code === 'KeyF') { goFullscreen(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (G.mode === 'play') togglePause(); return; }
+  if (e.repeat) return;
+  if (G.mode !== 'play') { if ((e.code === 'Enter' || e.code === 'Space') && (G.mode === 'title' || (G.mode === 'over' && G.overT > .3))) { e.preventDefault(); startGame(); } return; }
+  if (G.paused) return;
+  const d = DIRS[e.code]; if (d) { let [dx, dy] = d; if (V.rot) [dx, dy] = [-dy, dx]; keyPick(dx, dy); e.preventDefault(); }
+  else if (e.code === 'Space') { keyPick(0, 0); e.preventDefault(); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play' && !G.paused) togglePause(); });
+
+/* cards */
+const fmt = n => Math.round(n).toLocaleString('en-US');
+function show(id) { for (const k of ['title', 'pause', 'over']) $('#' + k).hidden = k !== id; $('#pauseBtn').hidden = !(G.mode === 'play' && !G.paused); }
+function startGame() {
+  audioOn(); G.runs++; S = makeSim((Date.now() ^ (G.runs * 2654435761)) >>> 0, innerWidth / innerHeight); fx = makeFx(); taps.length = 0;
+  G.mode = 'play'; G.paused = false; G.slow = 0; G.overT = 0; resize(); show(null);
+}
+function togglePause() { if (G.mode !== 'play') return; G.paused = !G.paused; show(G.paused ? 'pause' : null); if (!G.paused) last = performance.now(); }
+function toTitle() { G.mode = 'title'; G.paused = false; $('#bestTitle').textContent = fmt(G.best); resize(); fx = makeFx(); show('title'); }
+function gameOver() {
+  G.mode = 'over'; const isBest = S.score > G.best; if (isBest) { G.best = S.score; lsSet(BEST, String(G.best)); }
+  $('#overHead').textContent = isBest && S.score > 0 ? 'NEW BEST' : 'CAUGHT';
+  $('#finalScore').textContent = fmt(S.score); $('#finalPile').textContent = S.bestChain; $('#finalTime').textContent = Math.round(S.t) + ' s'; $('#finalBest').textContent = fmt(G.best);
+  show('over'); try { $('#againBtn').focus(); } catch (_) {}
+}
+function updateBtns() { $('#soundBtn').textContent = muted ? 'Sound off' : 'Sound on'; }
+$('#playBtn').addEventListener('click', startGame); $('#againBtn').addEventListener('click', startGame);
+$('#resumeBtn').addEventListener('click', togglePause); $('#pauseBtn').addEventListener('click', togglePause);
+$('#quitBtn').addEventListener('click', toTitle); $('#menuBtn').addEventListener('click', toTitle);
+$('#soundBtn').addEventListener('click', () => { muted = !muted; lsSet('bruhball-muted', muted ? '1' : '0'); updateBtns(); });
+updateBtns();
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const iOSDev = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const homeApp = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+function fsNote(msg) { for (const p of document.querySelectorAll('.fsnote')) { p.textContent = msg; p.hidden = !msg; } }
+function refreshFs() { for (const b of document.querySelectorAll('.fsBtn')) b.textContent = fsEl() ? 'Exit fullscreen' : 'Fullscreen'; }
+async function goFullscreen() {
+  audioOn();
+  try {
+    if (fsEl()) { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    if (iOSDev) return;
+    const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) throw new Error('none');
+    await req.call(el, { navigationUI: 'hide' }); fsNote('');
+  } catch (_) { fsNote('This viewer won’t go fullscreen. Open the page in your browser for that.'); }
+}
+for (const b of document.querySelectorAll('.fsBtn')) b.addEventListener('click', goFullscreen);
+document.addEventListener('fullscreenchange', () => { refreshFs(); resize(); });
+document.addEventListener('webkitfullscreenchange', () => { refreshFs(); resize(); });
+if (iOSDev) { for (const b of document.querySelectorAll('.fsBtn')) b.hidden = true;
+  let framed = true; try { framed = window.self !== window.top; } catch (_) {}
+  if (!framed && !homeApp) fsNote('For full screen on iPad or iPhone: tap Share, then Add to Home Screen, and play from that icon.'); }
+else if (!fsOK) for (const b of document.querySelectorAll('.fsBtn')) b.hidden = true;
+refreshFs();
+for (const id of ['title', 'pause', 'over']) $('#' + id).addEventListener('pointerdown', e => e.stopPropagation());
+$('#bestTitle').textContent = fmt(G.best);
+
+/* main loop: the game in whole 1/60 s steps whatever the screen's rate; a big pile-up runs slow for a blink */
+const STEP = 1 / 60;
+let acc = 0, last = performance.now(), clock = 0;
+function tick(dt) {   // one step of everything; also what the smoke test drives
+  if (G.mode === 'play' && !G.paused) {
+    for (const t of taps) swap(S, t[0], t[1]); taps.length = 0;
+    step(S, dt); const evs = S.ev.splice(0); fxFeed(fx, evs, S); sfx(evs); fxStep(fx, dt);
+    if (S.over) { G.overT += dt; if (G.overT > .75) gameOver(); }
+  } else if (G.mode === 'title') {   // the title shows the game playing itself out behind the card: chasers closing on a dot that never moves
+    step(S, dt); S.ev.length = 0; if (S.over || S.t > 30) S = makeSim((S.rs % 1000) + 2, innerWidth / innerHeight), V = makeView(S, cv.width, cv.height, dpr, V.safeTop);
+  } else if (G.mode === 'over') { G.overT += dt; fxStep(fx, dt); }
+}
+function frame(now) {
+  let dt = Math.min(.1, (now - last) / 1000); last = now; clock += dt;
+  if (G.slow > 0) { G.slow -= dt; dt *= .3; }
+  acc += dt; let n = 0; while (acc >= STEP && n++ < 5) { tick(STEP); acc -= STEP; } if (n > 5) acc = 0;
+  draw(g, S, V, fx, clock);
+  requestAnimationFrame(frame);
+}
+resize(); show('title');
+window.__LAB = { G, get S() { return S; }, get fx() { return fx; }, get V() { return V; }, taps, tick, startGame, togglePause, toTitle, render() { draw(g, S, V, fx, clock); }, cv, STEP };
+requestAnimationFrame(frame);
+</script>

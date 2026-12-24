@@ -115,7 +115,7 @@ if (args[0] === 'fan') { fan(args[1], args[2]); return; }
 if (args[0] === '--child') { const R = play(args[1], +args[2], args[3], +args[4]); console.log('\u0001' + JSON.stringify(R)); return; }
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : d; };
 const secs = +opt('--secs', 180), out = opt('--out', path.join(require('os').tmpdir(), 'bruhball-lab-frames')), seed = +opt('--seed', 7);
-const names = args.length ? args : ['inside'];   // the pinball lab pages (Bolt and Stave have their own harnesses: tools/lab-bolt-bots.js, tools/lab-stave-sim.js)
+const names = args.length ? args : ['inside'];   // the pinball lab pages (the others have their own harnesses, e.g. tools/lab-surge-bots.js)
 let bad = 0;
 for (const n of names) {
   const r = cp.spawnSync(process.execPath, [__filename, '--child', n, secs, out, seed], { encoding: 'utf8', maxBuffer: 1 << 26 });
