@@ -85,7 +85,7 @@ function autopilot(o = {}) {
     if (!p.gnd) { if (p.slam || p.air < .15 || aimed === w) return null; if (best === 0 && at(t) > 1 && tt > .15) return true; return null; }
     if (best === 0) return null; const f = at(t); if (f > best + .2 && tt < .5 && (f < best + .75 || best >= 2)) { wait = .1; aimed = w; return true; } return null; };
 }
-return { id: 'strength', name: 'SPEED IS STRENGTH', tag: 'Smash what matches your colour. Go too slow and you sink.', help: ['<b>Tap</b> to jump. <b>Tap in the air</b> to slam down.', '<b>Your own colour</b> makes you much faster. Softer ones just break.', '<b>Harder than you</b> stops you cold.'], keys: 'Space jumps and slams.',
+return { id: 'strength', name: 'SPEED IS STRENGTH', tag: 'Smash what matches your color. Go too slow and you sink.', help: ['<b>Tap</b> to jump. <b>Tap in the air</b> to slam down.', '<b>Your own color</b> makes you much faster. Softer ones just break.', '<b>Harder ones</b> cost half your speed.'], keys: 'Space jumps and slams.',
   pal: { sky0: '#ff9e6d', sky1: '#ffd9a0', sun: '#fff0c9', far0: '#f7b98a', far1: '#e98f7a', body: '#3a7bd5', deep: '#2b5fb0', hi: '#9fd0ff', hud: '#ffd23f' }, bestIsDistance: true,
   make, press, step, draw, fx: fxOn, sound, autopilot, power, T, GAIN, NEED, BH, BW, score: K.metres, fmt: n => n.toLocaleString('en-US') + ' m', hud: S => K.metres(S).toLocaleString('en-US') + ' m', stats: S => [['Blocks smashed', S.broke], ['Top speed', Math.round(S.top / 10) + ' km/h']] };
 })();
