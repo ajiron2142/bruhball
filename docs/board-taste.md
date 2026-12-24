@@ -13,6 +13,7 @@ Written from Rebel's own words. Each round adds what they liked and disliked.
 - AI does the trajectory and statistics work, but numbers alone don't make a board fun.
 - Works from the phone.
 - A simple game whose loop is what makes it fun and special; be super creative with the loop itself, not just the layout (2026-12-23).
+- Keep only the strongest ideas, push them past what games usually do, and build them playable to try; fun and creativity over everything else (2026-12-24).
 
 ## Dislikes
 - Boards that feel samey: two orbits, two ramps, a scoop, pops, top lanes.
@@ -39,4 +40,12 @@ Stills only, no build yet. Each one changes what you do over and over, not just 
 - Architect: the table starts almost empty; after each drain you place one piece you earned. Risk: placing pieces on a phone could slow the pace.
 - Par: one goal at a time and every flip counts; under par is a birdie. Risk: saving flips near the drain may feel bad.
 - Echo: your last ball returns as a ghost; hit the same shots in order and beat it to each. Risk: pinball chaos makes repeating a run feel unfair.
+- Rebel's reactions (2026-12-24): keep only the strongest, push them much further, make them playable.
+
+## Lab, round 1 (2026-12-24)
+Playable, in the main menu's Lab row. Turf and Par were cut (Turf pays out on luck; Par limits the fun part).
+- Looper (from Echo): 8 loops of 16 s; every ball you played replays its loop with you, solid, ringing the same bells.
+- Freeze (from Architect): press both sides while the ball is in the air and it becomes a bumper; nearby bumpers link into chains.
+- Inside (new): open the core and dive into the table inside it; a drain kicks you back out one level.
+- Cut after a look: Let It Ride (pot doubles on bumpers, catch to bank): too close to a bank-and-multiplier, scores swung wildly.
 - Rebel's reactions: pending.
