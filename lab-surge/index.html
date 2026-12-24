@@ -72,19 +72,12 @@ a.btn{text-decoration:none;display:flex;align-items:center;justify-content:cente
   .card .note{font-size:11px;line-height:1.25;margin:0}
   .keys{display:none}
 }
-/* SURGE is played upright. The play area is a tall canvas centred in the window; on a phone held sideways a card asks for a turn. */
+/* SURGE is played tall. The play area is a tall canvas scaled to fit whatever box the page gets, so it always plays; a wide box only shows a small hint. */
 #stage{display:flex;align-items:center;justify-content:center}
 #pauseBtn{position:fixed;width:48px;height:48px;border:0;border-radius:10px;background:rgba(42,42,49,.72);color:var(--text);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation}
 #pauseBtn i{display:block;width:5px;height:18px;background:var(--text);border-radius:1px}
 #pauseBtn:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-#turn{z-index:5;background:var(--ink);gap:20px}
-.phone{width:44px;height:78px;border:3px solid var(--text);border-radius:9px;box-sizing:border-box;transform:rotate(-90deg);animation:upright 2.4s ease-in-out infinite}
-@keyframes upright{0%,25%{transform:rotate(-90deg)}60%,100%{transform:rotate(0)}}
-@media (prefers-reduced-motion:reduce){.phone{animation:none;transform:none}}
-#turn h2{margin:0;font-family:var(--display);font-weight:400;font-size:28px;letter-spacing:.02em}
-#turn p{margin:0;font-size:14px;color:var(--muted)}
-#turn .col{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
-#turn .btn{flex:0 0 auto;margin-top:4px}
+#tallHint{position:fixed;left:max(12px, env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 10px);max-width:24vw;white-space:normal;margin:0;font-size:12px;color:var(--muted);pointer-events:none}
 </style>
 
 <div id="stage"><canvas id="cv" aria-label="Bruhball lab prototype: SURGE"></canvas></div>
@@ -138,14 +131,7 @@ a.btn{text-decoration:none;display:flex;align-items:center;justify-content:cente
   </div>
 </div>
 
-<div class="overlay" id="turn" hidden>
-  <div class="phone" aria-hidden="true"></div>
-  <div class="col">
-    <h2>Turn your phone upright</h2>
-    <p id="turnNote">SURGE is played tall.</p>
-    <a class="btn dim" href="../index.html">All tables</a>
-  </div>
-</div>
+<p id="tallHint" hidden>Plays best with your phone upright</p>
 
 <script>
 'use strict';
@@ -179,7 +165,7 @@ const interval = n => Math.max(C.IVMIN, C.IV0 * Math.pow(C.IVK, n - 1));
 const pushOf = n => n < C.PUSHFROM ? 0 : C.PUSH * Math.pow(n - C.PUSHFROM + 1, C.PUSHPOW);
 
 /* ---------- state ---------- */
-const G = { mode: 'title', paused: false, turned: false, score: 0, best: +(lsGet('bb_lab_surge_best') || 0), time: 0, H: 844, gy: 774, ease: 0, overT: 0, shake: 0, flash: 0, redFlash: 0 };
+const G = { mode: 'title', paused: false, score: 0, best: +(lsGet('bb_lab_surge_best') || 0), time: 0, H: 844, gy: 774, ease: 0, overT: 0, shake: 0, flash: 0, redFlash: 0 };
 let rs = 12345; const frand = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
 let orbs = [], chain = null, cloudY = C.START, push = 0, mult = 1, spT = 0, cur = null, useKeys = false;
 let parts = [], floats = [], bolts = [], pops = [];
@@ -228,7 +214,7 @@ function arrive() {
   pickNext();
 }
 function release() { if (chain) discharge(false); }
-function dropChain() {      // the phone was turned or the game paused mid-hold: put the chain back, no harm done
+function dropChain() {      // the game was paused mid-hold: put the chain back, no harm done
   if (!chain) return; for (const o of chain.nodes) o.hit = false; chain = null;
 }
 function discharge(auto) {
@@ -340,27 +326,22 @@ function vibrate(ms) { if (buzzOn) try { navigator.vibrate && navigator.vibrate(
 /* ---------- the screen: a tall play area, centred in whatever window there is ---------- */
 const cv = $('#cv'), g = cv.getContext('2d');
 const V = { dpr: 1, vw: 390, vh: 844, pw: 390, ph: 844, ox: 0, oy: 0, s: 1, H: 844, safeTop: 0 };
-const sideways = () => innerWidth > innerHeight && innerHeight <= 520;       // a phone held sideways (a desktop window is taller)
-function layout() {
-  const turned = sideways();
-  if (turned !== G.turned) { G.turned = turned; $('#turn').hidden = !turned;
-    if (turned) { dropChain(); evQ.length = 0; ptr = null; spaceDown = false; $('#turnNote').textContent = G.mode === 'play' && !G.paused ? 'Your run is on hold. It picks up the moment you turn back.' : 'SURGE is played tall.'; }
-    else if (G.mode === 'play') G.ease = .7; }
-  if (!turned) {       // sideways keeps the upright layout, so turning back changes nothing
-    const vw = Math.max(200, innerWidth), vh = Math.max(300, innerHeight);
-    let ph = vh, pw = Math.min(vw, ph * 9 / 16); if (ph > pw * 2.3) ph = pw * 2.3;
-    V.vw = vw; V.vh = vh; V.pw = pw; V.ph = ph; V.H = Math.round(W * ph / pw);
-    let st = 0; try { st = parseFloat(getComputedStyle($('#safe')).paddingTop) || 0; } catch (_) {}
-    V.safePx = st;
-    if (G.mode === 'title' && V.H !== G.H) newRun();
-  }
-  // a run keeps the sky height it started with; the picture scales to fit if the window changes under it
+const touchDev = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+function layout() {        // the tall play area, scaled to fit any box: upright, sideways, short or wide
+  const vw = Math.max(200, innerWidth), vh = Math.max(200, innerHeight);
+  let ph = vh, pw = Math.min(vw, ph * 9 / 16); if (ph > pw * 2.3) ph = pw * 2.3;
+  V.vw = vw; V.vh = vh; V.pw = pw; V.ph = ph; V.H = Math.round(W * ph / pw);
+  let st = 0; try { st = parseFloat(getComputedStyle($('#safe')).paddingTop) || 0; } catch (_) {}
+  V.safePx = st;
+  if (G.mode === 'title' && V.H !== G.H) newRun();
+  // a run keeps the sky height it started with; the picture scales to fit if the box changes under it
   const s = Math.min(V.pw / W, V.ph / G.H); V.s = s; V.ox = (V.vw - W * s) / 2; V.oy = (V.vh - G.H * s) / 2;
   V.safeTop = Math.max(0, ((V.safePx || 0) - V.oy) / s);
   V.dpr = Math.min(3, window.devicePixelRatio || 1);
   const dw = Math.round(V.vw * V.dpr), dh = Math.round(V.vh * V.dpr);
-  if (!turned && (cv.width !== dw || cv.height !== dh)) { cv.width = dw; cv.height = dh; }
+  if (cv.width !== dw || cv.height !== dh) { cv.width = dw; cv.height = dh; }
   const pb = $('#pauseBtn'); pb.style.left = Math.round(V.ox + W * s - 56) + 'px'; pb.style.top = Math.round(V.oy + 8 + V.safeTop * s) + 'px';
+  $('#tallHint').hidden = !(vw >= vh * 1.2 && touchDev);        // a phone held wide: a hint, never a wall
 }
 function toWorld(cx, cy) { return { x: (cx - V.ox) / V.s, y: (cy - V.oy) / V.s }; }
 function txt(s, x, y, size, col, align = 'center', disp = true) { g.font = (disp ? '' : '600 ') + size + 'px ' + (disp ? "Anton, Impact, 'Arial Black', sans-serif" : "Inter, system-ui, sans-serif"); g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(s, x, y); }
@@ -453,7 +434,7 @@ function render() {
 }
 
 /* ---------- input: one press, one release. Both are queued, so a press shorter than a frame still counts ---------- */
-const live = () => G.mode === 'play' && !G.paused && !G.turned;
+const live = () => G.mode === 'play' && !G.paused;
 const stage = $('#stage'); let ptr = null, spaceDown = false;
 stage.addEventListener('pointerdown', e => {
   audioOn(); e.preventDefault(); if (!live() || ptr !== null) return;
@@ -470,7 +451,7 @@ function moveCur(dx, dy) {
 }
 addEventListener('keydown', e => {
   audioOn();
-  if (e.code === 'KeyP' || e.code === 'Escape') { if (G.mode === 'play' && !G.turned) togglePause(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (G.mode === 'play') togglePause(); return; }
   if (e.code === 'KeyF') { goFullscreen(); return; }
   if (e.code === 'KeyR' && (G.mode === 'over' || G.mode === 'play') && !G.paused) { startGame(); return; }
   if ((e.code === 'Space' || e.code === 'Enter') && G.mode === 'over' && G.overT > .5 && !e.repeat) { e.preventDefault(); startGame(); return; }
@@ -534,7 +515,7 @@ if (iOSDev) { for (const b of document.querySelectorAll('.fsBtn')) b.hidden = tr
   if (!homeApp) fsNote('For full screen on iPhone or iPad: tap Share, then Add to Home Screen, and play from that icon.'); }
 else if (!fsOK) for (const b of document.querySelectorAll('.fsBtn')) b.hidden = true;
 refreshFs();
-for (const id of ['title', 'pause', 'over', 'turn']) $('#' + id).addEventListener('pointerdown', e => e.stopPropagation());
+for (const id of ['title', 'pause', 'over']) $('#' + id).addEventListener('pointerdown', e => e.stopPropagation());
 $('#bestTitle').textContent = G.best.toLocaleString('en-US');
 
 /* ---------- boot & main loop: whole 1/120 s steps, whatever the screen's rate ---------- */
@@ -542,8 +523,8 @@ layout(); newRun(); layout();
 let acc = 0, last = performance.now();
 function frame(now) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
-  if (!G.paused && !G.turned) { acc += dt; let n = 0; while (acc >= STEP && n < 12) { update(STEP); acc -= STEP; n++; } if (n >= 12) acc = 0; }
-  if (!G.turned) render();
+  if (!G.paused) { acc += dt; let n = 0; while (acc >= STEP && n < 12) { update(STEP); acc -= STEP; n++; } if (n >= 12) acc = 0; }
+  render();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

@@ -36,24 +36,23 @@ const out = opt('--out', path.join(require('os').tmpdir(), 'surge-frames')); fs.
 
 if (args[0] === 'layout') {
   let bad = 0; const say = (ok, s) => { console.log((ok ? 'ok   ' : 'FAIL ') + s); if (!ok) bad++; };
-  for (const [w, h] of [[390, 844], [844, 390], [1280, 720]]) {
-    const T = boot(w, h), V = T.V, turned = w > h && h <= 520;
-    say(T.G.turned === turned && T.els['#turn'].hidden === !turned, `${w}x${h}: turn card ${T.G.turned ? 'shown' : 'hidden'}`);
-    if (!turned) { const pw = 390 * V.s, ph = T.G.H * V.s;
-      say(pw <= w + .5 && ph <= h + .5 && V.ox >= -.5 && V.oy >= -.5 && ph / pw > 1.5, `${w}x${h}: play area ${pw.toFixed(0)}x${ph.toFixed(0)} at ${V.ox.toFixed(0)},${V.oy.toFixed(0)}, sky ${T.G.H} tall, upright`);
-      const pb = T.els['#pauseBtn'].style; say(parseFloat(pb.left) + 48 <= V.ox + pw + 1 && parseFloat(pb.left) >= V.ox, `${w}x${h}: pause button inside the play area (${pb.left}, ${pb.top})`);
-      png(T, path.join(out, `surge-title-${w}x${h}.png`)); T.seed(5); T.startGame(); for (let k = 0; k < 120 * 3; k++) T.update(T.STEP);
-      const o = T.orbs.find(o => o.kind !== 'dud'); T.press(o.x, o.y); for (let k = 0; k < 120 * 1.1; k++) T.update(T.STEP); png(T, path.join(out, `surge-play-${w}x${h}.png`)); }
+  // the tall play area always fits whatever box it gets: no card, no blocked play
+  for (const [w, h] of [[390, 844], [844, 390], [1280, 720], [1000, 300]]) {
+    const T = boot(w, h), V = T.V, wide = w >= h * 1.2, pw = 390 * V.s, ph = T.G.H * V.s;
+    say(pw <= w + .5 && ph <= h + .5 && V.ox >= -.5 && V.oy >= -.5 && ph / pw > 1.5, `${w}x${h}: play area ${pw.toFixed(0)}x${ph.toFixed(0)} at ${V.ox.toFixed(0)},${V.oy.toFixed(0)}, sky ${T.G.H} tall, upright`);
+    const pb = T.els['#pauseBtn'].style; say(parseFloat(pb.left) + 48 <= V.ox + pw + 1 && parseFloat(pb.left) >= V.ox, `${w}x${h}: pause button inside the play area (${pb.left}, ${pb.top})`);
+    png(T, path.join(out, `surge-title-${w}x${h}.png`)); T.seed(5); T.startGame(); for (let k = 0; k < 120 * 3; k++) T.update(T.STEP);
+    say(T.G.mode === 'play' && T.G.time > 2.9, `${w}x${h}: the run plays`);
+    const o = T.orbs.find(o => o.kind !== 'dud'); T.press(o.x, o.y); for (let k = 0; k < 120 * 1.1; k++) T.update(T.STEP); png(T, path.join(out, `surge-play-${w}x${h}.png`));
   }
-  // a turn in the middle of a hold: nothing lost, nothing moves while sideways, the same sky on the way back
+  // the box changes in the middle of a hold: the chain stays held, the run keeps going, the picture refits
   const T = boot(390, 844); T.seed(9); T.startGame(); for (let k = 0; k < 600; k++) T.update(T.STEP);
   const o = T.orbs.find(o => o.kind !== 'dud'); T.press(o.x, o.y); for (let k = 0; k < 30; k++) T.update(T.STEP);
-  const before = { n: T.orbs.length, sc: T.G.score, y: T.cloudY, H: T.G.H, t: T.G.time, held: !!T.chain };
-  global.innerWidth = 844; global.innerHeight = 390; T.fire('resize');
-  say(before.held && T.G.turned && !T.chain && !T.els['#turn'].hidden && T.orbs.every(o => !o.hit), 'turned sideways mid-hold: card up, chain put back unharmed');
-  global.innerWidth = 390; global.innerHeight = 844; T.fire('resize');
-  say(!T.G.turned && T.els['#turn'].hidden && T.G.mode === 'play' && T.orbs.length === before.n && T.G.score === before.sc && T.cloudY === before.y && T.G.H === before.H && T.G.time === before.t, 'turned back: same run, same sparks, same storm, no reload');
-  const y0 = T.cloudY; for (let k = 0; k < 12; k++) T.update(T.STEP); say(T.cloudY - y0 < .5, `eases back in (storm moved ${(T.cloudY - y0).toFixed(2)} px in the first 0.1 s)`);
+  const before = { n: T.orbs.length, sc: T.G.score, H: T.G.H, t: T.G.time, held: !!T.chain };
+  global.innerWidth = 844; global.innerHeight = 390; T.fire('resize'); for (let k = 0; k < 30; k++) T.update(T.STEP);
+  say(before.held && T.G.mode === 'play' && !!T.chain && T.G.H === before.H && T.G.time > before.t && 390 * T.V.s <= 844 && T.G.H * T.V.s <= 390.5, 'turned sideways mid-hold: still held, run goes on, play area refits');
+  global.innerWidth = 390; global.innerHeight = 844; T.fire('resize'); for (let k = 0; k < 30; k++) T.update(T.STEP);
+  say(T.G.mode === 'play' && T.G.H === before.H && 390 * T.V.s <= 390.5, 'turned back upright: same run, same sky');
   T.togglePause(); say(T.G.paused && !T.els['#pause'].hidden && T.els['#pauseBtn'].hidden, 'pause card'); T.togglePause();
   let n = 0; while (T.G.mode !== 'over' && n++ < 120 * 200) T.update(T.STEP); say(T.G.mode === 'over' && !T.els['#over'].hidden, 'an idle run ends (' + T.G.time.toFixed(1) + ' s)');
   png(T, path.join(out, 'surge-over-390x844.png')); T.startGame(); say(T.G.mode === 'play' && T.G.score === 0 && T.orbs.length > 20, 'run it back is instant');
