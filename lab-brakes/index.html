@@ -98,7 +98,7 @@ const T = {
   lift: 3.4, glide: .62, carry: 2.6, lie: .5,                             // bird: how quickly a fall becomes speed, its share, seconds before he gives out
   run: 310, push: 60, pushK: .05, chain: .1, cd: .16,                             // a perfect hop: +55 and 4.5%, more for each one in a row
   drift: 215, leave: -330, wait: [.1, .7], back: .35,                   // rides travel along with you and slowly fall behind
-  vs0: 260, vsUp: 8.5, vsMax: 1900, nod: .3, nodK: .85, wake: 1.6,          // the speed that keeps him awake
+  vs0: 260, vsUp: 8.5, vsMax: 1900, nod: .3, nodK: .85, wake: 1.6, fresh: 14,   // the speed that keeps him awake; he nods off slower in the first seconds
 };
 function rnd(S) { let a = (S.gr = (S.gr + 0x6D2B79F5) >>> 0); a = Math.imul(a ^ (a >>> 15), a | 1); a ^= a + Math.imul(a ^ (a >>> 7), a | 61); return ((a ^ (a >>> 14)) >>> 0) / 4294967296; }
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -161,7 +161,7 @@ function step(S, dt) {
     p.vy += T.g * g * dt; const d = 1 - (T.airDrag * v + Math.max(0, p.vx - T.top) * .0006) * dt; p.vx *= d; p.x += p.vx * dt; p.y += p.vy * dt; const gy = gyAt(S, p.x) - p.r; if (p.y >= gy) land(S, gy);
   }
   ridesStep(S, dt); if (p.x > S.maxX) S.maxX = p.x; S.top = Math.max(S.top, v);
-  S.vs = Math.min(T.vsMax, T.vs0 + T.vsUp * S.t); if (v < S.vs) S.bored += dt * (T.nod + T.nodK * (1 - v / S.vs)); else S.bored -= dt * T.wake; S.bored = Math.max(0, S.bored);
+  S.vs = Math.min(T.vsMax, T.vs0 + T.vsUp * S.t); if (v < S.vs) S.bored += dt * clamp(S.t / T.fresh, .3, 1) * (T.nod + T.nodK * (1 - v / S.vs)); else S.bored -= dt * T.wake; S.bored = Math.max(0, S.bored);
   if (S.bored >= 1) { S.over = true; S.ev.push({ k: 'die', x: p.x, y: p.y }); }
 }
 function land(S, gy) {
