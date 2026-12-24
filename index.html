@@ -76,6 +76,7 @@ html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow
 @media (prefers-reduced-motion:reduce){ .brand h1{animation:none} }
 [hidden]{display:none!important}
 a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
+.brand .tip{display:none;font-size:14px;color:var(--ice);text-shadow:1px 1px 0 #000}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
 .grid .btn{min-width:0;font-size:15px;min-height:40px;padding:6px 4px}
 @media (orientation:landscape) and (max-height:520px){
@@ -87,6 +88,9 @@ a.btn{text-decoration:none;display:flex;align-items:center;justify-content:cente
   .sect{font-size:11px;margin:0 0 -3px}
   .card .note{font-size:11px;line-height:1.25;margin:0}
   .keys{display:none}
+  .brand .tip{display:block}
+  .card .help{display:none}
+  .card{gap:6px}
   .card:has(.fsnote:not([hidden])) #lockNote{display:none}
 }
 </style>
@@ -99,6 +103,7 @@ a.btn{text-decoration:none;display:flex;align-items:center;justify-content:cente
     <div class="eyebrow">3D Edition</div>
     <h1>BRUHBALL</h1>
     <p>Fresh out the box. Microwave it to deep fry the whole table.</p>
+    <p class="tip">Tap left or right to flip. Hold anywhere to launch.</p>
     <div class="emo" aria-hidden="true">😂🔥💯💀</div>
   </div>
   <div class="card">
@@ -118,6 +123,8 @@ a.btn{text-decoration:none;display:flex;align-items:center;justify-content:cente
     <div class="grid"><a class="btn dim" href="gym-rust/index.html?v=r2">Gym Tall</a><a class="btn dim" href="gym-h/index.html?v=h6">Gym Wide</a><a class="btn dim" href="core-table/index.html?v=t1">Core</a></div>
     <div class="sect">Themed tables</div>
     <div class="grid"><a class="btn dim" href="gym/index.html">Gym</a><a class="btn dim" href="gas/index.html">Gas station</a><a class="btn dim" href="stonks/index.html">Stonks</a></div>
+    <div class="sect">Lab</div>
+    <div class="grid"><a class="btn dim" href="lab-looper/index.html">Looper</a><a class="btn dim" href="lab-freeze/index.html">Freeze</a><a class="btn dim" href="lab-inside/index.html">Inside</a></div>
     <div class="sect">Looks</div>
     <div class="row skins"><button class="btn dim" id="flipSkin" type="button">Flippers: Clean</button>
     <button class="btn dim" id="ballSkin" type="button">Ball: Pearl</button></div>
