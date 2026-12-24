@@ -61,3 +61,8 @@ Playable, in the main menu's Lab row. Turf and Par were cut (Turf pays out on lu
   - Stave: cut. Replace with a brand new, innovative game; can be anything.
   - Bolt: lightning and chaining still have potential, but not this implementation. Wants it redone in portrait: lightning, building chains and combos, a real risk of losing if chains aren't built (the pull of Zuma, but not a ball-shooter and not a Zuma copy). New, simple, clever, fun.
 - Pattern so far in what Rebel passes on: ideas that are a known genre with a light twist, layouts that look like every other table, systems that need explaining before they're fun, and mechanics where the player waits or traces instead of deciding. What lands: one clear mechanic with a surprise (linking, diving inside), a roguelike run that doesn't reset to zero, and a real risk of losing.
+
+## Lab, round 3 (2026-12-24)
+- Surge (replaced Bolt, portrait): hold a spark and lightning jumps spark to spark, faster each jump; let go to fire the chain at the storm. Touch a red spark and the chain is lost; the storm reaching the town ends the run. One gesture, one rule.
+- Swap (replaced Stave): you can't move; tap a chaser to trade places with it. Chasers that touch each other crash, and your old spot is the trap.
+- Rebel's reactions: pending.
