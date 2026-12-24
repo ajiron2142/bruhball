@@ -1,0 +1,63 @@
+/* Card styles for the three momentum prototypes: the same ones the other Lab pages use. */
+:root{
+  --ink:#15151a; --panel:#2a2a31; --line:#4a4a55; --text:#f1f0ec; --muted:#b9b8c2; --toy:#6fb7ff; --hot:#e0b84a;
+  --display:'Anton', Impact, 'Arial Black', sans-serif; --ui:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:hidden}
+#stage{position:fixed;inset:0;background:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#cv{display:block;width:100%;height:100%}
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  padding-block:calc(env(safe-area-inset-top,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 16px);
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));
+  font-family:var(--ui);touch-action:manipulation;overflow-y:auto;box-sizing:border-box;background:rgba(16,16,20,.78)}
+.brand{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--toy);font-weight:600}
+.brand h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(48px,12vw,92px);line-height:.95;letter-spacing:.02em;color:var(--text)}
+.brand p{margin:0;font-size:15px;color:var(--muted);max-width:34ch;text-wrap:balance;line-height:1.4}
+.card{width:100%;max-width:420px;box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-family:var(--display);font-weight:400;font-size:30px;letter-spacing:.02em;text-wrap:balance}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1 1 auto;font-family:var(--ui);font-weight:600;font-size:16px;color:#16161a;background:var(--text);border:0;border-radius:8px;min-height:46px;padding:8px 14px;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.btn:active{transform:translateY(1px)}
+.btn.dim{background:#3a3a44;color:var(--text);font-weight:400;font-size:15px;min-height:42px}
+.btn:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.help{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.35;color:var(--muted)}
+.help b{color:var(--text);font-weight:600}
+.stat{display:flex;justify-content:space-between;font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat span:last-child{color:var(--text);font-weight:600}
+.note{font-size:13px;color:var(--muted);margin:0;text-wrap:pretty}
+.keys{font-size:12px;color:#8d8c97}
+@media (hover:none){ .keys{display:none} }
+@media (orientation:landscape) and (max-height:520px){
+  .overlay{flex-direction:row;gap:24px;align-items:center}
+  .brand{flex:1 1 0;max-width:300px}
+  .brand h1{font-size:clamp(40px,12vh,64px)}
+  .card{max-height:calc(100dvh - 24px);overflow-y:auto;padding:12px;gap:9px;max-width:400px}
+  .help li.more{display:none}
+  .btn{min-height:40px;font-size:15px;padding:6px 12px}
+  .card h2{font-size:24px}
+}
+[hidden]{display:none!important}
+.btn.alt{background:var(--toy);color:#16161a}
+.sect{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin:2px 0 -4px}
+a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.grid .btn{min-width:0;font-size:15px;min-height:40px;padding:6px 4px}
+@media (orientation:landscape) and (max-height:520px){
+  .card{gap:7px;padding:10px 12px}
+  .help{font-size:13px;gap:3px}
+  .stat{font-size:15px}
+  .card .btn{min-height:38px;font-size:17px;padding:4px 10px}
+  .grid .btn,.card a.btn{min-height:32px;font-size:13px;padding:3px 4px}
+  .sect{font-size:11px;margin:0 0 -3px}
+  .card .note{font-size:11px;line-height:1.25;margin:0}
+  .keys{display:none}
+}
+#pauseBtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:rgba(42,42,49,.72);color:var(--text);font:600 18px var(--ui);cursor:pointer;touch-action:manipulation}
+#probe{position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);visibility:hidden}
+.overlay.tapgo{cursor:pointer}
+.big{font-family:var(--display);font-size:44px;line-height:1;text-align:center;letter-spacing:.02em}
+.sub{font-size:14px;color:var(--muted);text-align:center;margin-top:-4px}
+.tapnote{font-size:13px;color:var(--muted);text-align:center;margin:0}
+@media (orientation:landscape) and (max-height:520px){ .big{font-size:34px} }

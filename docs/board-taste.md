@@ -73,3 +73,11 @@ Playable, in the main menu's Lab row. Turf and Par were cut (Turf pays out on lu
 - Keep the Speed (2D side view): tap a body to jump into it and keep your exact speed; fat guy, ball, bird, rocket, skater each have one rule.
 - Ball Cam (3D, replaced Surge): you are the pinball; tap left/right to hop; flippers swing when you touch them and where you land aims the shot; hop on contact for a super launch.
 - Rebel's reactions: pending.
+
+## Lab, momentum games (2026-12-24)
+- Rebel on Keep the Speed: likes it, not sure about the avalanche (you can be stopped and far ahead with nothing happening). "Speed is the danger" could be cool. Open question: one character, or keep hopping between objects.
+- Three rough prototypes in `lab-momentum/`, sharing `kit.js`. The same rule in all three: the ground is custard, so go too slow and you sink. No avalanche.
+  - Hitch a Ride: a gremlin leaps between a cart, a bowling ball and a goose. Rides go faster as they break; leap at the last moment for a push.
+  - Speed Is Strength: one gremlin, more muscle the faster he goes. Your own colour of block makes you faster, a harder one costs half your speed.
+  - Speed Is Money: speed is the wallet. Run through shops to buy hats that multiply the score; a well-timed landing pays.
+- Rebel's reactions: pending.
