@@ -66,3 +66,10 @@ Playable, in the main menu's Lab row. Turf and Par were cut (Turf pays out on lu
 - Surge (replaced Bolt, portrait): hold a spark and lightning jumps spark to spark, faster each jump; let go to fire the chain at the storm. Touch a red spark and the chain is lost; the storm reaching the town ends the run. One gesture, one rule.
 - Swap (replaced Stave): you can't move; tap a chaser to trade places with it. Chasers that touch each other crash, and your old spot is the trap.
 - Rebel's reactions (2026-12-24): Swap has potential; Rebel likes the core idea of swapping bodies with enemies. Asked for ideas taking it further, then picked three to prototype: Last Second (3D ragdoll, every body you jump into is about to die), Built Against You (2D roguelike, the enemy you swap with gets your old upgraded body), Keep the Speed (2D physics, swap bodies but keep momentum). Surge to be replaced by a first-person pinball where you play as the ball. Fun is the major test.
+
+## Lab, round 4 (2026-12-24)
+- Last Second (3D): tap someone in your gold ring to jump into them before their piano, firework, roof or bus gets them; leaving in the last instant grows a chain; slow motion in the final half second.
+- Built Against You (2D): drag to walk, auto-shoot; tap an enemy to take its fresh body; your old upgraded body hunts you as EX-YOU until you kill it and take the build back.
+- Keep the Speed (2D side view): tap a body to jump into it and keep your exact speed; fat guy, ball, bird, rocket, skater each have one rule.
+- Ball Cam (3D, replaced Surge): you are the pinball; tap left/right to hop; flippers swing when you touch them and where you land aims the shot; hop on contact for a super launch.
+- Rebel's reactions: pending.
