@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bruhball">
+<meta name="theme-color" content="#15151a">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>Bruhball Lab: LAST SECOND</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap">
+<style>
+/* LAB PROTOTYPE: LAST SECOND. Not pinball, 3D. Every body in town is about to die; tap someone inside your ring to
+   jump into them, as late as you dare. Self-contained: one page, own code, three.js r128 from ../lab-vendor. Card
+   styles are the core table's (via lab-inside), so the menus match. Plays in any box: the camera backs off to fit. */
+:root{
+  --ink:#15151a; --panel:#2a2a31; --line:#4a4a55; --text:#f1f0ec; --muted:#b9b8c2; --toy:#6fb7ff; --hot:#e0b84a;
+  --display:'Anton', Impact, 'Arial Black', sans-serif; --ui:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--text);overflow:hidden}
+#stage{position:fixed;inset:0;background:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+#cv,#hud{display:block;position:absolute;inset:0;width:100%;height:100%}
+#hud{pointer-events:none}
+.overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  padding-block:calc(env(safe-area-inset-top,0px) + 16px) calc(env(safe-area-inset-bottom,0px) + 16px);
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));
+  font-family:var(--ui);touch-action:manipulation;overflow-y:auto;box-sizing:border-box;background:rgba(16,16,20,.78)}
+.brand{text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--toy);font-weight:600}
+.brand h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(48px,12vw,92px);line-height:.95;letter-spacing:.02em;color:var(--text)}
+.brand p{margin:0;font-size:15px;color:var(--muted);max-width:34ch;text-wrap:balance;line-height:1.4}
+.card{width:100%;max-width:420px;box-sizing:border-box;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-family:var(--display);font-weight:400;font-size:30px;letter-spacing:.02em;text-wrap:balance}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.btn{flex:1 1 auto;font-family:var(--ui);font-weight:600;font-size:16px;color:#16161a;background:var(--text);border:0;border-radius:8px;min-height:46px;padding:8px 14px;cursor:pointer;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center}
+.btn:active{transform:translateY(1px)}
+.btn.dim{background:#3a3a44;color:var(--text);font-weight:400;font-size:15px;min-height:42px}
+.btn:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.help{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.35;color:var(--muted)}
+.help b{color:var(--text);font-weight:600}
+.stat{display:flex;justify-content:space-between;font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stat span:last-child{color:var(--text);font-weight:600}
+.note{font-size:13px;color:var(--muted);margin:0;text-wrap:pretty}
+.keys{font-size:12px;color:#8d8c97}
+@media (hover:none){ .keys{display:none} }
+@media (orientation:landscape) and (max-height:520px){
+  .overlay{flex-direction:row;gap:24px;align-items:center}
+  .brand{flex:1 1 0;max-width:300px}
+  .brand h1{font-size:clamp(40px,12vh,64px)}
+  .card{max-height:calc(100dvh - 24px);overflow-y:auto;padding:12px;gap:9px;max-width:400px}
+  .help li.more{display:none}
+  .btn{min-height:40px;font-size:15px;padding:6px 12px}
+  .card h2{font-size:24px}
+}
+[hidden]{display:none!important}
+.btn.alt{background:var(--toy);color:#16161a}
+.sect{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;margin:2px 0 -4px}
+a.btn{text-decoration:none;display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.grid .btn{min-width:0;font-size:15px;min-height:40px;padding:6px 4px}
+@media (orientation:landscape) and (max-height:520px){
+  .card{gap:7px;padding:10px 12px}
+  .help{font-size:13px;gap:3px}
+  .stat{font-size:15px}
+  .card .btn{min-height:38px;font-size:17px;padding:4px 10px}
+  .grid .btn,.card a.btn{min-height:32px;font-size:13px;padding:3px 4px}
+  .sect{font-size:11px;margin:0 0 -3px}
+  .card .note{font-size:11px;line-height:1.25;margin:0}
+  .keys{display:none}
+}
+#pauseBtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:rgba(42,42,49,.72);color:var(--text);font:600 18px var(--ui);cursor:pointer;touch-action:manipulation}
+#probe{position:fixed;top:0;left:0;width:0;height:0;padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);visibility:hidden}
+</style>
+
+<div id="stage"><canvas id="cv" aria-label="Bruhball lab prototype: LAST SECOND"></canvas><canvas id="hud"></canvas></div>
+<button id="pauseBtn" type="button" aria-label="Pause" hidden>II</button>
+<div id="probe"></div>
+
+<div class="overlay" id="title">
+  <div class="brand">
+    <div class="eyebrow">Lab · new game</div>
+    <h1>LAST SECOND</h1>
+    <p>Everyone in town is about to die. Jump body to body, as late as you dare.</p>
+  </div>
+  <div class="card">
+    <ul class="help">
+      <li><b>Tap someone inside your ring</b> to jump into them.</li>
+      <li><b>Leave at the last moment</b> for a CLOSE CALL. Chain them to multiply.</li>
+      <li class="more"><b>Still inside when it hits?</b> That one was you.</li>
+    </ul>
+    <div class="stat"><span>Best</span><span id="bestTitle">0</span></div>
+    <div class="row"><button class="btn" id="playBtn" type="button">Play</button>
+    <button class="btn alt fsBtn" id="fsTitle" type="button">Fullscreen</button></div>
+    <p class="note fsnote" hidden></p>
+    <p class="note" id="glNote" hidden>This browser can’t draw 3D, so this prototype can’t run here.</p>
+    <div class="row"><a class="btn dim" href="../index.html">All tables</a></div>
+    <div class="keys">Mouse: click a person. Keys: arrows or WASD jump that way, Space jumps to the one with most time, P pauses, F goes fullscreen.</div>
+  </div>
+</div>
+
+<div class="overlay" id="pause" hidden>
+  <div class="card">
+    <h2>Paused</h2>
+    <div class="row"><button class="btn" id="resumeBtn" type="button">Resume</button>
+    <button class="btn alt fsBtn" id="fsPause" type="button">Fullscreen</button></div>
+    <p class="note fsnote" hidden></p>
+    <div class="sect">Settings</div>
+    <div class="grid"><button class="btn dim" id="soundBtn" type="button">Sound on</button></div>
+    <div class="row"><button class="btn dim" id="quitBtn" type="button">Quit to menu</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="over" hidden>
+  <div class="card">
+    <h2 id="overHead">SPLAT</h2>
+    <div class="stat"><span>Score</span><span id="finalScore">0</span></div>
+    <div class="stat"><span>Longest chain</span><span id="finalChain">0</span></div>
+    <div class="stat"><span>Close calls</span><span id="finalClose">0</span></div>
+    <div class="stat"><span>Bodies</span><span id="finalBodies">0</span></div>
+    <div class="stat"><span>Best</span><span id="finalBest">0</span></div>
+    <div class="row"><button class="btn" id="againBtn" type="button">Run it back</button>
+    <button class="btn dim" id="menuBtn" type="button">Menu</button></div>
+  </div>
+</div>
+
+<script src="../lab-vendor/three.min.js"></script>
+
+<script id="sim">
+/* ---------- the game itself: no screen, no sound, no clock, no THREE. tools/lab-last-bots.js runs this same block ----------
+   World: metres on a flat town, x to the right, z toward the camera, y up. A road every P metres, a block between. */
+const TUNE = {
+  R: 8,                    // how far you can jump (flat distance), drawn as the ring
+  P: 14, road: 4,          // town grid: road centres every 14 m
+  close: .25, razor: .08,  // seconds left on the body you leave: CLOSE CALL / RAZOR
+  slowAt: .55, slowMin: .33, slowIn: .16,   // the world slows to x.33 as your body's last half second runs
+  cd: .08,                 // seconds between jumps
+  pop0: 9, pop1: 6,       // people around you at the start / later
+  T0: [3.4, 7], T1: [1.9, 4], ramp: 150, over: 1.5,   // how long a peril lasts at the start / later (seconds of world time)
+  inReach: .3, minReach: [2, 1], spawnGap: .18,   // new perils: share that start inside your ring; fewer than minReach in it and the next one does
+  first: 4.5,              // the first body's time
+  mult: 10,                // streak multiplier cap
+  kinds: [.3, .25, .25, .2],   // piano, firework, roof, bus
+  busRun: 26,              // metres the bus starts away
+};
+const KINDS = ['piano', 'firework', 'roof', 'bus'];
+const TAU = Math.PI * 2;
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+function srand(S) { let a = (S.rs = (S.rs + 0x6D2B79F5) >>> 0); a = Math.imul(a ^ (a >>> 15), a | 1); a ^= a + Math.imul(a ^ (a >>> 7), a | 61); return ((a ^ (a >>> 14)) >>> 0) / 4294967296; }
+function hsh(i, j, k) { let h = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(k | 0, 1442695041); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+// the town is the same everywhere for everyone: block (i, j) from a hash
+function blockAt(i, j) {
+  const P = TUNE.P, r2 = TUNE.road / 2, x0 = i * P + r2, z0 = j * P + r2, x1 = (i + 1) * P - r2, z1 = (j + 1) * P - r2, park = hsh(i, j, 1) < .18;
+  return { i, j, x0, z0, x1, z1, park, h: park ? 0 : 1.3 + hsh(i, j, 2) * 3.4, bx0: x0 + 1.5, bz0: z0 + 1.5, bx1: x1 - 1.5, bz1: z1 - 1.5, c: (hsh(i, j, 3) * 6) | 0 };
+}
+// how high the ground is at (x, z): street 0, sidewalk slab .2, a roof
+function groundAt(x, z) {
+  const P = TUNE.P, b = blockAt(Math.floor(x / P), Math.floor(z / P));
+  if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) return 0;
+  if (!b.park && x > b.bx0 && x < b.bx1 && z > b.bz0 && z < b.bz1) return b.h;
+  return .2;
+}
+// a spot for that kind of peril near (x, z), or null. Everyone stands where the camera can see them: on the near side of things.
+function place(S, kind, x, z) {
+  const P = TUNE.P, b = blockAt(Math.floor(x / P), Math.floor(z / P));
+  if (kind === 3) {   // in the road, on a crossing, a bus on its way
+    const rx = Math.round(x / P) * P, rz = Math.round(z / P) * P, alongZ = Math.abs(x - rx) < Math.abs(z - rz);
+    let s = alongZ ? z : x; const m = ((s % P) + P) % P; if (m < 3.6) s += 3.6 - m; else if (m > P - 3.6) s -= m - (P - 3.6);
+    const dir = srand(S) < .5 ? 1 : -1;
+    return alongZ ? { x: rx, z: s, y: 0, ax: 1, dir } : { x: s, z: rz, y: 0, ax: 0, dir };
+  }
+  if (kind === 2) { if (b.park) return null; return { x: clamp(x, b.bx0 + .7, b.bx1 - .7), z: b.bz1 - .4, y: b.h }; }   // on the front edge of a roof
+  if (b.park) return { x: clamp(x, b.x0 + .9, b.x1 - .9), z: clamp(z, b.z0 + .9, b.z1 - .9), y: .2 };
+  if (srand(S) < .62) return { x: clamp(x, b.x0 + .6, b.x1 - .6), z: (b.bz1 + b.z1) / 2, y: .2 };   // front sidewalk
+  const east = x > (b.x0 + b.x1) / 2;   // or the front half of a side sidewalk
+  return { x: east ? (b.bx1 + b.x1) / 2 : (b.x0 + b.bx0) / 2, z: clamp(z, (b.z0 + b.z1) / 2 + .5, b.z1 - .6), y: .2 };
+}
+function crowded(S, sp, kind) {
+  for (const p of S.ps) { if (!p.alive) continue; const dx = p.x - sp.x, dz = p.z - sp.z; if (dx * dx + dz * dz < 3.6) return true;
+    if (kind === 3 && p.kind === 3 && p.ax === sp.ax && Math.abs(p.ax ? p.x - sp.x : p.z - sp.z) < 1 && Math.abs(p.ax ? dz : dx) < 44) return true; }
+  return false;
+}
+function pickKind(S) { let r = srand(S); for (let k = 0; k < 4; k++) { if ((r -= TUNE.kinds[k]) < 0) return k; } return 0; }
+function perilT(S) { const k = Math.min(TUNE.over, S.t / TUNE.ramp), lo = TUNE.T0[0] + (TUNE.T1[0] - TUNE.T0[0]) * k, hi = TUNE.T0[1] + (TUNE.T1[1] - TUNE.T0[1]) * k; return Math.max(1.2, lo + srand(S) * (hi - lo)); }
+function addPerson(S, kind, sp, T, t) {
+  const p = { id: S.id++, kind, x: sp.x, y: sp.y, z: sp.z, ax: sp.ax || 0, dir: sp.dir || 1, T, t, born: S.t, c: (srand(S) * 64) | 0, alive: true };
+  S.ps.push(p); return p;
+}
+// one new peril: inside your ring, or out at the edge of what you can see, leaning the way you have been travelling
+function spawnOne(S, inReach, tLeft) {
+  const m = S.me, R = TUNE.R;
+  for (let k = 0; k < 10; k++) {
+    let a = srand(S) * TAU; if (S.mv && srand(S) < .55) a = Math.atan2(S.mz, S.mx) + (srand(S) - .5) * 2.4;
+    const d = inReach ? R * (.38 + srand(S) * .54) : R * (1.05 + srand(S) * 1.1);
+    const kind = pickKind(S), sp = place(S, kind, m.x + Math.cos(a) * d, m.z + Math.sin(a) * d); if (!sp) continue;
+    const dd = Math.hypot(sp.x - m.x, sp.z - m.z); if (inReach ? dd > R * .94 || dd < 2.2 : dd < R * .9) continue;
+    if (crowded(S, sp, kind)) continue;
+    const T = perilT(S); return addPerson(S, kind, sp, T, tLeft ? Math.min(T, tLeft) : inReach ? T * (.55 + srand(S) * .45) : T);
+  }
+  return null;
+}
+function makeSim(seed) {
+  const S = { t: 0, rt: 0, rs: (seed >>> 0) || 1, ps: [], id: 1, me: null, ev: [], over: false, score: 0, streak: 0, bestStreak: 0, close: 0, razor: 0, jumps: 0,
+    cd: 0, q: null, spawnT: 0, mv: false, mx: 1, mz: 0, sc: 1, killer: -1, dist: 0 };
+  const sp = place(S, 0, 7, 12); S.me = addPerson(S, 0, sp, TUNE.first, TUNE.first);   // a piano over someone near the middle of town
+  for (let i = 0; i < 3; i++) spawnOne(S, true, 2.6 + i * 1.3 + srand(S));
+  for (let i = 0; i < 8; i++) { const p = spawnOne(S, false); if (p) p.t = p.T * (.45 + srand(S) * .55); }
+  S.ev.length = 0; return S;
+}
+function canReach(S, p) { const m = S.me; if (!p || !p.alive || p === m) return false; const dx = p.x - m.x, dz = p.z - m.z; return dx * dx + dz * dz <= (TUNE.R + .25) * (TUNE.R + .25); }
+function reachable(S) { const out = []; for (const p of S.ps) if (canReach(S, p)) out.push(p); return out; }
+// the nearest reachable person to a point on the ground (keyboard and bots; the page picks on screen)
+function pickNear(S, x, z, maxD) { let best = null, bd = maxD || 1e9; for (const p of S.ps) { if (!canReach(S, p)) continue; const d = Math.hypot(p.x - x, p.z - z); if (d < bd) { bd = d; best = p; } } return best; }
+function worldScale(S) { if (S.over || !S.me) return 1; const k = clamp((TUNE.slowAt - S.me.t) / TUNE.slowIn, 0, 1); return 1 - (1 - TUNE.slowMin) * k; }
+// jump into person id. During the short wait after a jump it is kept and used the moment the wait ends.
+function jump(S, id) {
+  if (S.over) return false;
+  let p = null; for (const o of S.ps) if (o.id === id) { p = o; break; }
+  if (!canReach(S, p)) { S.ev.push({ k: 'far', id }); return false; }
+  if (S.cd > 0) { S.q = { id, t: .25 }; return false; }
+  const m = S.me, left = m.t, tier = left <= TUNE.razor ? 2 : left <= TUNE.close ? 1 : 0;
+  if (tier) { S.streak++; S.close++; if (tier === 2) S.razor++; } else S.streak = 0;
+  if (S.streak > S.bestStreak) S.bestStreak = S.streak;
+  const pts = tier ? (tier === 2 ? 250 : 100) * Math.min(TUNE.mult, S.streak) : 10;
+  S.score += pts; S.jumps++;
+  const dx = p.x - m.x, dz = p.z - m.z, d = Math.hypot(dx, dz) || 1; S.dist += d;
+  if (S.mv) { S.mx = S.mx * .5 + dx / d * .5; S.mz = S.mz * .5 + dz / d * .5; } else { S.mx = dx / d; S.mz = dz / d; S.mv = true; }
+  S.me = p; S.cd = TUNE.cd;
+  S.ev.push({ k: 'jump', from: m.id, to: p.id, x0: m.x, y0: m.y, z0: m.z, x1: p.x, y1: p.y, z1: p.z, left, tier, pts, streak: S.streak });
+  return true;
+}
+function kill(S, p) {
+  p.alive = false; const you = p === S.me;
+  S.ev.push({ k: 'die', you, p: { id: p.id, kind: p.kind, x: p.x, y: p.y, z: p.z, ax: p.ax, dir: p.dir, T: p.T, c: p.c, t: 0, born: p.born } });
+  if (you) { S.over = true; S.killer = p.kind; }
+}
+function step(S, dt) {
+  if (S.over) return;
+  const sc = worldScale(S), d = dt * sc, R = TUNE.R; S.sc = sc; S.rt += dt; S.t += d;
+  if (S.cd > 0) S.cd -= dt;
+  if (S.q) { S.q.t -= dt; if (S.cd <= 0) { const q = S.q; S.q = null; jump(S, q.id); } else if (S.q.t <= 0) S.q = null; }
+  const m = S.me; let near = 0, reach = 0, gone = false;
+  for (const p of S.ps) {
+    if (!p.alive) continue;
+    if ((p.t -= d) <= 0) { kill(S, p); gone = true; continue; }
+    const dx = p.x - m.x, dz = p.z - m.z, dd = dx * dx + dz * dz;
+    if (dd > R * R * 10.5) { p.alive = false; gone = true; continue; }   // left far behind: quietly gone
+    if (p !== m) { if (dd < R * R * 5.3) near++; if (dd <= R * R) reach++; }
+  }
+  if (gone) S.ps = S.ps.filter(p => p.alive);
+  if (S.over) return;
+  const k = Math.min(1, S.t / TUNE.ramp), pop = Math.round(TUNE.pop0 + (TUNE.pop1 - TUNE.pop0) * k), mr = k < .5 ? TUNE.minReach[0] : TUNE.minReach[1];
+  if ((S.spawnT -= d) <= 0 && near < pop) { spawnOne(S, reach < mr || srand(S) < TUNE.inReach); S.spawnT = TUNE.spawnGap; }
+}
+// where each peril's danger is right now (shared by drawing and the bots' reading of the screen)
+function busFront(p) { return TUNE.busRun * Math.max(0, p.t) / p.T; }   // metres between the bus's nose and the person
+function pianoHeight(p) { const k = Math.max(0, p.t) / p.T; return 2.4 + 15 * k * k; }   // metres above their feet
+function ledgeTilt(p) { const k = 1 - Math.max(0, p.t) / p.T; return k * k * k * .55; }   // radians the ledge has tipped
+</script>
+
+<script id="draw">
+/* ---------- drawing and effects: three.js for the town and the people, a 2D canvas on top for words ----------
+   Everything is a handful of instanced boxes (one draw call per kind of part), two lights, blob shadows. */
+const PAL = { bg: 0x1d1d25, road: 0x2b2b34, slab: 0x4a4a55, park: 0x456d50, gold: 0xffd36e, line: 0xd8d6cc };
+const SHIRT = [0xe86a5c, 0x5ca8e8, 0x7bd389, 0xe8c15c, 0xb07be8, 0xef8fbf, 0x5cd6c8, 0xeeeeea];
+const SKIN = [0xf1c8a0, 0xd9a47a, 0xa8714f, 0x7a4e35], PANTS = [0x2e3450, 0x3b3b44, 0x4a3a30, 0x24403a];
+const BLDG = [0x8b90a8, 0xa8998a, 0x7e9b95, 0x9a8aa8, 0xa6a07c, 0x8aa0b8];
+const DISPLAY = "'Anton', Impact, 'Arial Black', sans-serif";
+const CAM = { fov: 36, pitch: 56 * Math.PI / 180, yaw: 18 * Math.PI / 180, fit: 1.24 };
+const WORDS = { 0: ['PLONK!', 'KRUNCH!', 'PLONNG!'], 1: ['FWOOSH!', 'ZWEEE!'], 2: ['WHOA-', 'WAAAH-'], 3: ['BONK!', 'WHAM!', 'BOOF!'] };
+
+function makeGfx(cv) {
+  const r3 = new THREE.WebGLRenderer({ canvas: cv, antialias: (window.devicePixelRatio || 1) < 1.5, powerPreference: 'high-performance' });
+  r3.setClearColor(PAL.bg, 1);
+  const scene = new THREE.Scene(); scene.fog = new THREE.Fog(PAL.bg, 40, 90);
+  const cam = new THREE.PerspectiveCamera(CAM.fov, 1, 1, 400);
+  scene.add(new THREE.HemisphereLight(0xe2e8ff, 0x3a3444, .9));
+  const sun = new THREE.DirectionalLight(0xfff0d8, .7); sun.position.set(-.55, 1, .4); scene.add(sun);
+  const white = () => new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const inst = (geo, mat, n, colored) => { const m = new THREE.InstancedMesh(geo, mat, n); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (colored) m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; m.frustumCulled = false; scene.add(m); return m; };
+  const flat = (geo) => { geo.rotateX(-Math.PI / 2); return geo; };
+  const ground = new THREE.Mesh(flat(new THREE.PlaneGeometry(600, 600)), new THREE.MeshLambertMaterial({ color: PAL.road })); scene.add(ground);
+  const gfx = { r3, scene, cam, ground, W: 1, H: 1, dpr: 1,
+    slab: inst(box, white(), 144, true), bldg: inst(box, white(), 144, true), dash: inst(box, new THREE.MeshBasicMaterial({ color: 0x55555f }), 300),
+    head: inst(box, white(), 64, true), torso: inst(box, white(), 64, true), limb: inst(box, white(), 256, true),
+    prop: inst(box, white(), 420, true), glow: inst(box, new THREE.MeshBasicMaterial({ color: 0xffffff }), 360, true),
+    rocket: inst(new THREE.CylinderGeometry(.15, .15, 1, 8), white(), 32, true), cone: inst(new THREE.ConeGeometry(.22, .42, 8), white(), 32, true),
+    shad: inst(flat(new THREE.CircleGeometry(1, 18)), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .32, depthWrite: false }), 80),
+    pshad: inst(flat(new THREE.CircleGeometry(1, 24)), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .55, depthWrite: false }), 32),
+    mark: inst(flat(new THREE.RingGeometry(.62, .86, 24)), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .75, depthWrite: false }), 40),
+    ring: new THREE.Mesh(flat(new THREE.RingGeometry(TUNE.R - .14, TUNE.R + .14, 96)), new THREE.MeshBasicMaterial({ color: PAL.gold, transparent: true, opacity: .6, depthWrite: false })),
+    disc: new THREE.Mesh(flat(new THREE.RingGeometry(.5, 1.05, 32)), new THREE.MeshBasicMaterial({ color: PAL.gold, transparent: true, opacity: .85, depthWrite: false })),
+    halo: new THREE.Mesh(new THREE.TorusGeometry(.34, .07, 6, 20), new THREE.MeshBasicMaterial({ color: PAL.gold })),
+    cityKey: '', camX: 0, camZ: 0, dist: 30, v: new THREE.Vector3() };
+  gfx.halo.rotation.x = Math.PI / 2; for (const k of ['ring', 'disc', 'halo']) scene.add(gfx[k]);
+  gfx.shad.renderOrder = gfx.pshad.renderOrder = gfx.mark.renderOrder = gfx.ring.renderOrder = gfx.disc.renderOrder = 2;
+  return gfx;
+}
+function gfxResize(gfx, w, h, dpr) {
+  gfx.W = w; gfx.H = h; gfx.dpr = dpr; gfx.r3.setPixelRatio(dpr); gfx.r3.setSize(w, h, false);
+  const asp = w / Math.max(1, h), tf = Math.tan(CAM.fov * Math.PI / 360), Rv = TUNE.R * CAM.fit;
+  gfx.dist = Math.max(Rv * Math.sin(CAM.pitch) * 1.08, Rv / asp) / tf;   // back off until the ring and a margin fit the box
+  gfx.cam.aspect = asp; gfx.cam.near = gfx.dist * .3; gfx.cam.far = gfx.dist * 3; gfx.cam.updateProjectionMatrix();
+  gfx.scene.fog.near = gfx.dist * 1.05; gfx.scene.fog.far = gfx.dist * 1.9;
+}
+
+/* ---- the seven joints of a person: head, chest, pelvis, left hand, right hand, left foot, right foot ---- */
+const J = 7;
+function pose(p, now, age, out) {
+  const T = p.T, t = Math.max(0, p.t), u = clamp(1 - t / 2.2, 0, 1), w = u * u, id = p.id, s = clamp(age * 5, .05, 1);
+  const L = out; let i = 0;
+  const set = (x, y, z) => { L[i++] = x; L[i++] = y; L[i++] = z; };
+  const sway = Math.sin(now * 2.1 + id) * .035, jx = Math.sin(now * 37 + id) * .06 * w, jz = Math.cos(now * 31 + id * 2) * .05 * w;
+  const wave = now * (9 + 9 * w) + id, wa = .22 * w;
+  set(sway + jx, 2.08, jz + (p.kind === 0 ? -.12 * w : 0));
+  set(sway * .7 + jx * .7, 1.55, jz * .6);
+  set(sway * .3, .95, 0);
+  if (p.kind === 2) {   // windmilling on the ledge
+    const a = now * (4 + 12 * w) + id, r = .25 + .45 * w;
+    set(-.62, 1.45 + Math.sin(a) * r, Math.cos(a) * r); set(.62, 1.45 + Math.sin(a + 3.1) * r, Math.cos(a + 3.1) * r);
+  } else {
+    const up = p.kind === 0 ? Math.min(1, w * 1.4) : w;   // the piano people look up sooner
+    set(-.5 - .12 * up, 1.0 + 1.2 * up + Math.sin(wave) * wa, .08 * up);
+    if (p.kind === 1) set(.42, 2.05, .1);   // holding the rocket up
+    else if (p.kind === 3 && u < .55) set(.16, 1.72, .3);   // on the phone
+    else set(.5 + .12 * up, 1.0 + 1.2 * up + Math.cos(wave) * wa, .08 * up);
+  }
+  set(-.2, 0, 0); set(.2, 0, 0);
+  let base = p.y, lean = 0, pz = p.z;
+  if (p.kind === 2) { const th = ledgeTilt(p); lean = th * 1.25 + Math.sin(now * 7 + id) * .05 * w; base += .3 + .4 * Math.sin(th); pz += .1 * Math.sin(th); }
+  const cl = Math.cos(lean), sl = Math.sin(lean);
+  for (let k = 0; k < J; k++) { const x = L[k * 3] * s, y = L[k * 3 + 1] * s, z = L[k * 3 + 2] * s; L[k * 3] = p.x + x; L[k * 3 + 1] = base + y * cl - z * sl; L[k * 3 + 2] = pz + z * cl + y * sl; }
+  return L;
+}
+const STICKS = [[0, 1, .35], [1, 2, .6], [1, 3, .78], [1, 4, .78], [2, 5, .95], [2, 6, .95], [0, 2, .98], [5, 6, .42], [3, 2, 1.1], [4, 2, 1.1]];
+
+function makeFx() { return { rags: [], parts: [], words: [], props: [], souls: [], snd: [], shake: 0, seed: 7, flash: 0, camX: null, camZ: 0, deadT: 0, slow: 0 }; }
+function fxRand(fx) { return (fx.seed = (fx.seed * 16807) % 2147483647) / 2147483647; }
+function fxPart(fx, x, y, z, vx, vy, vz, t, col, sz, grav) { if (fx.parts.length >= 340) return; fx.parts.push({ x, y, z, vx, vy, vz, t, t0: t, c: col, s: sz, g: grav }); }
+function fxBurst(fx, x, y, z, n, cols, sp, up, sz, grav) { for (let i = 0; i < n; i++) { const a = fxRand(fx) * 6.283, b = fxRand(fx) * 2 - 1, v = sp * (.3 + fxRand(fx)), c = Math.sqrt(1 - b * b);
+  fxPart(fx, x, y, z, Math.cos(a) * c * v, b * v * .7 + up, Math.sin(a) * c * v, .5 + fxRand(fx) * .6, cols[(fxRand(fx) * cols.length) | 0], sz, grav); } }
+function fxWord(fx, x, y, z, s, c, size, life) { fx.words.push({ x, y, z, s, c, size, t: life || 1.2, t0: life || 1.2 }); if (fx.words.length > 6) fx.words.shift(); }
+function makeRag(fx, p, now) {
+  const pts = new Float32Array(J * 3); pose(p, now, 1, pts);
+  const rag = { p: pts, o: Float32Array.from(pts), c: p.c, t: 0, kind: p.kind, pop: 0, landed: false, flat: false, id: p.id, big: 1 };
+  if (fx.rags.length >= 14) fx.rags.shift(); fx.rags.push(rag); return rag;
+}
+function kick(rag, vx, vy, vz, spin) {   // a velocity for the whole body, and a spin so it tumbles
+  const P = rag.p, O = rag.o, dt = 1 / 120; let cx = 0, cy = 0, cz = 0; for (let k = 0; k < J; k++) { cx += P[k * 3] / J; cy += P[k * 3 + 1] / J; cz += P[k * 3 + 2] / J; }
+  for (let k = 0; k < J; k++) { const rx = P[k * 3] - cx, ry = P[k * 3 + 1] - cy, rz = P[k * 3 + 2] - cz;
+    O[k * 3] = P[k * 3] - (vx + spin[1] * rz - spin[2] * ry) * dt; O[k * 3 + 1] = P[k * 3 + 1] - (vy + spin[2] * rx - spin[0] * rz) * dt; O[k * 3 + 2] = P[k * 3 + 2] - (vz + spin[0] * ry - spin[1] * rx) * dt; }
+}
+function fxFeed(fx, evs, S, now) {
+  for (const e of evs) {
+    if (e.k === 'jump') {
+      fx.souls.push({ x0: e.x0, y0: e.y0 + 1.6, z0: e.z0, x1: e.x1, y1: e.y1 + 1.6, z1: e.z1, t: 0 });
+      const y = e.y1 + 3;
+      if (e.tier === 2) { fxWord(fx, e.x1, y, e.z1, 'RAZOR!', '#ff9a6e', 46, 1.3); fx.flash = 1; }
+      else if (e.tier === 1) { fxWord(fx, e.x1, y, e.z1, 'CLOSE CALL', '#ffd36e', 36, 1.2); fx.flash = .6; }
+      else fxWord(fx, e.x1, y, e.z1, '+' + e.pts, '#b9b8c2', 22, .7);
+      if (e.tier && e.streak >= 2) fxWord(fx, e.x1, y - 1.1, e.z1, '+' + e.pts.toLocaleString('en-US') + '  ×' + Math.min(TUNE.mult, e.streak), '#f1f0ec', 24, 1.1);
+      fxBurst(fx, e.x0, e.y0 + 1.6, e.z0, e.tier ? 14 : 6, [0xffd36e, 0xfff3c4], e.tier ? 7 : 4, 1, .16, 0);
+    } else if (e.k === 'die') {
+      const p = e.p, dc = Math.hypot(p.x - (fx.camX || 0), p.z - fx.camZ); if (dc > 40 && !e.you) continue; const say = e.you || dc < TUNE.R * 1.5;
+      const r = makeRag(fx, p, now), list = WORDS[p.kind], word = list[(fxRand(fx) * list.length) | 0], big = e.you ? 1.5 : .62, ex = p.x, ez = p.z;
+      const wordAt = (x, y, z, w, c, size, life) => { if (say) fxWord(fx, x, y, z, w, c, size, life); };
+      if (p.kind === 0) {   // flattened, piano sitting on them
+        r.flat = true; const P = r.p; for (let k = 0; k < J; k++) { P[k * 3] = ex + (P[k * 3] - ex) * 1.5; P[k * 3 + 1] = p.y + .12; P[k * 3 + 2] = ez + (P[k * 3 + 2] - ez) * 1.2 + (P[k * 3 + 1] - p.y) * .35; } r.o.set(P);
+        fx.props.push({ kind: 0, x: ex, y: p.y, z: ez, t: 3.2, vy: 0 }); fxBurst(fx, ex, p.y + .3, ez, 18, [0x1a1a22, 0xeeeeea, 0x8a6a4a], 9, 3, .2, 30);
+        wordAt( ex, p.y + 2.6, ez, word, '#f1f0ec', 40 * big); fx.shake = Math.max(fx.shake, e.you ? 1.2 : .45);
+      } else if (p.kind === 1) {   // up it goes, then the pop
+        kick(r, (fxRand(fx) - .5) * 3, 17 + fxRand(fx) * 4, (fxRand(fx) - .5) * 3, [fxRand(fx) * 8 - 4, fxRand(fx) * 6 - 3, fxRand(fx) * 8 - 4]); r.pop = .75;
+        wordAt( ex, p.y + 3, ez, word, '#ffb36e', 36 * big); fxBurst(fx, ex, p.y + .4, ez, 16, [0xffd36e, 0xff8a4a, 0xfff3c4], 6, 2, .16, 10);
+      } else if (p.kind === 2) {   // off the edge, toward you
+        for (let k = 0; k < J; k++) r.p[k * 3 + 2] += .55; kick(r, (fxRand(fx) - .5) * 1.5, 3, 4.5, [3 + fxRand(fx) * 3, 0, (fxRand(fx) - .5) * 4]); r.splat = true;
+        wordAt( ex, p.y + 2.8, ez, word, '#f1f0ec', 30 * big, .9);
+        for (let k = 0; k < 6; k++) fxPart(fx, ex + (fxRand(fx) - .5) * 1.2, p.y + .1, p.z + .5, (fxRand(fx) - .5), 1, 1.5 + fxRand(fx), 1.4, BLDG[0], .32, 25);
+      } else {   // the bus doesn't stop
+        const bx = p.ax ? 0 : p.dir, bz = p.ax ? p.dir : 0;
+        kick(r, bx * 15 + (fxRand(fx) - .5) * 3, 8 + fxRand(fx) * 3, bz * 15 + (fxRand(fx) - .5) * 3, [fxRand(fx) * 14 - 7, fxRand(fx) * 10 - 5, fxRand(fx) * 14 - 7]);
+        fx.props.push({ kind: 3, x: p.x, z: p.z, ax: p.ax, dir: p.dir, sp: TUNE.busRun / p.T, d: 0, t: 3 });
+        wordAt( ex, p.y + 2.8, ez, word, '#f1f0ec', 40 * big); fx.shake = Math.max(fx.shake, e.you ? 1.2 : .4);
+      }
+      r.big = big; r.say = say; if (e.you) { fx.deadT = 1e-6; fx.slow = 1; fx.youRag = r; }
+      fx.snd.push({ k: 'death', kind: p.kind, you: e.you, x: p.x, z: p.z });
+    } else if (e.k === 'far') fx.farT = .35;
+  }
+}
+function fxStep(fx, dt, S) {
+  const g = 30;
+  for (const q of fx.parts) { q.t -= dt; q.vy -= q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.y < .05 && q.vy < 0) { q.y = .05; q.vy *= -.3; q.vx *= .6; q.vz *= .6; } }
+  if (fx.parts.length && fx.parts[0].t <= 0 || fx.parts.some(q => q.t <= 0)) fx.parts = fx.parts.filter(q => q.t > 0);
+  for (const w of fx.words) w.t -= dt; if (fx.words.length && fx.words[0].t <= 0) fx.words = fx.words.filter(w => w.t > 0);
+  for (const s of fx.souls) s.t += dt / .17; if (fx.souls.length && fx.souls[0].t >= 1) fx.souls = fx.souls.filter(s => s.t < 1);
+  for (const pr of fx.props) { pr.t -= dt; if (pr.kind === 3) pr.d += pr.sp * dt; } if (fx.props.length && fx.props.some(p => p.t <= 0)) fx.props = fx.props.filter(p => p.t > 0);
+  // ragdolls: verlet points and sticks, the ground and the rooftops
+  const dt2 = dt * dt;
+  for (const r of fx.rags) {
+    r.t += dt; const P = r.p, O = r.o;
+    if (r.flat) continue;
+    for (let k = 0; k < J; k++) { const i = k * 3; const vx = (P[i] - O[i]) * .995, vy = (P[i + 1] - O[i + 1]) * .995, vz = (P[i + 2] - O[i + 2]) * .995;
+      O[i] = P[i]; O[i + 1] = P[i + 1]; O[i + 2] = P[i + 2]; P[i] += vx; P[i + 1] += vy - g * dt2; P[i + 2] += vz; }
+    for (let it = 0; it < 3; it++) for (const s of STICKS) { const a = s[0] * 3, b = s[1] * 3; const dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4, k = (d - s[2]) / d * .5;
+      P[a] += dx * k; P[a + 1] += dy * k; P[a + 2] += dz * k; P[b] -= dx * k; P[b + 1] -= dy * k; P[b + 2] -= dz * k; }
+    for (let k = 0; k < J; k++) { const i = k * 3, gy = groundAt(P[i], P[i + 2]) + .1;
+      if (P[i + 1] < gy) { const vy = P[i + 1] - O[i + 1];
+        if (k === 1 && !r.landed && vy < -.07) { r.landed = true; if (r.splat) { fx.snd.push({ k: 'splat', x: P[i], z: P[i + 2] }); if (r.say) fxWord(fx, P[i], gy + 2, P[i + 2], 'SPLAT!', '#f1f0ec', 40 * r.big, 1); fx.shake = Math.max(fx.shake, .5); fxBurst(fx, P[i], gy + .2, P[i + 2], 10, [0x9a9aa4, 0x6a6a74], 5, 2, .18, 25); } }
+        if (P[i + 1] - gy < -.6) { P[i + 1] = gy; O[i + 1] = gy; continue; }   // landed inside a wall: just stand it on top
+        P[i + 1] = gy; O[i + 1] = gy + vy * .35; O[i] = P[i] - (P[i] - O[i]) * .7; O[i + 2] = P[i + 2] - (P[i + 2] - O[i + 2]) * .7; } }
+    if (r.pop > 0 && (r.pop -= dt) <= 0) { const i = 3; fx.snd.push({ k: 'pop', x: P[i], z: P[i + 2] }); fxBurst(fx, P[i], P[i + 1], P[i + 2], 40, [0xff6e8a, 0xffd36e, 0x6ec8ff, 0x9dff8a, 0xffffff], 11, 0, .2, 6); if (r.say) fxWord(fx, P[i], P[i + 1] + 1.4, P[i + 2], 'KABOOM!', '#ff9ad0', 44 * r.big, 1.1); fx.shake = Math.max(fx.shake, .6); }
+  }
+  if (fx.rags.length && fx.rags[0].t > 6.5) fx.rags.shift();
+  fx.shake *= Math.max(0, 1 - 6 * dt); fx.flash = Math.max(0, fx.flash - dt * 2.5); if (fx.farT > 0) fx.farT -= dt;
+  if (fx.deadT > 0) fx.deadT += dt;
+  // camera: glide after you, or after your soul mid-jump, or watch the body that was you
+  let tx = 0, tz = 0; if (S && S.me) { tx = S.me.x; tz = S.me.z; } const sl = fx.souls[fx.souls.length - 1];
+  if (sl) { const k = sl.t; tx = sl.x0 + (sl.x1 - sl.x0) * k; tz = sl.z0 + (sl.z1 - sl.z0) * k; }
+  if (fx.youRag && fx.deadT > 0) { tx = tx + (fx.youRag.p[3] - tx) * .5; tz = tz + (fx.youRag.p[5] - tz) * .5; }
+  if (fx.camX === null) { fx.camX = tx; fx.camZ = tz; }
+  const ck = 1 - Math.exp(-dt * 7); fx.camX += (tx - fx.camX) * ck; fx.camZ += (tz - fx.camZ) * ck;
+}
+
+/* ---- instancing helpers ---- */
+const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _c = new THREE.Color(), _e = new THREE.Euler(), _u = new THREE.Vector3(0, 1, 0), _d = new THREE.Vector3();
+function put(mesh, x, y, z, sx, sy, sz, ry, rx, col) {
+  const i = mesh.count; if (i >= mesh.instanceMatrix.count) return; mesh.count++;
+  _e.set(rx || 0, ry || 0, 0, 'YXZ'); _q.setFromEuler(_e); _p.set(x, y, z); _s.set(sx, sy, sz); _m.compose(_p, _q, _s); mesh.setMatrixAt(i, _m);
+  if (mesh.instanceColor && col !== undefined) mesh.setColorAt(i, _c.setHex(col));
+}
+function stick(mesh, P, a, b, tx, tz, col, ext) {   // a box from joint a to joint b
+  const i = mesh.count; if (i >= mesh.instanceMatrix.count) return; mesh.count++;
+  const ax = P[a * 3], ay = P[a * 3 + 1], az = P[a * 3 + 2], dx = P[b * 3] - ax, dy = P[b * 3 + 1] - ay, dz = P[b * 3 + 2] - az, L = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-3;
+  _d.set(dx / L, dy / L, dz / L); _q.setFromUnitVectors(_u, _d); _p.set(ax + dx / 2, ay + dy / 2, az + dz / 2); _s.set(tx, L + (ext || 0), tz); _m.compose(_p, _q, _s); mesh.setMatrixAt(i, _m); mesh.setColorAt(i, _c.setHex(col));
+}
+function drawBody(gfx, P, c, dim) {
+  const shirt = SHIRT[c & 7], skin = SKIN[(c >> 3) & 3], pants = PANTS[(c >> 1) & 3];
+  put(gfx.head, P[0], P[1] + .06, P[2], .5, .5, .5, 0, 0, skin);
+  stick(gfx.torso, P, 1, 2, .66, .4, shirt, .22);
+  stick(gfx.limb, P, 1, 3, .17, .17, shirt); stick(gfx.limb, P, 1, 4, .17, .17, shirt);
+  stick(gfx.limb, P, 2, 5, .22, .22, pants); stick(gfx.limb, P, 2, 6, .22, .22, pants);
+}
+function buildCity(gfx, cx, cz) {
+  const P = TUNE.P, ci = Math.floor(cx / P), cj = Math.floor(cz / P), key = ci + ',' + cj; if (key === gfx.cityKey) return; gfx.cityKey = key;
+  gfx.slab.count = gfx.bldg.count = gfx.dash.count = 0; const n = 5;
+  for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n - 1; j <= cj + n - 1; j++) { const b = blockAt(i, j), mx = (b.x0 + b.x1) / 2, mz = (b.z0 + b.z1) / 2;
+    put(gfx.slab, mx, .1, mz, b.x1 - b.x0, .2, b.z1 - b.z0, 0, 0, b.park ? PAL.park : PAL.slab);
+    if (!b.park) put(gfx.bldg, (b.bx0 + b.bx1) / 2, b.h / 2, (b.bz0 + b.bz1) / 2, b.bx1 - b.bx0, b.h, b.bz1 - b.bz0, 0, 0, BLDG[b.c]);
+    for (let k = 0; k < 3; k++) { put(gfx.dash, i * P, .02, j * P + 3.5 + k * 3.5, .14, .02, 1.4); put(gfx.dash, i * P + 3.5 + k * 3.5, .02, j * P, 1.4, .02, .14); } }
+  for (const m of [gfx.slab, gfx.bldg, gfx.dash]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+}
+const _pose = new Float32Array(J * 3);
+function draw(gfx, hud, S, fx, now, hint) {
+  const cam = gfx.cam, R = TUNE.R, me = S.me;
+  const cx = fx.camX === null ? me.x : fx.camX, cz = fx.camZ;
+  const sh = fx.shake, ox = (Math.sin(now * 61) * .5) * sh, oy = (Math.cos(now * 53) * .5) * sh;
+  const cp = Math.cos(CAM.pitch), d = gfx.dist;
+  cam.position.set(cx + Math.sin(CAM.yaw) * cp * d + ox, Math.sin(CAM.pitch) * d + oy, cz + Math.cos(CAM.yaw) * cp * d); cam.lookAt(cx + ox, 1 + oy, cz); cam.updateMatrixWorld();
+  gfx.ground.position.set(Math.round(cx / 20) * 20, 0, Math.round(cz / 20) * 20);
+  buildCity(gfx, cx, cz);
+  const dyn = [gfx.head, gfx.torso, gfx.limb, gfx.prop, gfx.glow, gfx.rocket, gfx.cone, gfx.shad, gfx.pshad, gfx.mark];
+  for (const m of dyn) m.count = 0;
+  const reach = !S.over;
+  for (const p of S.ps) {
+    if (!p.alive) continue;
+    const P = pose(p, now, S.t - p.born, _pose), k = Math.max(0, p.t) / p.T, isMe = p === me;
+    drawBody(gfx, P, p.c);
+    put(gfx.shad, P[6], p.y + .03, P[8], .55, 1, .45);
+    if (reach && !isMe && canReach(S, p)) { const pulse = 1 + .08 * Math.sin(now * 6 + p.id); put(gfx.mark, p.x, p.y + .04, p.z, pulse, 1, pulse); }
+    if (p.kind === 0) {   // the piano: its shadow is the clock
+      const y = p.y + pianoHeight(p), sw = .4 + 1.15 * (1 - k);
+      put(gfx.pshad, p.x, p.y + .05, p.z, sw, 1, sw * .8);
+      put(gfx.prop, p.x, y + .55, p.z, 1.7, 1.1, .85, .3, 0, 0x1a1a22); put(gfx.prop, p.x + Math.cos(.3) * .0 + .0, y + .62, p.z + .0, 1.5, .14, .95, .3, 0, 0xf0efe8);
+      put(gfx.prop, p.x - .6, y - .2, p.z, .14, .5, .14, .3, 0, 0x1a1a22); put(gfx.prop, p.x + .6, y - .2, p.z, .14, .5, .14, .3, 0, 0x1a1a22);
+    } else if (p.kind === 1) {   // the firework: the fuse burns down to the rocket
+      const hx = P[12], hy = P[13], hz = P[14];
+      put(gfx.rocket, hx, hy + .3, hz, 1, 1.1, 1, 0, 0, 0xd9443a); put(gfx.cone, hx, hy + 1.06, hz, 1, 1, 1, 0, 0, 0xf0efe8);
+      const L = .08 + 1.55 * k, fx0 = hx, fy0 = hy - .25, ang = .35 + Math.sin(now * 3 + p.id) * .08;
+      put(gfx.prop, fx0 + Math.sin(ang) * L / 2, fy0 - Math.cos(ang) * L / 2, hz, .07, L, .07, 0, 0, 0xe8e2d0);
+      const ex = fx0 + Math.sin(ang) * L * 1.0, ey = fy0 - Math.cos(ang) * L, fl = .2 + .16 * Math.abs(Math.sin(now * 40 + p.id * 3));
+      put(gfx.glow, ex, ey, hz, fl, fl, fl, now * 9, now * 7, 0xffe28a);
+      if (fxRand(fx) < .5) fxPart(fx, ex, ey, hz, (fxRand(fx) - .5) * 3, 1 + fxRand(fx) * 2, (fxRand(fx) - .5) * 3, .25, fxRand(fx) < .5 ? 0xffd36e : 0xff8a4a, .07, 12);
+    } else if (p.kind === 2) {   // the ledge tips, bits fall off it
+      const th = ledgeTilt(p), b = blockAt(Math.floor(p.x / TUNE.P), Math.floor(p.z / TUNE.P)), edge = b.bz1;
+      const ly = p.y + .15 + Math.sin(th) * .5, lz = edge - .5 * Math.cos(th);
+      put(gfx.prop, p.x, ly, lz, 1.5, .3, 1, 0, th, BLDG[b.c]);
+      if (fxRand(fx) < .02 + .3 * (1 - k) * (1 - k)) fxPart(fx, p.x + (fxRand(fx) - .5) * 1.4, p.y - .05, edge + .1, (fxRand(fx) - .5) * .6, 0, .5 + fxRand(fx) * .5, 1.2, BLDG[b.c], .1 + fxRand(fx) * .12, 25);
+    } else {   // the bus: how far away it is, is the clock
+      const f = busFront(p), dx = p.ax ? 0 : p.dir, dz = p.ax ? p.dir : 0, bx = p.x - dx * (f + 3.6), bz = p.z - dz * (f + 3.6), ry = p.ax ? 0 : Math.PI / 2;
+      drawBus(gfx, bx, bz, ry, dx, dz);
+      for (let s = -2; s <= 2; s++) put(gfx.prop, p.x + (p.ax ? s * .8 : 0), .025, p.z + (p.ax ? 0 : s * .8), p.ax ? .42 : 1.8, .02, p.ax ? 1.8 : .42, 0, 0, 0xd8d6cc);
+    }
+  }
+  for (const pr of fx.props) {
+    if (pr.kind === 0) { const a = Math.min(1, pr.t * 2); put(gfx.prop, pr.x, pr.y + .55 * a, pr.z, 1.7 * a, 1.1 * a, .85 * a, .3, 0, 0x1a1a22); put(gfx.prop, pr.x, pr.y + .62 * a, pr.z, 1.5 * a, .14 * a, .95 * a, .3, 0, 0xf0efe8); }
+    else { const dx = pr.ax ? 0 : pr.dir, dz = pr.ax ? pr.dir : 0; drawBus(gfx, pr.x + dx * (pr.d - 3.6), pr.z + dz * (pr.d - 3.6), pr.ax ? 0 : Math.PI / 2, dx, dz); }
+  }
+  for (const r of fx.rags) { drawBody(gfx, r.p, r.c); const a = r.p; put(gfx.shad, a[3], groundAt(a[3], a[5]) + .03, a[5], .6, 1, .6); }
+  for (const q of fx.parts) { const s = q.s * Math.min(1, q.t / q.t0 * 2); put(gfx.glow, q.x, q.y, q.z, s, s, s, q.x * 3, q.z * 3, q.c); }
+  for (const s of fx.souls) { const k = s.t, y = s.y0 + (s.y1 - s.y0) * k + Math.sin(k * Math.PI) * 2.2; for (let i = 0; i < 4; i++) { const kk = Math.max(0, k - i * .08), yy = s.y0 + (s.y1 - s.y0) * kk + Math.sin(kk * Math.PI) * 2.2, z = .5 - i * .1;
+    put(gfx.glow, s.x0 + (s.x1 - s.x0) * kk, yy, s.z0 + (s.z1 - s.z0) * kk, z, z, z, now * 5, 0, i ? 0xfff3c4 : PAL.gold); } }
+  // you: the ring you can reach, a halo
+  const live = !S.over && me && me.alive;
+  gfx.ring.visible = gfx.disc.visible = gfx.halo.visible = live;
+  if (live) { gfx.ring.position.set(me.x, .05, me.z); gfx.ring.material.opacity = (fx.farT > 0 ? .95 : .5) + .1 * Math.sin(now * 4);
+    gfx.disc.position.set(me.x, me.y + .05, me.z); const P = pose(me, now, 1, _pose); gfx.halo.position.set(P[0], P[1] + .52, P[2]); gfx.halo.rotation.z = now * 2; }
+  for (const m of dyn) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  gfx.r3.render(gfx.scene, cam);
+  drawHud(gfx, hud, S, fx, now, hint);
+}
+function drawBus(gfx, x, z, ry, dx, dz) {
+  put(gfx.prop, x, 1.45, z, 2.4, 2.4, 7.2, ry, 0, 0xf2c14e); put(gfx.prop, x, 1.95, z, 2.48, .75, 6.4, ry, 0, 0x2a3140);
+  put(gfx.prop, x, .3, z, 2.5, .35, 7.3, ry, 0, 0x2a2a30);
+  const fx0 = x + dx * 3.62, fz0 = z + dz * 3.62, px = dz, pz = -dx;
+  put(gfx.glow, fx0 + px * .8, .9, fz0 + pz * .8, .35, .3, .35, 0, 0, 0xfff6c0); put(gfx.glow, fx0 - px * .8, .9, fz0 - pz * .8, .35, .3, .35, 0, 0, 0xfff6c0);
+}
+// a world point on the screen, in CSS pixels
+function toScreen(gfx, x, y, z, out) { const v = gfx.v.set(x, y, z).project(gfx.cam); out[0] = (v.x + 1) / 2 * gfx.W; out[1] = (1 - v.y) / 2 * gfx.H; out[2] = v.z; return out; }
+const _sc = [0, 0, 0];
+// who a tap at (sx, sy) means: the nearest reachable person on screen, if near enough; else the nearest anyone (to say "too far")
+function pickScreen(gfx, S, sx, sy) {
+  let best = null, bd = Math.max(110, Math.min(gfx.W, gfx.H) * .3), any = null, ad = 70;
+  for (const p of S.ps) { if (!p.alive || p === S.me) continue; toScreen(gfx, p.x, p.y + 1.1, p.z, _sc); const d = Math.hypot(_sc[0] - sx, _sc[1] - sy);
+    if (canReach(S, p)) { if (d < bd) { bd = d; best = p; } } else if (d < ad) { ad = d; any = p; } }
+  return best ? { id: best.id } : any ? { far: any.id } : null;
+}
+function drawHud(gfx, hud, S, fx, now, hint) {
+  const g = hud.ctx, dpr = gfx.dpr, W = gfx.W, H = gfx.H;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, hud.cv.width, hud.cv.height); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (fx.flash > 0) { g.globalAlpha = fx.flash * .14; g.fillStyle = '#ffd36e'; g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+  if (S.sc < .99 && !S.over) { const k = (1 - S.sc) / (1 - TUNE.slowMin); const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75); gr.addColorStop(0, 'rgba(20,20,26,0)'); gr.addColorStop(1, 'rgba(20,20,26,' + (.55 * k).toFixed(3) + ')'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const sc = Math.min(1.2, Math.max(.7, Math.min(W, H) / 420));
+  for (const w of fx.words) { toScreen(gfx, w.x, w.y, w.z, _sc); if (_sc[2] > 1) continue; const k = w.t / w.t0, age = w.t0 - w.t, pop = age < .12 ? .6 + age / .12 * .55 : 1.15 - Math.min(.15, (age - .12) * .6);
+    g.globalAlpha = Math.min(1, k * 3); g.font = '400 ' + Math.round(w.size * sc * pop) + 'px ' + DISPLAY; const y = _sc[1] - age * 26;
+    g.lineWidth = 6 * sc; g.strokeStyle = '#15151a'; g.strokeText(w.s, _sc[0], y); g.fillStyle = w.c; g.fillText(w.s, _sc[0], y); }
+  g.globalAlpha = 1;
+  if (!hint) {
+    const top = (gfx.safeTop || 0) + 10; g.textBaseline = 'top'; g.font = '400 ' + Math.round(30 * sc) + 'px ' + DISPLAY; g.lineWidth = 5; g.strokeStyle = '#15151a';
+    const s = S.score.toLocaleString('en-US'); g.strokeText(s, W / 2, top); g.fillStyle = '#f1f0ec'; g.fillText(s, W / 2, top);
+    if (S.streak >= 2) { g.font = '400 ' + Math.round(22 * sc) + 'px ' + DISPLAY; const t = 'CHAIN ×' + Math.min(TUNE.mult, S.streak); g.strokeText(t, W / 2, top + 36 * sc); g.fillStyle = '#ffd36e'; g.fillText(t, W / 2, top + 36 * sc); }
+  }
+}
+</script>
+
+<script id="ui">
+/* ---------- the page: input, sound, cards, main loop ---------- */
+const $ = q => document.querySelector(q);
+function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+const BEST = 'bruhball-lab-last-best';
+const G = { mode: 'title', paused: false, best: +(lsGet(BEST) || 0) || 0, overT: 0, runs: 0, hb: 0, wasSlow: false, demo: 0 };
+let S = makeSim(3), fx = makeFx(), gfx = null;
+const hud = { cv: $('#hud'), ctx: null }; hud.ctx = hud.cv.getContext('2d');
+try { gfx = makeGfx($('#cv')); } catch (err) { gfx = null; try { console.warn('LAST SECOND: no 3D', err && err.stack); } catch (_) {} $('#glNote').hidden = false; $('#playBtn').disabled = true; }
+
+/* sound: plain synth, started from a tap, through a limiter */
+let AC = null, master = null, noiseBuf = null, muted = lsGet('bruhball-muted') === '1';
+function audioOn() {
+  if (!AC) { try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = .5;
+    const limit = AC.createDynamicsCompressor(); limit.threshold.value = -8; limit.ratio.value = 12; limit.attack.value = .002; limit.release.value = .1;
+    master.connect(limit); limit.connect(AC.destination);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const ch = noiseBuf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+  } catch (_) { AC = null; } }
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+function tone(f0, f1, dur, type, vol, delay = 0) {
+  if (!AC || muted) return; try { const t = AC.currentTime + delay;
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02); } catch (_) { }
+}
+function noise(dur, vol, type, f0, f1 = f0, q = 1, delay = 0) {
+  if (!AC || muted) return; try { const t = AC.currentTime + delay;
+  const s = AC.createBufferSource(); s.buffer = noiseBuf; const f = AC.createBiquadFilter(); f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+  const g = AC.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .02); } catch (_) { }
+}
+const PENT = [0, 2, 4, 7, 9];
+const near = (x, z) => clamp(1 - Math.hypot(x - (fx.camX || 0), z - fx.camZ) / 34, .12, 1);
+let voices = 0;
+function deathSound(kind, v, you) {
+  if (kind === 0) { tone(96, 50, .4, 'sine', .55 * v); for (const f of [233, 277, 311, 370, 466]) tone(f, f * .97, .7, 'sawtooth', .035 * v); noise(.3, .25 * v, 'lowpass', 900, 120); }
+  else if (kind === 1) { noise(.55, .2 * v, 'bandpass', 600, 4200, 3); tone(500, 1600, .5, 'sine', .07 * v); }
+  else if (kind === 2) { tone(1100, 260, .75, 'sine', .11 * v); tone(1112, 266, .75, 'sine', .05 * v); }
+  else { tone(330, 330, .2, 'square', .06 * v); tone(415, 415, .2, 'square', .05 * v); tone(130, 48, .28, 'sine', .55 * v, .12); tone(520, 90, .38, 'triangle', .2 * v, .14); noise(.12, .3 * v, 'lowpass', 1500, 200, 1, .12); }
+  if (you) { [233, 220, 208, 196].forEach((f, i) => tone(f, i === 3 ? f * .94 : f, i === 3 ? .9 : .32, 'triangle', .2, .55 + i * .34)); try { navigator.vibrate && navigator.vibrate(90); } catch (_) {} }
+}
+function sfx(evs) {
+  voices = 0;
+  for (const e of evs) {
+    if (e.k === 'jump') {
+      noise(.12, .12, 'bandpass', 500, 3000, 2);
+      if (!e.tier) tone(420, 700, .09, 'triangle', .14);
+      else { const n = Math.min(14, e.streak - 1), f = 392 * Math.pow(2, (PENT[n % 5] + 12 * Math.floor(n / 5)) / 12); tone(f, f, .28, 'triangle', .22); tone(f * 2, f * 2, .16, 'sine', .08); tone(f * 3, f * 4, .08, 'sine', .04);
+        if (e.tier === 2) { tone(f * 1.5, f * 1.5, .3, 'triangle', .16, .07); noise(.08, .08, 'highpass', 5000, 5000, 1, .07); }
+        try { navigator.vibrate && navigator.vibrate(e.tier === 2 ? 25 : 12); } catch (_) {} }
+    }
+  }
+}
+function fxSounds() {
+  for (const s of fx.snd) {
+    if (s.k === 'death') { if (s.you || voices++ < 2) deathSound(s.kind, s.you ? 1 : near(s.x, s.z), s.you); }
+    else if (s.k === 'splat') { const v = near(s.x, s.z); noise(.25, .35 * v, 'lowpass', 1400, 90); tone(150, 45, .22, 'sine', .45 * v); }
+    else if (s.k === 'pop') { const v = near(s.x, s.z); tone(95, 38, .55, 'sine', .55 * v); noise(.5, .3 * v, 'lowpass', 2400, 120); for (let i = 0; i < 5; i++) noise(.05, .1 * v, 'highpass', 4000, 4000, 1, .1 + i * .07); }
+  }
+  fx.snd.length = 0;
+}
+
+/* canvas & sizing: the camera backs off until your ring fits whatever box the page gets */
+let dpr = 1, safeTop = 0;
+function resize() {
+  dpr = Math.min(2, window.devicePixelRatio || 1); const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
+  hud.cv.width = Math.round(w * dpr); hud.cv.height = Math.round(h * dpr);
+  try { safeTop = parseFloat(getComputedStyle($('#probe')).paddingTop) || 0; } catch (_) {}
+  if (gfx) { gfxResize(gfx, w, h, dpr); gfx.safeTop = safeTop; }
+}
+addEventListener('resize', resize);
+
+/* input: every press is kept until the next step uses it, so the shortest tap still counts */
+const taps = [];
+function tapAt(cx, cy) {
+  if (!gfx) return; const r = pickScreen(gfx, S, cx, cy);
+  if (r && r.id) taps.push(r.id); else { fx.farT = .35; tone(150, 110, .07, 'sine', .12); }
+}
+$('#stage').addEventListener('pointerdown', e => { audioOn(); if (G.mode !== 'play' || G.paused) return; e.preventDefault(); tapAt(e.clientX, e.clientY); });
+function keyPick(dx, dy) {   // keyboard: the reachable person most that way on screen; with no way, the one with most time
+  if (!gfx) return; let best = null, bs = -1e9; const a = [0, 0, 0], b = [0, 0, 0]; toScreen(gfx, S.me.x, S.me.y + 1, S.me.z, a);
+  for (const p of reachable(S)) { let s; if (dx || dy) { toScreen(gfx, p.x, p.y + 1, p.z, b); const ex = b[0] - a[0], ey = b[1] - a[1], d = Math.hypot(ex, ey) || 1, c = (ex * dx + ey * dy) / d; if (c < .3) continue; s = c * 400 + p.t * 20; } else s = p.t;
+    if (s > bs) { bs = s; best = p; } }
+  if (best) taps.push(best.id);
+}
+const DIRS = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
+addEventListener('keydown', e => {
+  if (e.code === 'KeyF') { goFullscreen(); return; }
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (G.mode === 'play') togglePause(); return; }
+  if (e.repeat) return;
+  if (G.mode !== 'play') { if ((e.code === 'Enter' || e.code === 'Space') && (G.mode === 'title' || (G.mode === 'over' && G.overT > .3))) { e.preventDefault(); startGame(); } return; }
+  if (G.paused) return;
+  const d = DIRS[e.code]; if (d) { keyPick(d[0], d[1]); e.preventDefault(); } else if (e.code === 'Space') { keyPick(0, 0); e.preventDefault(); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'play' && !G.paused) togglePause(); });
+
+/* cards */
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const DEATH = ['PLONKED', 'FIREWORKED', 'SPLATTED', 'BUSSED'];
+function show(id) { for (const k of ['title', 'pause', 'over']) $('#' + k).hidden = k !== id; $('#pauseBtn').hidden = !(G.mode === 'play' && !G.paused); }
+function startGame() {
+  if (!gfx) return; audioOn(); G.runs++; S = makeSim((Date.now() ^ (G.runs * 2654435761)) >>> 0); fx = makeFx(); taps.length = 0;
+  G.mode = 'play'; G.paused = false; G.overT = 0; G.hb = 0; G.stop = 0; honked.clear(); resize(); show(null);
+}
+function togglePause() { if (G.mode !== 'play') return; G.paused = !G.paused; show(G.paused ? 'pause' : null); if (!G.paused) last = performance.now(); }
+function toTitle() { G.mode = 'title'; G.paused = false; $('#bestTitle').textContent = fmt(G.best); S = makeSim(3 + G.runs); fx = makeFx(); resize(); show('title'); }
+function gameOver() {
+  G.mode = 'over'; const isBest = S.score > G.best; if (isBest) { G.best = S.score; lsSet(BEST, String(G.best)); }
+  $('#overHead').textContent = isBest && S.score > 0 ? 'NEW BEST' : DEATH[S.killer] || 'SPLAT';
+  $('#finalScore').textContent = fmt(S.score); $('#finalChain').textContent = S.bestStreak; $('#finalClose').textContent = S.close; $('#finalBodies').textContent = S.jumps + 1; $('#finalBest').textContent = fmt(G.best);
+  show('over'); try { $('#againBtn').focus(); } catch (_) {}
+}
+function updateBtns() { $('#soundBtn').textContent = muted ? 'Sound off' : 'Sound on'; }
+$('#playBtn').addEventListener('click', startGame); $('#againBtn').addEventListener('click', startGame);
+$('#resumeBtn').addEventListener('click', togglePause); $('#pauseBtn').addEventListener('click', togglePause);
+$('#quitBtn').addEventListener('click', toTitle); $('#menuBtn').addEventListener('click', toTitle);
+$('#soundBtn').addEventListener('click', () => { muted = !muted; lsSet('bruhball-muted', muted ? '1' : '0'); updateBtns(); });
+updateBtns();
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const iOSDev = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const homeApp = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
+function fsNote(msg) { for (const p of document.querySelectorAll('.fsnote')) { p.textContent = msg; p.hidden = !msg; } }
+function refreshFs() { for (const b of document.querySelectorAll('.fsBtn')) b.textContent = fsEl() ? 'Exit fullscreen' : 'Fullscreen'; }
+async function goFullscreen() {
+  audioOn();
+  try {
+    if (fsEl()) { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    if (iOSDev) return;
+    const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) throw new Error('none');
+    await req.call(el, { navigationUI: 'hide' }); fsNote('');
+  } catch (_) { fsNote('This viewer won’t go fullscreen. Open the page in your browser for that.'); }
+}
+for (const b of document.querySelectorAll('.fsBtn')) b.addEventListener('click', goFullscreen);
+document.addEventListener('fullscreenchange', () => { refreshFs(); resize(); });
+document.addEventListener('webkitfullscreenchange', () => { refreshFs(); resize(); });
+if (iOSDev) { for (const b of document.querySelectorAll('.fsBtn')) b.hidden = true;
+  let framed = true; try { framed = window.self !== window.top; } catch (_) {}
+  if (!framed && !homeApp) fsNote('For full screen on iPad or iPhone: tap Share, then Add to Home Screen, and play from that icon.'); }
+else if (!fsOK) for (const b of document.querySelectorAll('.fsBtn')) b.hidden = true;
+refreshFs();
+for (const id of ['title', 'pause', 'over']) $('#' + id).addEventListener('pointerdown', e => e.stopPropagation());
+$('#bestTitle').textContent = fmt(G.best);
+
+/* main loop: the game in whole 1/120 s steps whatever the screen's rate */
+const STEP = 1 / 120, honked = new Set();
+let acc = 0, last = performance.now(), clock = 0;
+function demoPilot() {   // the title card's background: the game playing itself, leaving late
+  const m = S.me; if (m.t > .1 + (G.demo % 3) * .04) return; let best = null;
+  for (const p of reachable(S)) if (!best || p.t > best.t) best = p; if (best) { jump(S, best.id); G.demo++; }
+}
+function tick(dt) {   // one step of everything; also what the smoke test drives
+  clock += dt;
+  if (G.mode === 'play' && !G.paused) {
+    if (G.stop > 0) { G.stop -= dt; return; }   // a blink of hit-stop on a razor
+    for (const id of taps) jump(S, id); taps.length = 0;
+    step(S, dt); const evs = S.ev.splice(0); for (const e of evs) if (e.k === 'jump' && e.tier === 2) G.stop = .06; fxFeed(fx, evs, S, clock); sfx(evs);
+    if (S.over) { G.overT += dt; if (G.overT > 1.8) gameOver(); }
+    const slow = S.sc < .99 && !S.over; if (slow && !G.wasSlow) tone(320, 110, .4, 'sine', .14); G.wasSlow = slow;
+    if (slow && (G.hb -= dt) <= 0) { G.hb = .42; tone(62, 44, .14, 'sine', .4); tone(58, 40, .12, 'sine', .25, .13); }
+    for (const p of S.ps) if (p.kind === 3 && p.t < 1.1 && !honked.has(p.id) && near(p.x, p.z) > .5) { honked.add(p.id); tone(330, 330, .14, 'square', .045); tone(392, 392, .14, 'square', .04); }
+    fxStep(fx, dt * (S.over ? (fx.deadT < 1.1 ? .35 : 1) : S.sc), S); fxSounds();
+  } else if (G.mode === 'title') {
+    demoPilot(); step(S, dt); fxFeed(fx, S.ev.splice(0), S, clock); fx.snd.length = 0; fxStep(fx, dt * S.sc, S);
+    if (S.over) { G.demo += dt; if (fx.deadT > 2.5) { S = makeSim(4 + ((clock * 7) | 0)); fx = makeFx(); } }
+  } else if (G.mode === 'over') { G.overT += dt; fxStep(fx, dt, S); fx.snd.length = 0; }
+}
+function render() { if (gfx) draw(gfx, hud, S, fx, clock, G.mode !== 'play'); }
+function frame(now) {
+  let dt = Math.min(.1, (now - last) / 1000); last = now;
+  acc += dt; let n = 0; while (acc >= STEP && n++ < 12) { tick(STEP); acc -= STEP; } if (n > 12) acc = 0;
+  render();
+  requestAnimationFrame(frame);
+}
+resize(); show('title');
+window.__LAB = { G, get S() { return S; }, get fx() { return fx; }, get gfx() { return gfx; }, taps, tick, tapAt, startGame, togglePause, toTitle, render, STEP, hud };
+requestAnimationFrame(frame);
+</script>
