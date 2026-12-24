@@ -72,12 +72,6 @@ Playable, in the main menu's Lab row. Turf and Par were cut (Turf pays out on lu
 - Built Against You (2D): drag to walk, auto-shoot; tap an enemy to take its fresh body; your old upgraded body hunts you as EX-YOU until you kill it and take the build back.
 - Keep the Speed (2D side view): tap a body to jump into it and keep your exact speed; fat guy, ball, bird, rocket, skater each have one rule.
 - Ball Cam (3D, replaced Surge): you are the pinball; tap left/right to hop; flippers swing when you touch them and where you land aims the shot; hop on contact for a super launch.
-- Rebel's reactions (2026-12-24): likes running on water where too slow means you fall in, jumping off obstacles, tricks that make you faster (and so riskier), and hitching a ride on a bird that only holds you a bit. Doesn't love the dice blocks. Asked to clean up the old ideas, so these three and Keep the Speed are out of the Lab; their code is in the git history.
-
-## Lab, Run on Water (2026-12-24)
-- Built from the parts Rebel liked. One gremlin, one button, real see-through water: too slow and his feet sink, then he falls in.
-- Rebel's picks: hang from the bird's leg until he tires, gets X eyes and drops you; hold for one more flip; lie on your stomach and skip off the waves, going with their flow; choose when to let go of the bird. The flip is a forward somersault, so it isn't the skiing game's.
-- Not picked: surf waves, near-miss rewards, a boat tow, something chasing from below.
 - Rebel's reactions: pending.
 
 ## Lab, momentum games (2026-12-24)
@@ -86,4 +80,10 @@ Playable, in the main menu's Lab row. Turf and Par were cut (Turf pays out on lu
   - Hitch a Ride: a gremlin leaps between a cart, a bowling ball and a goose. Rides go faster as they break; leap at the last moment for a push.
   - Speed Is Strength: one gremlin, more muscle the faster he goes. Your own colour of block makes you faster, a harder one costs half your speed.
   - Speed Is Money: speed is the wallet. Run through shops to buy hats that multiply the score; a well-timed landing pays.
+- Rebel's reactions (2026-12-24): likes running on water where too slow means you fall in, jumping off obstacles, tricks that make you faster (and so riskier), and hitching a ride on a bird that only holds you a bit. Doesn't love the dice blocks. Asked to clean up the old ideas, so these three and Keep the Speed are out of the Lab; their code is in the git history.
+
+## Lab, Run on Water (2026-12-24)
+- Built from the parts Rebel liked. One gremlin, one button, real see-through water: too slow and his feet sink, then he falls in.
+- Rebel's picks: hang from the bird's leg until he tires, gets X eyes and drops you; hold for one more flip; lie on your stomach and skip off the waves, going with their flow; choose when to let go of the bird. The flip is a forward somersault, so it isn't the skiing game's.
+- Not picked: surf waves, near-miss rewards, a boat tow, something chasing from below.
 - Rebel's reactions: pending.
