@@ -106,3 +106,10 @@ Playable, in the main menu's Lab row. Turf and Par were cut (Turf pays out on lu
 - Lesson: every swing starts equally strong for its rope, or uneven poles make weak swings that feel like bad luck. Missing wires have to stay rare, since a long flight can come down on one.
 - Rebel's reactions: doesn't like the wind or the electric hum. Picked Rooftop radio (lazy keys) without its drum as the background, and only the original chew over it: no landing, twang or other effects. Vibration stays. No word on the flying yet.
 - Rebel heard the chew but no music on the phone. It was playing, about 12 to 20 dB under the chew once a small speaker drops everything low. Lesson: judge any Lab sound above about 800 Hz (`tools/lab-blackout/ear.mjs`, and `soundcheck.html` for the live page), not by its total level.
+
+## Lab, Sardines (2026-12-24)
+- Rebel asked for a new prototype like the game Bus Fever Party. `lab-sardines/`: the buses are sardine tins on wheels, the riders are fish. Own art, sound, name and lots.
+- Tap a tin and it drives out if the way its arrow points is clear, parks at one of four doors, and the fish at the front of the line hop into their own color. A full tin shuts and leaves. All four doors blocked is a loss. The whole line is always in view, so a loss is a planning mistake and never luck.
+- Two tin sizes (3 and 5 seats), ten fixed lots, no other tin types, no boosters, no timer. `tools/lab-sardines/`: `gen.mjs` finds lots, `solve.mjs` holds the solver and the bots, `*.test.mjs` are the checks, `browser.mjs` plays it in a real browser.
+- Bots, wins out of 100 on lot 1 / 5 / 10: random taps 100 / 9 / 3, only looking at the first fish 100 / 46 / 3, thinking two tins ahead with slips 100 / 85 / 33, thinking four ahead 100 / 100 / 90.
+- Rebel's reactions: pending.
