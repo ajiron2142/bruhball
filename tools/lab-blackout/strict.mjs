@@ -24,14 +24,19 @@ export function pen() {
   return Object.seal(c);                                      // a name no browser knows throws too
 }
 
-const knob = what => ({ linearRampToValueAtTime(...a) { nums(what, a); }, setTargetAtTime(...a) { nums(what, a); if (a.length !== 3 || a[2] <= 0) fail(what); }, setValueAtTime(...a) { nums(what, a); }, exponentialRampToValueAtTime(...a) { nums(what, a); if (a[0] === 0) fail(what + ' fading to 0'); } });
-const node = more => ({ connect: to => to ?? fail('a sound going nowhere'), ...more });
-export class AudioContext {
-  state = 'running'; currentTime = 1; destination = node({}); resume() {} suspend() {}
-  createOscillator() { return node({ frequency: knob('pitch'), start(t) { nums('start', [t]); }, stop(t) { nums('stop', [t]); } }); }
-  sampleRate = 48000;
-  createBuffer(...a) { nums('createBuffer', a); const d = new Float32Array(a[1]); if (a[2] < 8000 || a[2] > 96000) fail('sample rate ' + a[2]); return { getChannelData: () => d, copyToChannel(x, c) { if (!(x instanceof Float32Array) || c !== 0) fail('copyToChannel'); for (const v of x) if (!Number.isFinite(v)) fail('a broken sound'); } }; }
-  createBufferSource() { return node({ buffer: null, loop: false, start(t) { nums('start', [t]); if (!this.buffer) fail('an empty sound'); } }); }
+const knob = what => { const k = { set: [] }, to = (...a) => { nums(what, a); k.set.push(a[0]); }; return Object.assign(k, { setValueAtTime: to, linearRampToValueAtTime: to, exponentialRampToValueAtTime(...a) { if (a[0] === 0) fail(what + ' fading to 0'); to(...a); }, setTargetAtTime(...a) { if (a.length !== 3 || a[2] <= 0) fail(what); to(...a); } }); };
+const node = more => ({ connect(to) { return this.to = to ?? fail('a sound going nowhere'); }, ...more });
+export class AudioContext {                                   // silent until a finger has come up, as on a phone
+  static touched = false; static last = null; loops = []; notes = [];
+  state = 'suspended'; currentTime = 1; sampleRate = 48000; destination = node({}); constructor() { AudioContext.last = this; }
+  resume() { if (AudioContext.touched) this.state = 'running'; } suspend() { this.state = 'suspended'; }
+  createOscillator() { const { notes } = this, o = node({ frequency: knob('pitch'), start(t) { nums('start', [t]); this.began = t; }, stop(t) { nums('stop', [t]); this.long = t - this.began; notes.push(this); if (notes.length > 40) notes.shift(); } }); return o; }
+  createBuffer(...a) { nums('createBuffer', a); const d = new Float32Array(a[1]); if (a[2] < 8000 || a[2] > 96000) fail('sample rate ' + a[2]); return { rate: a[2], getChannelData: () => d, copyToChannel(x, c) { if (!(x instanceof Float32Array) || c !== 0) fail('copyToChannel'); for (const v of x) if (!Number.isFinite(v)) fail('a broken sound'); d.set(x); } }; }
+  createBufferSource() { const { loops } = this; return node({ buffer: null, loop: false, start(t) { nums('start', [t]); if (!this.buffer) fail('an empty sound'); this.on = true; loops.push(this); }, stop() { this.on = false; } }); }
   createBiquadFilter() { return node({ type: 'lowpass', frequency: knob('filter'), Q: knob('Q') }); }
   createGain() { return node({ gain: knob('loudness') }); }
+  music() {                                                   // what the loops are sending to the speaker right now, or null
+    if (this.state !== 'running') return null; const on = this.loops.filter(n => n.on && n.loop).map(n => { let at = n.to, level = 1; while (at?.gain) { level *= at.gain.set.at(-1) ?? 1; at = at.to; } return at === this.destination && level > 0 ? { d: n.buffer.getChannelData(0).map(x => x * level), rate: n.buffer.rate } : null; }).filter(Boolean);
+    if (on.length > 1) fail('the music playing twice'); return on[0] ?? null;
+  }
 }

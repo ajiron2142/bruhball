@@ -1,12 +1,12 @@
 // Two things to hear: his chewing, and the radio. Everything else he does, you feel as a phone buzz.
 import { getRadio, RATE } from './music.js';
-let ctx = null, tune = null, started = false;
+let ctx = null, tune = null, song = null;
 const buzz = p => { try { navigator.vibrate?.(p); } catch { /* not on this phone */ } };
 const tape = getRadio(); tape.then(d => { tune = d; music(); });    // gets ready while the title shows
 export function wake() { try { ctx ??= new AudioContext(); if (ctx.state !== 'running') ctx.resume(); music(); } catch { /* no sound here, the game is fine without */ } }
 function music() {                                                 // starts once, fades in, and plays on through every run
-  if (!ctx || !tune || started) return; started = true;
-  try { const b = ctx.createBuffer(1, tune.length, RATE), n = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime; b.copyToChannel(tune, 0); n.buffer = b; n.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 1.5); n.connect(g); g.connect(ctx.destination); n.start(t); } catch { /* fine without */ }
+  if (!ctx || !tune || song) return;
+  try { const b = ctx.createBuffer(1, tune.length, RATE), n = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime; b.copyToChannel(tune, 0); n.buffer = b; n.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 1.5); n.connect(g); g.connect(ctx.destination); n.start(t); song = n; } catch { /* the next press tries again */ }
 }
 export const quiet = on => { try { on ? ctx?.suspend() : ctx?.resume(); } catch { /* fine */ } };
 function tone(type, from, to, time, loud) {

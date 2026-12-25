@@ -10,11 +10,11 @@ try { best = +localStorage.getItem(KEY) || 0; } catch { /* nothing kept here */ 
 const picture = (w, h) => { const p = document.createElement('canvas'); p.width = Math.max(1, w); p.height = Math.max(1, h); return p; };
 
 function size() {
-  const dpr = Math.min(2, devicePixelRatio || 1), w = Math.max(1, Math.round(innerWidth * dpr)), h = Math.max(1, Math.round(innerHeight * dpr)), dark = V?.dark ?? 0;
-  cv.width = w; cv.height = h; V = makeView(w, h, dpr, picture); V.dark = dark;
+  const dpr = Math.min(2, devicePixelRatio || 1), w = Math.max(1, Math.round(innerWidth * dpr)), h = Math.max(1, Math.round(innerHeight * dpr)), { dark = 0, t = 0 } = V ?? {};
+  cv.width = w; cv.height = h; V = makeView(w, h, dpr, picture); V.dark = dark; V.t = t;
 }
 function start(playing) {
-  if (!playing || !S.idle) { S = newGame(Math.floor(Math.random() * 1e9)); const { t } = V; size(); V.dark = 0; V.t = t; } S.idle = !playing; mode = playing ? 'play' : 'title'; shown = -1; was = pop = 0;
+  if (!playing || !S.idle) { S = newGame(Math.floor(Math.random() * 1e9)); size(); V.dark = 0; } S.idle = !playing; mode = playing ? 'play' : 'title'; shown = -1; was = pop = 0;
   document.body.className = mode; $('say').textContent = playing ? '' : 'Hold to bite or dive. Let go to fly.'; $('best').textContent = best ? 'Best ' + best : ''; $('score').textContent = playing ? '0' : '';
 }
 function press() { wake(); if (mode === 'title') { start(true); down = false; } else if (mode === 'over' && S.t - S.overAt > 0.45) { start(true); down = false; } else down = true; }
