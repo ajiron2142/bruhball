@@ -22,7 +22,7 @@ const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Mat
 const mix = (a, b, t) => a + (b - a) * t;
 
 export function newGame(seed = 1) {
-  const S = { rnd: rng(seed), t: 0, mode: 'run', poles: [{ x: -330, h: 520 }, { x: 470, h: 560 }], wires: [], cuts: 0, homes: 0, v: TUNE.run, x: 30, y: 0, vx: 0, vy: 0, wire: 0, cutAt: -1, chain: 0, air: 0, over: null, events: [], held: false };
+  const S = { rnd: rng(seed), t: 0, mode: 'run', poles: [{ x: -330, h: 520 }, { x: 470, h: 560 }], wires: [], cuts: 0, homes: 0, v: TUNE.run, x: 30, y: 0, vx: 0, vy: 0, wire: 0, cutAt: -1, air: 0, over: null, events: [], held: false };
   S.wires.push(wire(S, 0, false)); grow(S); S.y = wireY(S, 0, S.x);
   return S;
 }
@@ -66,7 +66,7 @@ function tick(S, dt, hold) {
     const R = S.rope; R.w -= TUNE.swingG / R.len * Math.sin(R.a) * dt; R.a += R.w * dt; R.t += dt;
     S.x = R.x + R.len * Math.sin(R.a); S.y = R.h - R.len * Math.cos(R.a); S.vx = R.w * R.len * Math.cos(R.a); S.vy = R.w * R.len * Math.sin(R.a);
     if (S.y <= TUNE.street) return lose(S, 'rope');
-    if (!R.low && S.x > R.x) { R.low = true; if (S.y < TUNE.street + TUNE.skim) { S.homes += R.homes; say(S, 'skim', { homes: R.homes }); } else say(S, 'whoosh', { v: S.vx }); }
+    if (!R.low && S.x > R.x) { R.low = true; if (S.y < TUNE.street + TUNE.skim) { S.homes += R.homes; say(S, 'skim', { homes: R.homes }); } else say(S, 'whoosh'); }
     if (!hold || R.t > TUNE.hang) {
       const good = hold || R.w <= 0 ? 0 : whip(R.a), more = 1 + TUNE.whip * good; S.vx *= more; S.vy *= more;
       S.mode = 'fly'; S.air = 0; S.good = good; S.gone = hold; S.dove = false; say(S, S.gone ? 'gone' : 'go', { good });
@@ -80,7 +80,7 @@ function tick(S, dt, hold) {
       let i = wireAt(S, S.x); if (S.poles[i + 1].x - S.x < TUNE.pole + 5 && !S.wires[i + 1].gap && !S.wires[i + 1].cut) i++;   // on top of a pole counts as past it
       const W = S.wires[i], x = Math.max(S.x, S.poles[i].x + 1), y = wireY(S, i, x);
       if (!W.gap && !W.cut && Math.abs(S.y - y) < Math.max(TUNE.reach, -S.vy * dt * 1.5)) {
-        S.dash = dive && S.dove; S.chain = S.dash ? S.chain + 1 : 0; S.mode = 'run'; S.wire = i; S.x = x; S.y = y; S.diving = false;
+        S.dash = dive && S.dove; S.mode = 'run'; S.wire = i; S.x = x; S.y = y; S.diving = false;
         S.v = Math.max(TUNE.run, Math.min(TUNE.carryMax, Math.hypot(S.vx, S.dash ? S.vy * 0.5 : 0) * TUNE.carry)); say(S, 'land', { hard: Math.min(1, -S.vy / 900), dash: S.dash });
       }
     }
@@ -95,7 +95,7 @@ function snap(S, W, end) {
   // a snapping wire yanks: every swing is as strong as a drop from level with the pole, plus the speed he brought
   const v = Math.sqrt(TUNE.snap ** 2 + 2 * TUNE.swingG * len * Math.max(0, Math.cos(a)) + (S.v > TUNE.run + 1 ? S.v ** 2 : 0));
   S.rope = { x: end.x, h: end.h, len, a, w: v / len, t: 0, homes, pole: S.wire + 1 };
-  say(S, 'snap', { homes, blocks, share: len / end.h, dash: S.dash, chain: S.chain }); S.dash = false;
+  say(S, 'snap', { homes, blocks, share: len / end.h, dash: S.dash }); S.dash = false;
 }
 // For the bots: where he'd come down if he did this from here on (dive or glide), or null for the street.
 export function comesDown(S, dive) {

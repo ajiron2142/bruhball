@@ -1,3 +1,0 @@
-import { CHEWS, RATE, cook, landing } from './chews.js';
-const tell = (n, d) => { let p = 0, s = 0, z = 0, bad = 0; for (let i = 1; i < d.length; i++) { p = Math.max(p, Math.abs(d[i])); s += d[i] ** 2; if (d[i] * d[i - 1] < 0) z++; if (!Number.isFinite(d[i])) bad++; } console.log(n.padEnd(14), (d.length / RATE * 1000).toFixed(0).padStart(4) + ' ms', 'peak', p.toFixed(3), 'energy', Math.sqrt(s / RATE).toFixed(4), 'brightness ~' + (z / d.length * RATE / 2 | 0) + ' Hz', 'ends', Math.abs(d.at(-1)).toFixed(4), 'bad', bad); };
-for (const c of CHEWS) if (c.make) { const k = cook(c); k.chews.forEach((d, i) => tell(c.id + ' ' + (i + 1), d)); tell(c.id + ' last', k.last); } tell('landing', landing());
