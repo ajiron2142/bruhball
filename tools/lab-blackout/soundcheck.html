@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8"><title>Blackout Rat, what comes out of the speaker</title>
+<!-- Opens the real game page the way a phone does and listens to the music and the chew separately, whole and through a small-speaker filter.
+     Press the first button for a touch that isn't allowed to start sound yet (a finger going down), then click inside the game for one that is. -->
+<style>body{margin:0;background:#17101f;color:#fff;font:13px/1.45 monospace}iframe{border:0;width:100%;height:46vh;display:block}#log{white-space:pre-wrap;padding:8px}button{font:16px monospace;padding:8px 12px;margin:6px}</style>
+<iframe id="game" src="../../lab-blackout/index.html"></iframe><button id="touch">1. finger down</button><button id="path">2. play, die, restart, leave, come back</button><div id="log">loading</div>
+<script type="module">
+import { player } from './players.mjs';
+const $ = id => document.getElementById(id), frame = $('game'), rest = s => new Promise(r => setTimeout(r, s * 1000)), out = [], wrong = []; let W, ears = {}, ctx = null, bot = null, down = false, last = null, runs = 0, playing = false;
+const say = s => { out.push(s); $('log').textContent = out.join('\n') + '\nerrors: ' + (wrong.join('; ') || 'none'); };
+function wire() {
+  W = frame.contentWindow; W.addEventListener('error', e => wrong.push(e.message)); W.addEventListener('unhandledrejection', e => wrong.push(String(e.reason)));
+  const P = W.AudioNode.prototype, join = P.connect, source = new WeakMap();
+  P.connect = function (to, ...a) {
+    if (this instanceof W.AudioBufferSourceNode) source.set(to, 'music'); const what = source.get(this) ?? 'chew';
+    if (to === this.context.destination) { ctx = this.context; if (!ears[what]) { const all = ctx.createAnalyser(), small = ctx.createAnalyser(), inlet = ctx.createGain(); let n = inlet; all.fftSize = small.fftSize = 8192; for (const q of [0.541, 1.307]) { const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 800; f.Q.value = 20 * Math.log10(q); join.call(n, f); n = f; } join.call(n, small); join.call(inlet, all); ears[what] = { inlet, all, small }; } join.call(this, ears[what].inlet); } else if (source.has(this)) source.set(to, what);
+    return join.call(this, to, ...a);
+  };
+  const s = W.document.createElement('script'); s.type = 'module'; const src = W.document.querySelector('script[src^="app.js"]').getAttribute('src'); s.textContent = `import { peek } from './${src}'; window.peek = peek;`; W.document.body.append(s); say('game page loaded: ' + src);
+}
+if (frame.contentDocument?.readyState === 'complete' && frame.contentWindow.location.href !== 'about:blank') wire(); else frame.onload = wire;
+const press = k => W.dispatchEvent(new W.PointerEvent(k, { bubbles: true, cancelable: true }));
+function play() { requestAnimationFrame(play); if (!playing || !W.peek) return; const { S, mode } = W.peek(); if (mode !== 'play') return; if (S !== last) { last = S; bot = player(runs++ % 2 ? 'skilled' : 'beginner', runs); } const h = bot(S); if (h !== down) press((down = h) ? 'pointerdown' : 'pointerup'); } requestAnimationFrame(play);
+const db = x => x > 1e-6 ? (20 * Math.log10(x)).toFixed(0) + ' dB' : 'silent';
+async function hear(name, s) {
+  const sum = {}, end = performance.now() + s * 1000; let quietest = 1; while (performance.now() < end) { for (const what in ears) for (const k of ['all', 'small']) { const d = new Float32Array(8192); ears[what][k].getFloatTimeDomainData(d); let q = 0, n = 0; for (const x of d) if (what === 'music' || Math.abs(x) > 0.002) { q += x * x; n++; } const m = sum[what + ' ' + k] ??= [0, 0]; m[0] += q; m[1] += n; if (what === 'music' && k === 'all') quietest = Math.min(quietest, Math.sqrt(q / Math.max(1, n))); } await rest(0.08); }
+  const r = k => sum[k] ? db(Math.sqrt(sum[k][0] / Math.max(1, sum[k][1]))) : 'never connected'; say(`${name}: ${ctx?.state ?? 'no sound engine'}, music ${r('music all')} (small speaker ${r('music small')}, quietest moment ${ears.music ? db(quietest) : '-'}), chew ${r('chew all')} (small speaker ${r('chew small')})`); return sum;
+}
+$('touch').onclick = null; $('touch').addEventListener('pointerover', () => { press('pointerdown'); press('pointerup'); say('finger down, engine ' + (ctx?.state ?? 'not made')); }, { once: true });
+$('path').onclick = async () => {
+  playing = true; await hear('first run', 8); const D = W.document; let n = 0;
+  while (W.peek().mode !== 'over' && n++ < 400) await rest(0.2); await hear('after dying', 2); press('pointerup'); press('pointerdown'); press('pointerup'); await hear('second run', 8);
+  Object.defineProperty(D, 'hidden', { configurable: true, get: () => true }); D.dispatchEvent(new W.Event('visibilitychange')); await rest(1); await hear('app in the background', 1); delete D.hidden; D.dispatchEvent(new W.Event('visibilitychange')); await rest(1); await hear('back again', 5);
+  for (let i = 0; i < 6; i++) { const junk = []; for (let k = 0; k < 40; k++) junk.push(new Float32Array(1e6)); await rest(0.5); } await hear('after clearing memory', 5); playing = false; say('done');
+};
+</script>
