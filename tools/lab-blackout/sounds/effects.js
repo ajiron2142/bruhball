@@ -1,14 +1,6 @@
-// The game's own bites, twangs, landings and wind, copied from it as they are, without its background.
-let ctx = null, wind = null, bus = null;
-const NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568], buzz = () => {};
-export function wire(context, out) {
-  ctx = context; bus = ctx.createGain(); bus.connect(out); const t = ctx.currentTime, b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = b; n.loop = true; f.type = 'bandpass'; f.Q.setValueAtTime(0.8, t); f.frequency.setValueAtTime(400, t); g.gain.setValueAtTime(0, t); n.connect(f); f.connect(g); g.connect(out); n.start(t); wind = { f, g };
-}
-export const ratSounds = on => { bus?.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.03); };
-export function blow(speed) {                                      // the faster he flies, the louder and higher the wind
-  if (!wind) return; const q = Math.min(1, speed / 1300), t = ctx.currentTime; wind.g.gain.setTargetAtTime(0.16 * q * q, t, 0.05); wind.f.frequency.setTargetAtTime(260 + 1300 * q, t, 0.05);
-}
+// The game's own effects as they are now, sent through the page's volume.
+let ctx = null, bus = null; const NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568], buzz = p => { try { navigator.vibrate?.(p); } catch { /* not on this phone */ } };
+export const wire = (context, out) => { ctx = context; bus = out; };
 function tone(type, from, to, time, loud, wait = 0) {
   if (!ctx || ctx.state !== 'running') return;
   const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + wait;

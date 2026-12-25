@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Blackout Rat backgrounds</title>
-<meta name="claude:search" content="Backgrounds for the game Blackout Rat: a listening page with six choices, from no background to crickets, sneaky bass, lazy keys, drifting notes and the electric hum the game has now. Tap one to hear it while a rat swings on power lines above, with the game's own bites and twangs on or off. Hand-cut print look in orange and black.">
+<title>Blackout Rat sounds</title>
+<meta name="claude:search" content="Chewing sounds for the game Blackout Rat: a listening page with five to choose from, crispy, nibbling, soft, a cartoon voice and the one in the game now. Tap one to hear it while a rat bites and swings on power lines above, over lazy radio keys. Switch between only chewing, chewing with a soft landing, and every sound. Hand-cut print look in orange and black.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f06c34">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Londrina+Solid:wght@400;900&display=swap">
@@ -25,7 +25,8 @@ h1{font-weight:900;font-size:36px;line-height:1.05}
 #list button[aria-pressed=true]{background:var(--light);border-color:var(--light);color:var(--ink)}
 #list button[aria-pressed=true] :is(.n,small){color:var(--ink)}
 :focus-visible{outline:3px solid var(--paper);outline-offset:2px}
-.with{display:grid;gap:4px;margin-top:16px}
+fieldset{border:0;padding:0;margin:18px 0 6px}
+legend{padding:0;font-weight:900;font-size:24px}
 label{display:flex;align-items:center;gap:12px;min-height:46px;font-size:20px;cursor:pointer}
 input{width:26px;height:26px;accent-color:var(--light);flex:none}
 </style>
@@ -33,13 +34,16 @@ input{width:26px;height:26px;accent-color:var(--light);flex:none}
 <body>
 <canvas id="city" aria-label="The rat swinging over the city by himself"></canvas>
 <main>
-  <h1>Pick a background</h1>
-  <p class="sub">Tap one to hear it while he plays. Tap it again to stop.</p>
+  <h1>Pick a chew</h1>
+  <p class="sub">Tap one for a taste, then listen while he plays. Tap it again to stop.</p>
   <div id="list"></div>
-  <div class="with">
-    <label><input type="checkbox" id="rat" checked> His bites, twangs and landings</label>
-    <label><input type="checkbox" id="wind" checked> Wind when he flies</label>
-  </div>
+  <fieldset>
+    <legend>What else you hear</legend>
+    <label><input type="radio" name="extra" id="only" value="only"> Only chewing</label>
+    <label><input type="radio" name="extra" id="thud" value="thud" checked> Chewing and a soft landing</label>
+    <label><input type="radio" name="extra" id="all" value="all"> Chewing and all the others</label>
+  </fieldset>
+  <label><input type="checkbox" id="song" checked> Rooftop radio, without the drum</label>
 </main>
 <script type="module" src="page.js"></script>
 </body>

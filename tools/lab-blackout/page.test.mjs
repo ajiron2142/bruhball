@@ -35,4 +35,9 @@ test('hanging on until he chews through', () => {
   thumb(true); thumb(false); const B = app.peek().S; while (B.x < B.poles[1].x - 130) tick(); thumb(true); while (!(B.mode === 'swing' && B.vx < -100 && B.x < B.rope.x)) tick(); thumb(false); while (!B.over) tick(); assert.equal(B.over, 'back'); for (let i = 0; i < 90; i++) tick();
 });
 test('the best score is kept, and a hidden page lets go', () => { const best = app.peek().best; assert.ok(best > 0); assert.equal(+disk['blackout-rat-2'], best); thumb(true); document.hidden = true; fire('visibilitychange'); assert.equal(app.peek().down, false); document.hidden = false; });
-test('every file the page loads carries the same version', () => { const v = [...html.matchAll(/\.js\?v=(\w+)/g)].map(m => m[1]); assert.equal(v.length, 4); assert.equal(new Set(v).size, 1); });
+test('every file the page loads carries the same version', () => { const v = [...html.matchAll(/\.js\?v=(\w+)/g)].map(m => m[1]); assert.equal(v.length, 5); assert.equal(new Set(v).size, 1); });
+test('the music has no seam, no clipping and never goes silent', async () => {
+  const { radio, RATE } = await import('../../lab-blackout/music.js'), d = radio(); let peak = 0, a = Math.exp(-2 * Math.PI * 300 / RATE), y = 0, was = d.at(-1), sum = 0; for (const x of d) { assert.ok(Number.isFinite(x)); peak = Math.max(peak, Math.abs(x)); y = a * (y + x - was); was = x; sum += y * y; }
+  const loud = Math.sqrt(sum / d.length); console.log('music peak', peak.toFixed(3), 'loudness on a phone', loud.toFixed(4)); assert.ok(peak < 0.4 && loud > 0.015 && loud < 0.027, `${peak} ${loud}`); assert.ok(Math.abs(d[0] - d.at(-1)) < 0.01);
+  for (let i = 0; i + RATE <= d.length; i += RATE) { let q = 0; for (let k = i; k < i + RATE; k++) q += d[k] ** 2; assert.ok(Math.sqrt(q / RATE) > 0.01, 'a hole at ' + i / RATE); }
+});

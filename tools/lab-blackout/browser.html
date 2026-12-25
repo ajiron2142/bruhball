@@ -3,17 +3,20 @@
 <!-- The bots play the real game here, in a real browser, through real touch events. The box says how many runs and frames, how fast, and any error. -->
 <style>body{margin:0;background:#17101f;color:#fff}canvas{position:fixed;inset:0;width:100%;height:100%}#log{position:fixed;left:8px;top:8px;right:8px;font:14px/1.4 monospace;background:#000c;padding:8px;white-space:pre-wrap}.words{position:fixed;bottom:20px;left:20px;font:700 40px sans-serif}.words p{margin:0}</style>
 <canvas id="city"></canvas><div class="words"><p id="score"></p><p id="say"></p><p id="best"></p></div><div id="log">starting</div>
-<script>window.wrong=[];addEventListener('error',e=>wrong.push(e.message||('could not load '+(e.target.src||e.target.href))),true);addEventListener('unhandledrejection',e=>wrong.push(String(e.reason)));</script>
-<script type="importmap">{"imports":{"../../lab-blackout/rules.js":"../../lab-blackout/rules.js?v=3","../../lab-blackout/art.js":"../../lab-blackout/art.js?v=3","../../lab-blackout/sound.js":"../../lab-blackout/sound.js?v=3"}}</script>
+<script>window.wrong=[];addEventListener('error',e=>wrong.push(e.message||('could not load '+(e.target.src||e.target.href))),true);addEventListener('unhandledrejection',e=>wrong.push(String(e.reason)));
+// listens in on whatever the game sends to the speaker (click the page once, a browser stays silent until then)
+const join=AudioNode.prototype.connect;AudioNode.prototype.connect=function(to,...a){if(to===this.context.destination){const c=this.context;if(!window.ear||ear.context!==c){window.ear=c.createAnalyser();ear.fftSize=8192;}join.call(this,ear);}return join.call(this,to,...a);};
+window.level=()=>{if(!window.ear)return 'no sound yet';const d=new Float32Array(8192);ear.getFloatTimeDomainData(d);let p=0,q=0;for(const x of d){p=Math.max(p,Math.abs(x));q+=x*x;}window.loudest=Math.max(window.loudest||0,p);return ear.context.state+', level '+Math.sqrt(q/8192).toFixed(4)+', loudest so far '+loudest.toFixed(3);};</script>
+<script type="importmap">{"imports":{"../../lab-blackout/rules.js":"../../lab-blackout/rules.js?v=4","../../lab-blackout/art.js":"../../lab-blackout/art.js?v=4","../../lab-blackout/sound.js":"../../lab-blackout/sound.js?v=4","../../lab-blackout/music.js":"../../lab-blackout/music.js?v=4"}}</script>
 <script type="module">
-import { peek } from '../../lab-blackout/app.js?v=3';
+import { peek } from '../../lab-blackout/app.js?v=4';
 import { player } from './players.mjs';
 const kinds = ['beginner', 'greedy', 'regular', 'flyer'], ends = {}, log = document.getElementById('log'), touch = k => dispatchEvent(new PointerEvent(k, { bubbles: true, cancelable: true })); let bot = null, down = false, runs = 0, frames = 0, at = performance.now(), slow = 0, drawn = 0, top = 0, last = null, t0 = at;
 function frame(now) {
   requestAnimationFrame(frame); const { S, mode } = peek(); frames++; slow = Math.max(slow, now - at); if (now - at < 1000) drawn += now - at; at = now;
   if (mode === 'play') { if (S !== last) { last = S; bot = player(kinds[runs % kinds.length], runs + 1); } const h = bot(S); if (h !== down) touch((down = h) ? 'pointerdown' : 'pointerup'); }
   else if (down) { touch('pointerup'); down = false; } else if (mode === 'title') { touch('pointerdown'); touch('pointerup'); } else if (S.t - S.overAt > 0.8) { runs++; ends[S.over] = (ends[S.over] ?? 0) + 1; top = Math.max(top, S.homes); touch('pointerdown'); touch('pointerup'); }
-  if (frames % 20 === 0) log.textContent = `${runs} runs, ${frames} frames, ${(frames / (drawn / 1000)).toFixed(0)} a second, slowest ${slow.toFixed(0)} ms\nended by ${JSON.stringify(ends)}, best ${top}\nerrors: ${wrong.length ? wrong.join('; ') : 'none'}`;
+  if (frames % 20 === 0) log.textContent = `${runs} runs, ${frames} frames, ${(frames / (drawn / 1000)).toFixed(0)} a second, slowest ${slow.toFixed(0)} ms\nended by ${JSON.stringify(ends)}, best ${top}\nsound: ${level()}\nerrors: ${wrong.length ? wrong.join('; ') : 'none'}`;
 }
 requestAnimationFrame(frame);
 </script>

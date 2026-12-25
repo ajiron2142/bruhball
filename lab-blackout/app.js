@@ -1,7 +1,7 @@
 // The page: one thumb, the clock, the score. Nothing else.
 import { newGame, step } from './rules.js';
 import { makeView, follow, addBits, draw } from './art.js';
-import { blow, play, quiet, wake } from './sound.js';
+import { play, quiet, wake } from './sound.js';
 
 const $ = id => document.getElementById(id), cv = $('city'), c = cv.getContext('2d'), KEY = 'blackout-rat-2';
 const SAY = { zap: 'Bite before the pole.', rope: 'Too much rope.', short: 'No wire down here.', back: 'Hung on too long.', gone: 'He chewed right through it.' };
@@ -25,9 +25,9 @@ function end() {
 }
 export function tick(dt) {
   if (mode === 'title') S.t += dt; else step(S, dt, down);
-  if (S.events.length) { for (const e of S.events) { e.homesNow = S.homes; if (e.k === 'go' || e.k === 'gone') S.wires[S.rope.pole - 1].left = { len: S.rope.len, a: S.rope.a, t: S.t }; } addBits(V, S); play(S.events); S.events.length = 0; }
+  if (S.events.length) { for (const e of S.events) { if (e.k === 'go' || e.k === 'gone') S.wires[S.rope.pole - 1].left = { len: S.rope.len, a: S.rope.a, t: S.t }; } addBits(V, S); play(S.events); S.events.length = 0; }
   if (S.over && mode === 'play') end();
-  blow(S.over || mode === 'title' ? 0 : S.mode === 'run' ? S.v * 0.4 : Math.hypot(S.vx, S.vy)); follow(V, S, dt); draw(c, S, V);
+  follow(V, S, dt); draw(c, S, V);
   if (mode !== 'title') { was = was < S.homes ? Math.min(S.homes, was + Math.max(1, Math.ceil((S.homes - was) * 0.16))) : S.homes; if (was !== shown) $('score').textContent = String(shown = was); if (S.homes - pop >= 150) $('score').animate?.([{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); pop = S.homes; }
 }
 function frame(now) { requestAnimationFrame(frame); const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now; if (!document.hidden) tick(dt); }

@@ -24,13 +24,13 @@ export function pen() {
   return Object.seal(c);                                      // a name no browser knows throws too
 }
 
-const knob = what => ({ setTargetAtTime(...a) { nums(what, a); if (a.length !== 3 || a[2] <= 0) fail(what); }, setValueAtTime(...a) { nums(what, a); }, exponentialRampToValueAtTime(...a) { nums(what, a); if (a[0] === 0) fail(what + ' fading to 0'); } });
+const knob = what => ({ linearRampToValueAtTime(...a) { nums(what, a); }, setTargetAtTime(...a) { nums(what, a); if (a.length !== 3 || a[2] <= 0) fail(what); }, setValueAtTime(...a) { nums(what, a); }, exponentialRampToValueAtTime(...a) { nums(what, a); if (a[0] === 0) fail(what + ' fading to 0'); } });
 const node = more => ({ connect: to => to ?? fail('a sound going nowhere'), ...more });
 export class AudioContext {
   state = 'running'; currentTime = 1; destination = node({}); resume() {} suspend() {}
   createOscillator() { return node({ frequency: knob('pitch'), start(t) { nums('start', [t]); }, stop(t) { nums('stop', [t]); } }); }
   sampleRate = 48000;
-  createBuffer(...a) { nums('createBuffer', a); const d = new Float32Array(a[1]); return { getChannelData: () => d }; }
+  createBuffer(...a) { nums('createBuffer', a); const d = new Float32Array(a[1]); if (a[2] < 8000 || a[2] > 96000) fail('sample rate ' + a[2]); return { getChannelData: () => d, copyToChannel(x, c) { if (!(x instanceof Float32Array) || c !== 0) fail('copyToChannel'); for (const v of x) if (!Number.isFinite(v)) fail('a broken sound'); } }; }
   createBufferSource() { return node({ buffer: null, loop: false, start(t) { nums('start', [t]); if (!this.buffer) fail('an empty sound'); } }); }
   createBiquadFilter() { return node({ type: 'lowpass', frequency: knob('filter'), Q: knob('Q') }); }
   createGain() { return node({ gain: knob('loudness') }); }
