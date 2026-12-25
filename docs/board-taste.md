@@ -104,4 +104,4 @@ Playable, in the main menu's Lab row. Turf and Par were cut (Turf pays out on lu
 - Rebel's reaction to the first version: "That one is fun". Asked for it here with the others, more polished, and higher up so he swings and flies more, "flying or falling with style".
 - Built `lab-blackout/` (rules, art, sound and page in a file each; bots and tests in `tools/lab-blackout/`). Poles are twice as tall. He glides, and holding in the air dives him into his next bite, so his speed carries into the swing. A release at the right moment whips him higher and further, with a somersault. A cut turns off every block back to the last one.
 - Lesson: every swing starts equally strong for its rope, or uneven poles make weak swings that feel like bad luck. Missing wires have to stay rare, since a long flight can come down on one.
-- Rebel's reactions to this version: pending.
+- Rebel's reactions: doesn't like the wind or the electric hum. Background is now Rooftop radio (lazy keys) without its drum, picked from six on a listening page (`tools/lab-blackout/sounds/`). Which chewing sound, and how many other effects, is still open. No word on the flying yet.

@@ -7,9 +7,9 @@
 // listens in on whatever the game sends to the speaker (click the page once, a browser stays silent until then)
 const join=AudioNode.prototype.connect;AudioNode.prototype.connect=function(to,...a){if(to===this.context.destination){const c=this.context;if(!window.ear||ear.context!==c){window.ear=c.createAnalyser();ear.fftSize=8192;}join.call(this,ear);}return join.call(this,to,...a);};
 window.level=()=>{if(!window.ear)return 'no sound yet';const d=new Float32Array(8192);ear.getFloatTimeDomainData(d);let p=0,q=0;for(const x of d){p=Math.max(p,Math.abs(x));q+=x*x;}window.loudest=Math.max(window.loudest||0,p);return ear.context.state+', level '+Math.sqrt(q/8192).toFixed(4)+', loudest so far '+loudest.toFixed(3);};</script>
-<script type="importmap">{"imports":{"../../lab-blackout/rules.js":"../../lab-blackout/rules.js?v=4","../../lab-blackout/art.js":"../../lab-blackout/art.js?v=4","../../lab-blackout/sound.js":"../../lab-blackout/sound.js?v=4","../../lab-blackout/music.js":"../../lab-blackout/music.js?v=4"}}</script>
+<script type="importmap">{"imports":{"../../lab-blackout/rules.js":"../../lab-blackout/rules.js?v=5","../../lab-blackout/art.js":"../../lab-blackout/art.js?v=5","../../lab-blackout/sound.js":"../../lab-blackout/sound.js?v=5","../../lab-blackout/music.js":"../../lab-blackout/music.js?v=5"}}</script>
 <script type="module">
-import { peek } from '../../lab-blackout/app.js?v=4';
+import { peek } from '../../lab-blackout/app.js?v=5';
 import { player } from './players.mjs';
 const kinds = ['beginner', 'greedy', 'regular', 'flyer'], ends = {}, log = document.getElementById('log'), touch = k => dispatchEvent(new PointerEvent(k, { bubbles: true, cancelable: true })); let bot = null, down = false, runs = 0, frames = 0, at = performance.now(), slow = 0, drawn = 0, top = 0, last = null, t0 = at;
 function frame(now) {

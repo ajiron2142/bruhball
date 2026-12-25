@@ -34,6 +34,7 @@ function frame(now) { requestAnimationFrame(frame); const dt = Math.min(0.05, Ma
 
 addEventListener('pointerdown', e => { if (e.target?.closest?.('a')) return; e.preventDefault(); press(); });          // the way back to the menu is a link, the rest of the screen is the button
 for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, release);
+addEventListener('pointerup', wake);                                 // a phone only allows sound once a finger lifts
 addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'ArrowDown') { e.preventDefault(); if (!e.repeat) press(); } });
 addEventListener('keyup', release); addEventListener('contextmenu', e => e.preventDefault()); addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 addEventListener('resize', size); document.addEventListener('visibilitychange', () => { down = false; quiet(document.hidden); });
